@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>מלך הלונה פארק</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=Secular+One&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cheerful fairground — cream ticket cards, ink outlines, carnival colours */
+:root{--ink:#2a2140;--ink2:#665d7a;--paper:#fffaf0;--paper2:#fff1cf;--line:#2a2140;--red:#e8433f;--yel:#ffc23d;--blue:#3a86ff;--grn:#25a866;--pur:#8f5cf7;--pink:#ff6fa8;--sh:0 4px 0 rgba(42,33,64,.92);--r:16px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#a8daf7;font-family:Rubik,system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+#cv{position:fixed;inset:0;display:block;width:100%;height:100%}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.card{background:var(--paper);border:2.5px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+[hidden]{display:none!important}
+/* ---------- top bar ---------- */
+#top{position:fixed;top:10px;inset-inline:10px;display:flex;gap:8px;align-items:stretch;pointer-events:none;z-index:5}
+#top>*{pointer-events:auto}
+.pill{display:flex;align-items:center;gap:8px;padding:5px 12px;font-weight:700;white-space:nowrap}
+.pill .lab{font-size:11px;font-weight:500;color:var(--ink2);display:block;line-height:1.1}
+.pill .val{font-size:18px;line-height:1.15;font-variant-numeric:tabular-nums}
+.pill .ic{width:30px;height:30px;display:block;flex:none}
+#parkName{font-family:'Secular One',Rubik,sans-serif;font-weight:400;font-size:18px}
+.mbar,.rbar{height:6px;border-radius:3px;background:#eadfc6;margin-top:3px;overflow:hidden;width:86px}
+.mbar i,.rbar i{display:block;height:100%;width:0;border-radius:3px}
+.mbar i{background:var(--pur)}
+.rbar i{background:linear-gradient(90deg,var(--red),var(--yel),var(--grn));background-size:86px 100%}
+.grow{flex:1}
+#speed{display:flex;padding:4px;gap:3px;align-items:center}
+#speed button{width:34px;height:34px;border-radius:10px;font-weight:800;font-size:14px}
+#speed button.on{background:var(--ink);color:var(--paper)}
+.ibtn{width:46px;display:grid;place-items:center;padding:0}.ibtn .ic2{width:26px;height:26px;display:block}
+.ico{display:block;width:100%;height:100%;overflow:visible}
+.ti{display:inline-block;width:26px;height:26px;flex:none;vertical-align:middle}
+.si{display:inline-block;width:18px;height:18px;vertical-align:-4px;flex:none}
+.toast .ti{width:26px;height:26px}
+h3.t .ti{width:30px;height:30px}
+.thoughts li{display:flex;gap:7px;align-items:center}
+#gMood{display:inline-block;width:30px;height:30px}
+.big .ti{width:26px;height:26px}
+.ibtn:hover{background:var(--paper2)}
+.ibtn.off{opacity:.5}
+.ibtn.on{background:var(--yel)}
+.cur{font:700 .82em Rubik,sans-serif}
+.neg{color:var(--red)}
+/* ---------- toolbar ---------- */
+#bar{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:6px;z-index:5;direction:rtl}
+.tb{width:62px;height:62px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:700;transition:transform .12s,background .12s}
+.tb .e{width:32px;height:32px;display:block}
+.tb:hover{background:var(--paper2);transform:translateY(-2px)}
+.tb.on{background:var(--yel);box-shadow:inset 0 0 0 2px var(--line)}
+/* ---------- palette ---------- */
+#pal{position:fixed;bottom:94px;left:50%;transform:translateX(-50%);width:min(800px,calc(100vw - 20px));padding:10px 12px 10px;z-index:6}
+h3.t{margin:0 0 8px;font-family:'Secular One',Rubik,sans-serif;font-weight:400;font-size:19px;display:flex;align-items:center;gap:8px;padding-inline-end:30px}
+#palItems{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin}
+.it{flex:0 0 auto;width:108px;border:2px solid var(--line);border-radius:12px;background:#fff;padding:7px 5px 6px;text-align:center;transition:transform .1s;position:relative}
+.it:hover{transform:translateY(-2px)}
+.it.on{background:var(--yel)}
+.it .e{width:46px;height:46px;margin:0 auto 3px}
+.it .e img,.ti img{width:100%;height:100%;object-fit:contain;display:block}
+.it .e img{transform:scale(1.25)}
+.chips{display:inline-flex;gap:4px;margin-inline-start:12px;font-family:Rubik,sans-serif}
+.chip2{font:700 12px Rubik,sans-serif;padding:3px 11px;border:1.5px solid var(--line);border-radius:999px;background:#fff}
+.chip2.on{background:var(--yel)}
+.it .n{font-size:12.5px;font-weight:700;line-height:1.15;min-height:30px;display:flex;align-items:center;justify-content:center}
+.it .p{font-size:12px;font-weight:800;color:var(--grn)}
+.it .s{font-size:10.5px;color:var(--ink2);font-weight:500}
+.it.dis{opacity:.45}
+.x{position:absolute;top:7px;inset-inline-end:8px;width:28px;height:28px;border-radius:8px;font-size:15px;font-weight:800;line-height:28px;text-align:center}
+.x:hover{background:var(--paper2)}
+/* ---------- windows ---------- */
+.win{position:fixed;top:72px;width:310px;max-height:calc(100vh - 176px);overflow:auto;padding:12px 14px 14px;z-index:7;scrollbar-width:thin}
+#info{inset-inline-end:10px}
+#builder{inset-inline-start:10px;width:330px}
+.sub{font-size:12.5px;color:var(--ink2);margin:-4px 0 8px}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1.5px solid var(--line);background:#fff;vertical-align:middle}
+.chip.g{background:#c9f2dc}.chip.r{background:#ffd3d1}.chip.y{background:#ffe9b0}.chip.b{background:#d7e6ff}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;padding:4px 0;border-bottom:1.5px dashed #e8dcbf}
+.row:last-child{border-bottom:0}
+.row b{font-variant-numeric:tabular-nums}
+.sec{margin-top:10px}
+.sec>.h{font-size:12px;font-weight:800;color:var(--ink2);letter-spacing:.3px;margin-bottom:3px}
+.bar{display:grid;grid-template-columns:76px 1fr 30px;align-items:center;gap:7px;font-size:12.5px;padding:2.5px 0}
+.bar .b{height:10px;border-radius:5px;background:#efe5cd;overflow:hidden;border:1.5px solid var(--line)}
+.bar .b i{display:block;height:100%}
+.bar span:last-child{text-align:left;font-variant-numeric:tabular-nums;font-weight:700}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.btn{border:2px solid var(--line);border-radius:10px;padding:6px 12px;font-weight:700;background:#fff;box-shadow:0 2px 0 var(--line);font-size:13.5px}
+.btn:hover{background:var(--paper2)}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn.pri{background:var(--grn);color:#fff}.btn.pri:hover{background:#1f9459}
+.btn.warn{background:var(--red);color:#fff}.btn.warn:hover{background:#cf3531}
+.btn.y{background:var(--yel)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:28px;height:28px;border-radius:8px;border:2px solid var(--line);font-weight:800;background:#fff;line-height:1}
+.stepper b{min-width:54px;text-align:center}
+.thoughts{list-style:none;margin:4px 0 0;padding:0;font-size:13px}
+.thoughts li{padding:5px 9px;margin-top:4px;background:#fff;border:1.5px solid #e2d5b5;border-radius:12px 12px 12px 3px}
+.big3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+.big3>div{background:#fff;border:2px solid var(--line);border-radius:10px;text-align:center;padding:5px 2px}
+.big3 b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.big3 small{font-size:11px;color:var(--ink2);font-weight:600}
+.swatches{display:flex;gap:6px;margin-top:4px}
+.swatches button{width:26px;height:26px;border-radius:8px;border:2px solid var(--line)}
+.swatches button.on{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--line)}
+/* ---------- builder ---------- */
+.bgrid{display:grid;gap:6px;direction:ltr;margin:4px 0 8px}
+.g3{grid-template-columns:repeat(3,1fr)}.g5{grid-template-columns:repeat(5,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+.pb{border:2px solid var(--line);border-radius:10px;background:#fff;padding:5px 2px 4px;font-size:11.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.1}
+.pb svg{width:30px;height:20px}
+.pb .e{width:26px;height:24px;display:block}
+.pb.on{background:var(--yel)}
+.pb small{font-size:10px;font-weight:600;color:var(--ink2)}
+.pb:disabled{opacity:.3;cursor:not-allowed}
+.pb:not(:disabled):hover{background:var(--paper2)}.pb.on:hover{background:var(--yel)}
+#bMsg{font-size:13px;font-weight:600;min-height:20px;margin:6px 0 2px}
+#bMsg.err{color:var(--red)}
+.lab2{font-size:11.5px;font-weight:800;color:var(--ink2)}
+/* ---------- hint & toasts ---------- */
+#hint{position:fixed;top:72px;left:50%;transform:translateX(-50%);padding:6px 14px;font-size:13.5px;font-weight:600;z-index:4;pointer-events:none;background:rgba(42,33,64,.86);color:#fff;border-radius:999px;white-space:nowrap;max-width:calc(100vw - 20px);overflow:hidden;text-overflow:ellipsis}
+#toasts{position:fixed;top:112px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:8;pointer-events:none;width:min(440px,calc(100vw - 20px))}
+.toast{pointer-events:auto;padding:8px 14px;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center;animation:tin .3s cubic-bezier(.2,1.4,.4,1);cursor:pointer;max-width:100%}
+.toast.bad{background:#fff0ef}
+.toast.good{background:#effcf4}
+@keyframes tin{from{transform:translateY(-12px) scale(.96);opacity:0}}
+/* ---------- title & modal ---------- */
+.ov{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:radial-gradient(ellipse at center,rgba(42,33,64,.05) 35%,rgba(42,33,64,.45))}
+.ov>.card{padding:0 0 20px;text-align:center;width:min(540px,92vw);overflow:hidden}
+.bunting{display:block;width:100%;height:26px}
+.logo{font-family:'Secular One',Rubik,sans-serif;font-size:clamp(38px,8vw,58px);line-height:1;margin:12px 20px 6px;color:var(--red);text-shadow:3px 3px 0 var(--ink);-webkit-text-stroke:1.5px var(--ink);letter-spacing:.5px}
+.logo span:nth-child(2){color:var(--yel)}.logo span:nth-child(3){color:var(--blue)}
+.tag{font-size:16px;color:var(--ink2);margin:0 24px 16px;line-height:1.45}
+.menu{display:grid;gap:10px;padding:0 28px}
+.big{font-size:17px;padding:11px 16px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:10px}
+.big small{font-size:12.5px;font-weight:500;opacity:.85}
+.keys{font-size:12.5px;color:var(--ink2);margin:14px 24px 0;line-height:1.7}
+kbd{font:700 11.5px Rubik,sans-serif;border:1.5px solid var(--ink2);border-bottom-width:3px;border-radius:6px;padding:0 5px;background:#fff}
+#modal .card{padding:18px 22px;width:min(400px,92vw)}
+#modal h2{font-family:'Secular One',Rubik,sans-serif;font-weight:400;margin:0 0 6px;font-size:24px}
+#modal p{margin:0 0 14px;font-size:15px;line-height:1.5}
+#modal .btns{justify-content:center}
+#load{position:fixed;inset:0;display:grid;place-items:center;z-index:30;background:#a8daf7;font-family:'Secular One',Rubik,sans-serif;font-size:24px}
+/* ---------- small screens ---------- */
+@media (max-width:760px){
+ #top{flex-wrap:wrap;gap:5px;top:6px;inset-inline:6px}
+ .pill{padding:3px 8px;gap:5px}.pill .ic{display:none}.pill .val{font-size:15px}
+ #nameBox{display:none}
+ .mbar,.rbar{width:60px}
+ .grow{display:none}
+ #speed button{width:28px;height:28px}
+ .ibtn{width:36px}
+ #bar{bottom:6px;gap:1px;padding:4px;max-width:calc(100vw - 8px);overflow-x:auto}
+ .tb{width:48px;height:50px;font-size:9.5px}.tb .e{width:26px;height:26px}
+ #pal{bottom:72px}
+ .it{width:92px}
+ .win{top:auto;bottom:72px;max-height:46vh;width:calc(100vw - 12px)!important;inset-inline:6px}
+ #hint{top:auto;bottom:126px;font-size:12px}
+ #toasts{top:96px}
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="load">טוען את הפארק…</div>
+
+<div id="top" hidden>
+ <div class="card pill" id="nameBox"><span class="ic" data-ic="tent"></span><div><span class="lab">הפארק שלך</span><span class="val" id="parkName">מלך הלונה פארק</span></div></div>
+ <div class="card pill" title="כסף בקופה"><span class="ic" data-ic="coin"></span><div><span class="lab">קופה</span><span class="val"><span id="money">0</span> <span class="cur">₪</span></span></div></div>
+ <div class="card pill" title="מבקרים בפארק"><span class="ic" data-ic="ticket"></span><div><span class="lab">מבקרים</span><span class="val" id="guests">0</span></div></div>
+ <div class="card pill" title="דירוג הפארק (0–999)"><span class="ic" data-ic="star"></span><div><span class="lab">דירוג הפארק</span><span class="val" id="rating">500</span><div class="rbar"><i id="ratingBar"></i></div></div></div>
+ <div class="card pill"><span class="ic" data-ic="calendar"></span><div><span class="lab" id="yearLab">שנה 1</span><span class="val" id="month" style="font-size:15px">ניסן</span><div class="mbar"><i id="monthBar"></i></div></div></div>
+ <div class="grow"></div>
+ <div class="card" id="speed"><button data-s="0" title="השהיה (רווח)"><svg viewBox="0 0 20 20" width="14" height="14"><rect x="4" y="3" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="12" y="3" width="4" height="14" rx="1.5" fill="currentColor"/></svg></button><button data-s="1" class="on" title="מהירות רגילה">1×</button><button data-s="2" title="מהיר">2×</button><button data-s="4" title="מהיר מאוד">4×</button></div>
+ <button class="card ibtn" id="underB" title="מבט מתחת לאדמה — לראות מנהרות"><span class="ic2" data-ic="under"></span></button>
+ <button class="card ibtn" id="muteB" title="צליל"><span class="ic2" data-ic="sound"></span></button>
+ <button class="card ibtn" id="saveB" title="שמירה"><span class="ic2" data-ic="save"></span></button>
+ <button class="card ibtn" id="menuB" title="תפריט ראשי"><span class="ic2" data-ic="menu"></span></button>
+</div>
+
+<div id="hint" hidden></div>
+<div id="toasts"></div>
+
+<div id="bar" class="card" hidden>
+ <button class="tb on" data-cat="select"><span class="e" data-ic="select"></span>בחירה</button>
+ <button class="tb" data-cat="path"><span class="e" data-ic="path"></span>שבילים</button>
+ <button class="tb" data-cat="rides"><span class="e" data-ic="rides"></span>מתקנים</button>
+ <button class="tb" data-cat="coaster"><span class="e" data-ic="coaster"></span>רכבות הרים</button>
+ <button class="tb" data-cat="water"><span class="e" data-ic="water"></span>מים</button>
+ <button class="tb" data-cat="zoo"><span class="e" data-ic="zoo"></span>גן חיות</button>
+ <button class="tb" data-cat="stalls"><span class="e" data-ic="stalls"></span>דוכנים</button>
+ <button class="tb" data-cat="scen"><span class="e" data-ic="scen"></span>נוי</button>
+ <button class="tb" data-cat="staff"><span class="e" data-ic="staff"></span>צוות</button>
+ <button class="tb" data-cat="bull"><span class="e" data-ic="bull"></span>הריסה</button>
+ <button class="tb" data-cat="park"><span class="e" data-ic="park"></span>הפארק</button>
+</div>
+
+<div id="pal" class="card" hidden><button class="x" id="palX" title="סגירה">✕</button><h3 class="t" id="palT"></h3><div id="palItems"></div></div>
+<div id="info" class="card win" hidden></div>
+<div id="builder" class="card win" hidden></div>
+
+<div id="title" class="ov" hidden>
+ <div class="card">
+  <svg class="bunting" id="bunt" viewBox="0 0 540 26" preserveAspectRatio="none"></svg>
+  <h1 class="logo"><span>מלך</span> <span>הלונה</span> <span>פארק</span></h1>
+  <p class="tag">בנו פארק שעשועים משלכם: סללו שבילים, הקימו מתקנים ודוכנים,<br>תכננו רכבות הרים עם לולאות — ושמחו אלפי מבקרים.</p>
+  <div class="menu">
+   <button class="btn big pri" id="goScen"><span class="ti" data-ic="trophy"></span> תרחיש: הפארק הראשון <small>· 400 מבקרים ודירוג 650</small></button>
+   <button class="btn big y" id="goFree"><span class="ti" data-ic="crane"></span> בנייה חופשית <small>· כסף ללא הגבלה</small></button>
+   <button class="btn big" id="goLoad" hidden><span class="ti" data-ic="folder"></span> המשך את הפארק השמור</button>
+  </div>
+  <div class="keys"><kbd>גרירה ימנית</kbd> / <kbd>WASD</kbd> הזזת מבט · <kbd>גלגלת</kbd> זום · <kbd>Q</kbd> <kbd>E</kbd> סיבוב · <kbd>R</kbd> סיבוב מבנה · <kbd>Esc</kbd> ביטול</div>
+ </div>
+</div>
+
+<div id="modal" class="ov" hidden><div class="card"><h2 id="mT"></h2><p id="mP"></p><div class="btns" id="mB"></div></div></div>
+
+<script type="module">
