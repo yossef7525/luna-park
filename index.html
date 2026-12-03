@@ -464,8 +464,8 @@ function rebuildPaths(){const sl=[],cb=[],bn=[],bi=[],lp=[];
  INS.slab.set(sl);INS.curb.set(cb);INS.bench.set(bn);INS.bin.set(bi);INS.lamp.set(lp);INS.lampHead.set(lp);rebuildDecks();S.dirtyPaths=false;}
 function rebuildScenery(){const L={oak:[],pine:[],palm:[],flowers:[],hedge:[]};BEAUTY.fill(0);let tot=0;
  for(let k=0;k<N*N;k++){const s=G.scen[k];if(!s)continue;const key=SCEN_KEYS[s-1],i=k%N,j=(k/N)|0;
-  if(key==='fountain'){if(!FOUNT.has(k)){const f=mkFountain();scene.add(f);FOUNT.set(k,f);}FOUNT.get(k).position.set(tc(i),G.h[k],tc(j));}
-  else{const h=hash(k),sc=key==='flowers'||key==='hedge'?1:.85+h*.35;L[key].push(Mx(tc(i)+(key==='flowers'||key==='hedge'?0:(h-.5)*.8),G.h[k],tc(j)+(key==='flowers'||key==='hedge'?0:(hash(k+9)-.5)*.8),G.rot[k]*Math.PI/2+(key==='flowers'||key==='hedge'?0:h*1.5),sc));}
+  if(key==='fountain'){if(!FOUNT.has(k)){const f=mkFountain();scene.add(f);FOUNT.set(k,f);}FOUNT.get(k).position.set(tc(i),CENV[k],tc(j));}
+  else{const h=hash(k),sc=key==='flowers'||key==='hedge'?1:.85+h*.35;L[key].push(Mx(tc(i)+(key==='flowers'||key==='hedge'?0:(h-.5)*.8),CENV[k]-.15,tc(j)+(key==='flowers'||key==='hedge'?0:(hash(k+9)-.5)*.8),G.rot[k]*Math.PI/2+(key==='flowers'||key==='hedge'?0:h*1.5),sc));}
   const b=SCEN[key].b;tot+=b;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){if(Math.abs(di)+Math.abs(dj)>3||!inB(i+di,j+dj))continue;BEAUTY[(j+dj)*N+i+di]+=b/(1+Math.abs(di)+Math.abs(dj));}}
  for(let k=0;k<N*N;k++){if(G.type[k]!==TY.WATER)continue;tot+=1.5;const i=k%N,j=(k/N)|0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++)if(inB(i+di,j+dj))BEAUTY[(j+dj)*N+i+di]+=.8;}
  for(const [k,f] of FOUNT)if(SCEN_KEYS[G.scen[k]-1]!=='fountain'){scene.remove(f);FOUNT.delete(k);}
@@ -480,7 +480,7 @@ const ghostOK=new THREE.MeshBasicMaterial({color:0x5dff9a,transparent:true,opaci
 const ghostBad=new THREE.MeshBasicMaterial({color:0xff5a5a,transparent:true,opacity:.45,depthWrite:false});
 function makeGhost(o){o.traverse(m=>{if(m.isMesh){m.material=ghostOK;m.castShadow=false;m.receiveShadow=false;}});return o;}
 function ghostState(o,ok){if(o)o.traverse(m=>{if(!m.isMesh)return;if(m.userData.leaf)m.material.color.setHex(ok?0x7dffae:0xff7a7a);else m.material=ok?ghostOK:ghostBad;});}
-function setHL(i0,j0,w,h,ok,y){if(y===undefined){let m=0;for(let j=j0;j<j0+h;j++)for(let i=i0;i<i0+w;i++)if(inB(i,j)&&hillSpan(ti(i,j)))m=Math.max(m,G.h[ti(i,j)]);y=.25+m;}hl.visible=true;hl.position.y=y;hl.scale.set(w*T,h*T,1);hl.position.x=tc(i0)+(w-1)*T/2;hl.position.z=tc(j0)+(h-1)*T/2;hl.material.color.setHex(ok?0x44ff88:0xff4d4d);}
+function setHL(i0,j0,w,h,ok,y){if(y===undefined){let m=0;for(let j=j0;j<j0+h;j++)for(let i=i0;i<i0+w;i++)if(inB(i,j))m=Math.max(m,CENV[ti(i,j)]);y=.25+m;}hl.visible=true;hl.position.y=y;hl.scale.set(w*T,h*T,1);hl.position.x=tc(i0)+(w-1)*T/2;hl.position.z=tc(j0)+(h-1)*T/2;hl.material.color.setHex(ok?0x44ff88:0xff4d4d);}
 
 /* ================= camera ================= */
 const CAM={x:tc(GI),z:tc(29),yaw:0,yawT:0,pitch:.9,dist:100,distT:100,follow:null};
@@ -499,7 +499,7 @@ const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),gPlane=new THREE.Plane(n
 function groundAt(cx,cy){ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(ndc,camera);if(!ray.ray.intersectPlane(gPlane,hitV))return null;
  // on a hill, take the first hill face the ray meets on its way down to the ground
  if(!S.under&&HILLS.max>0){const o=ray.ray.origin,d=ray.ray.direction;if(d.y<-1e-4){const t0=Math.max(0,(HILLS.max+.5-o.y)/d.y),t1=-o.y/d.y,st=.35/Math.max(.2,Math.hypot(d.x,d.z));
-  for(let t=t0;t<t1;t+=st){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t,i=toTile(x),j=toTile(z);if(!inB(i,j))continue;const sp=hillSpan(ti(i,j));if(sp&&y<=sp[1]&&y>=sp[0]){hitV.set(x,y,z);break;}}}}
+  for(let t=t0;t<t1;t+=st){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t,i=toTile(x),j=toTile(z);if(!inB(i,j))continue;if(y<=surfAt(x,z)){hitV.set(x,y,z);break;}}}}
  return hitV;}
 
 /* ================= sound ================= */
@@ -724,7 +724,7 @@ ICON.under=svgI(`<path d="M3 19 H45" stroke-width="3"/><path d="M10 19 V12 M24 1
 ICON.tunnel=svgI(`<path d="M3 41 Q5 12 24 8 Q43 12 45 41 Z" fill="#8a8478"/><path d="M14 41 V30 a10 10 0 0 1 20 0 V41 Z" fill="#2a2140"/><path d="M16.5 41 L21 31 H27 L31.5 41 Z" fill="#dcc39b" stroke-width="1.6"/><circle cx="12" cy="18" r="3.2" fill="#6f9a4a" stroke="none"/><circle cx="34" cy="15" r="4.2" fill="#6f9a4a" stroke="none"/>`);
 ICON.pond=svgI(`<path d="M5 26 Q5 11 22 11 Q43 9 43 24 Q44 39 24 39 Q5 40 5 26 Z" fill="#3a86ff"/><path d="M12 24 q4 -3 8 0 M25 31 q4 -3 8 0" stroke="#fff" stroke-width="2"/><circle cx="33" cy="19" r="4.2" fill="#25a866"/><path d="M33 19 L37.5 16.5" stroke-width="1.6"/>`);
 ICON.mountain=svgI(`<path d="M3 40 L17 14 L25 26 L31 18 L45 40 Z" fill="#8a8478"/><path d="M17 14 L12.5 22.5 L15.5 21 L17.5 23.5 L20.5 20 Z" fill="#fff" stroke-width="1.8"/><path d="M31 18 L27.8 23 L30 22 L32 24 L34 22.6 Z" fill="#fff" stroke-width="1.6"/><path d="M3 40 Q14 33 24 37 Q34 41 45 36 V40 Z" fill="#25a866"/>`);
-ICON.hillmount=ICON.mountain;
+ICON.hillmount=ICON.mountain;ICON.hillpeak=ICON.mountain;
 ICON.hillhill=svgI(`<path d="M3 40 Q12 18 24 18 Q36 18 45 40 Z" fill="#7fd18f"/><path d="M14 34 Q20 30 26 33" stroke-width="1.8"/><path d="M30 22 V14" stroke-width="2"/><circle cx="30" cy="12" r="4.5" fill="#25a866"/>`);
 ICON.hillup=svgI(`<path d="M3 41 Q13 24 24 24 Q35 24 45 41 Z" fill="#7fd18f"/><path d="M24 20 V5 M17 11 L24 4 L31 11" stroke="#e8433f" stroke-width="3.2"/>`);
 ICON.hilldown=svgI(`<path d="M3 41 Q13 30 24 30 Q35 30 45 41 Z" fill="#7fd18f"/><path d="M24 4 V20 M17 14 L24 21 L31 14" stroke="#3a86ff" stroke-width="3.2"/>`);
@@ -1103,7 +1103,7 @@ function rebuildDecks(){const wl=[],sl=[];
  rebuildLawn();
  if(L.length){DECK=new THREE.Mesh(vc(L),VCM);DECK.castShadow=DECK.receiveShadow=true;scene.add(DECK);}}
 // underground view: see-through lawn and paving, so tunnels and the people inside them show
-function setUnder(on){S.under=on;for(const m of [lawn.material,INS.slab.m.material]){m.transparent=on;m.opacity=on?.18:1;m.depthWrite=!on;m.needsUpdate=true;}const b=$('underB');if(b)b.classList.toggle('on',on);}
+function setUnder(on){S.under=on;for(const m of [lawn.material,INS.slab.m.material,HILLS.top.material,HILLS.wall.material]){m.transparent=on;m.opacity=on?.18:1;m.depthWrite=!on;m.needsUpdate=true;}const b=$('underB');if(b)b.classList.toggle('on',on);}
 
 /* ================= 3D thumbnails for the palette ================= */
 let TR=null;const THUMB={};
@@ -1116,60 +1116,141 @@ function thumbOf(key,mk){if(THUMB[key])return THUMB[key];try{
 function fillThumbs(root){const els=[...root.querySelectorAll('[data-th]')].filter(e=>!e.dataset.done);let i=0;
  const step=()=>{if(i>=els.length)return;const el=els[i++];const [kind,key]=el.dataset.th.split(':');const url=kind==='ride'&&RIDES[key]?thumbOf(el.dataset.th,RIDES[key].mk):null;if(url){el.innerHTML=`<img src="${url}" alt="">`;el.dataset.done='1';}setTimeout(step,0);};step();}
 
-/* ================= hills: ground the player raises, carved by walkways ================= */
-// G.h[k] is the height of tile k in whole metres. Paths, stalls, ride gates, the park gate and
-// low coaster track stay at ground level: on a hill they cut a trench, or, when the hill is tall
-// enough, a tunnel with the rest of the hill as its roof. A ride placed on a hill stands on a
-// stage at the height of its highest tile.
-const HMAX=14;
+/* ================= hills and mountains ================= */
+// G.h[k] is the height the player gave tile k, in whole metres. The ground drawn over it is a smooth,
+// faceted surface on a 1 m grid: rock on steep faces, meadows on gentle ones, snow on high peaks.
+// Paths, stalls, ride gates, the park gate and low coaster track stay at ground level: on a low hill
+// they cut a pass, on a tall one they run through a tunnel with a stone portal. Coaster track higher
+// up runs inside the mountain when the mountain is taller than it, and the ground dips under it
+// otherwise. A ride placed on a hill stands on a stage at the height of its highest tile.
+const HMAX=24;
 const HILLC={raise:15,lower:10};
 function carveH(k){const t=G.type[k];
  if(t===TY.PATH)return 4;if(t===TY.GATE||t===TY.STALL)return 5.5;if(t===TY.PARK)return 6;
  if(t===TY.TRACK){let c=4;for(const e of TRK[k])if(e.lo<3)c=Math.max(c,Math.ceil(e.hi+3));return c;}
  return 0;}
-// the solid part of a tile's hill: [bottom, top] in metres, or null where there is none
-function hillSpan(k){const h=G.h[k];if(!h)return null;const c=carveH(k);if(!c)return [0,h];return h>c?[c,h]:null;}
-const hillTop=k=>G.h[k]||0;
-// the parts of [a,b] that the neighbour's span does not cover
-function uncovered(a,b,ns){if(!ns||ns[1]<=a||ns[0]>=b)return [[a,b]];const r=[];if(ns[0]>a)r.push([a,ns[0]]);if(ns[1]<b)r.push([ns[1],b]);return r;}
+const isWalkT=t=>t===TY.PATH||t===TY.GATE||t===TY.STALL||t===TY.PARK;
+// can guests or trains pass from tunnel tile a into tile b?
+function hOpen(a,b){const ta=G.type[a],tb=G.type[b];if(isWalkT(ta)||isWalkT(tb))return isWalkT(ta)&&isWalkT(tb)&&!G.wet[b];
+ if(ta===TY.TRACK&&tb===TY.TRACK)return TRK[a].some(e=>e.lo<3&&TRK[b].some(f=>f.lo<3&&f.cid===e.cid));return false;}
 
-const HILLS={max:0,top:null,side:null};
-HILLS.top=mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({map:lawnT,roughness:.95}),0,0,0,scene,true);
-HILLS.side=mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,flatShading:true}),0,0,0,scene,true);
-const ROCK=[0xa89d8a,0x988c78,0xb5a991,0x8f8472,0xa0957f].map(c=>new THREE.Color(c));
-const EARTH=new THREE.Color(0x86663f),TURF=new THREE.Color(0x5c9a3a),ARCH=new THREE.Color(0x8a8478),ARCH2=new THREE.Color(0x6f6a60),ROOF=new THREE.Color(0x4a4238);
-function rebuildHills(){S.dirtyHills=false;let mx=0;for(let k=0;k<NN;k++)if(G.h[k]>mx)mx=G.h[k];HILLS.max=mx;
- const tp=[],tn=[],tu=[],sp=[],sn=[],sc=[],W=N*T;
- const tri=(P,Nn,C,a,b,c,n,col)=>{P.push(...a,...b,...c);for(let q=0;q<3;q++){Nn.push(...n);if(C)C.push(col.r,col.g,col.b);}};
- const quad=(a,b,c,d,n,col)=>{tri(sp,sn,sc,a,b,c,n,col);tri(sp,sn,sc,a,c,d,n,col);};
- const box=(x,y,z,w,h,d,col)=>{const x0=x-w/2,x1=x+w/2,y0=y,y1=y+h,z0=z-d/2,z1=z+d/2;
-  quad([x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[0,1,0],col);
-  quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0],col);
-  quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0],col);
-  quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1],col);
-  quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1],col);};
- if(mx>0)for(let k=0;k<NN;k++){const sp0=hillSpan(k);if(!sp0)continue;const [a,b]=sp0,i=k%N,j=(k/N)|0,cx=tc(i),cz=tc(j),hh=hash(k);
-  // grassy top
-  const x0=cx-T/2,x1=cx+T/2,z0=cz-T/2,z1=cz+T/2;
-  const V=[[x0,z0],[x0,z1],[x1,z1],[x1,z0]].map(([x,z])=>[x,b,z]);
-  for(const [u,v,w] of [[0,1,2],[0,2,3]])for(const n of [u,v,w]){const [x,y,z]=V[n];tp.push(x,y,z);tn.push(0,1,0);tu.push((x+HALF)/W,(HALF-z)/W);}
-  // a tunnel roof shows a dark ceiling from below
-  if(a>0)quad([x0,a,z0],[x1,a,z0],[x1,a,z1],[x0,a,z1],[0,-1,0],ROOF);
-  // cliff faces where the neighbour does not cover this tile's span, in bands of rock
-  for(let d=0;d<4;d++){const [dx,dz]=DIRV[d],ni=i+dx,nj=j+dz,ns=inB(ni,nj)?hillSpan(ti(ni,nj)):null;
-   const px=-dz,pz=dx,ex=cx+dx*T/2,ez=cz+dz*T/2,ax=ex+px*T/2,az=ez+pz*T/2,bx=ex-px*T/2,bz=ez-pz*T/2,n=[dx,0,dz];
-   for(const [y0,y1] of uncovered(a,b,ns)){
-    let y=y0;while(y<y1-1e-4){const top=Math.min(y1,Math.floor(y)+1),band=b-top;
-     const col=band<.4?TURF:band<1.4?EARTH:ROCK[(Math.floor(y)+((hh*5)|0))%ROCK.length];
-     quad([ax,y,az],[bx,y,bz],[bx,top,bz],[ax,top,az],n,col);y=top;}}
-   // a stone arch where a tunnel opens onto open ground
-   if(a>0&&!ns&&inB(ni,nj)){const ox=cx+dx*(T/2-.1),oz=cz+dz*(T/2-.1);
-    for(const s of [-1,1])box(ox+px*s*(T/2-.3),0,oz+pz*s*(T/2-.3),dx?.5:.6,a,dx?.6:.5,ARCH);
-    box(ox,a-.6,oz,dx?.6:T,.6,dx?T:.6,ARCH2);}}}
- const g1=new THREE.BufferGeometry();g1.setAttribute('position',new THREE.Float32BufferAttribute(tp,3));g1.setAttribute('normal',new THREE.Float32BufferAttribute(tn,3));g1.setAttribute('uv',new THREE.Float32BufferAttribute(tu,2));g1.computeBoundingSphere();
- HILLS.top.geometry.dispose();HILLS.top.geometry=g1;
- const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));g2.setAttribute('normal',new THREE.Float32BufferAttribute(sn,3));g2.setAttribute('color',new THREE.Float32BufferAttribute(sc,3));g2.computeBoundingSphere();
- HILLS.side.geometry.dispose();HILLS.side.geometry=g2;}
+/* ---------- noise ---------- */
+function vnoise(x,z){const i=Math.floor(x),j=Math.floor(z),a=x-i,b=z-j,u=a*a*(3-2*a),v=b*b*(3-2*b),h=(p,q)=>hash(p*157+q*311+17);
+ return lerp(lerp(h(i,j),h(i+1,j),u),lerp(h(i,j+1),h(i+1,j+1),u),v);}
+const fbm=(x,z)=>.5*vnoise(x/7,z/7)+.3*vnoise(x/3.3+9,z/3.3+4)+.2*vnoise(x/1.6+2,z/1.6+7);
+const ridged=(x,z)=>1-Math.abs(2*vnoise(x/4.5+31,z/4.5+17)-1);
+
+/* ---------- the height field ---------- */
+const HR=T,FN=N*HR+1,FS=T/HR,fx=a=>-HALF+a*FS;          // fine grid: one point per metre
+const FF=new Float32Array(FN*FN),FPIN=new Uint8Array(FN*FN),FLB=new Float32Array(FN*FN),FUB=new Float32Array(FN*FN),FTMP=new Float32Array(FN*FN);
+const MODE=new Uint8Array(NN),ROOF=new Float32Array(NN),TLB=new Float32Array(NN),TUB=new Float32Array(NN),TOPV=new Float32Array(NN),CENV=new Float32Array(NN),TGT=new Float32Array(NN);
+// MODE: 0 flat (or a pass cut through the hill) · 1 hill · 2 tunnel at ground level under the hill
+function hView(p,k){return MODE[k]===0?0:Math.min(Math.max(FF[p],TLB[k]),TUB[k]);}
+function surfAt(x,z){const a=(x+HALF)/FS,b=(z+HALF)/FS,i=Math.floor(a/HR),j=Math.floor(b/HR);if(!inB(i,j))return 0;const k=ti(i,j);if(!MODE[k])return 0;
+ const a0=Math.min(FN-2,Math.floor(a)),b0=Math.min(FN-2,Math.floor(b)),u=a-a0,v=b-b0,p=b0*FN+a0;
+ const f=lerp(lerp(FF[p],FF[p+1],u),lerp(FF[p+FN],FF[p+FN+1],u),v);return Math.min(Math.max(f,TLB[k]),TUB[k]);}
+function hClassify(){
+ for(let k=0;k<NN;k++){const h=G.h[k];TLB[k]=0;TUB[k]=99;ROOF[k]=0;MODE[k]=0;TGT[k]=0;if(!h)continue;
+  const c=carveH(k);if(c){if(h<=c)continue;MODE[k]=2;ROOF[k]=c;}else MODE[k]=1;}
+ // a tunnel needs mountain on every side it does not open to; otherwise it is a pass cut through the hill
+ for(let k=0;k<NN;k++){if(MODE[k]!==2)continue;const i=k%N,j=(k/N)|0;
+  for(let d=0;d<4;d++){const a=i+DIRV[d][0],b=j+DIRV[d][1],kk=inB(a,b)?ti(a,b):-1;if(kk>=0&&hOpen(k,kk))continue;if(kk<0||G.h[kk]<2){MODE[k]=0;ROOF[k]=0;break;}}}
+ const ringed=k=>{const i=k%N,j=(k/N)|0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const a=i+di,b=j+dj;if(!inB(a,b)||!MODE[ti(a,b)])return false;}return true;};
+ for(let k=0;k<NN;k++){if(!MODE[k])continue;const h=G.h[k];if(MODE[k]===2)TLB[k]=ROOF[k]+1.3;
+  if(G.type[k]===TY.RIDE){const o=OBJ.get(G.own[k]);if(o&&o.stage)TUB[k]=o.stage-.35;}
+  for(const [lv] of elsAt(k))if(lv>0)TUB[k]=Math.min(TUB[k],lv*LV-.5);
+  // track higher up: inside the mountain when the mountain is taller than it all round, otherwise the ground dips under it
+  for(const e of TRK[k]){if(e.lo<3)continue;if(h>=e.lo+1&&e.hi+2.2<=h+3&&ringed(k))TLB[k]=Math.max(TLB[k],e.hi+2.2);else TUB[k]=Math.min(TUB[k],e.lo-.8);}
+  if(TUB[k]<.05){MODE[k]=0;continue;}TGT[k]=Math.min(Math.max(h,TLB[k]),TUB[k]);}}
+function hField(){const tv=(i,j)=>inB(i,j)?TGT[ti(i,j)]:0,H2=HR/2;
+ for(let b=0;b<FN;b++)for(let a=0;a<FN;a++){const p=b*FN+a,u=(a-H2)/HR,v=(b-H2)/HR,i=Math.floor(u),j=Math.floor(v),fu=u-i,fv=v-j;
+  FF[p]=lerp(lerp(tv(i,j),tv(i+1,j),fu),lerp(tv(i,j+1),tv(i+1,j+1),fu),fv);
+  // the tiles this point touches: one inside a tile, two on an edge, four on a corner
+  const i0=a%HR?Math.floor(a/HR):a/HR-1,i1=Math.floor(a/HR),j0=b%HR?Math.floor(b/HR):b/HR-1,j1=Math.floor(b/HR);let pin=0,lb=0,ub=99;
+  for(let jj=j0;jj<=j1;jj++)for(let ii=i0;ii<=i1;ii++){if(!inB(ii,jj)){pin=1;continue;}const k=ti(ii,jj);if(!MODE[k])pin=1;lb=Math.max(lb,TLB[k]);ub=Math.min(ub,TUB[k]);}
+  FPIN[p]=pin;FLB[p]=lb;FUB[p]=ub;}
+ const pinAll=()=>{for(let p=0;p<FN*FN;p++)FF[p]=FPIN[p]?0:Math.min(Math.max(FF[p],FLB[p]),FUB[p]);};pinAll();
+ for(let pass=0;pass<3;pass++){FTMP.set(FF);for(let b=1;b<FN-1;b++)for(let a=1;a<FN-1;a++){const p=b*FN+a;
+   FF[p]=(4*FTMP[p]+2*(FTMP[p-1]+FTMP[p+1]+FTMP[p-FN]+FTMP[p+FN])+FTMP[p-FN-1]+FTMP[p-FN+1]+FTMP[p+FN-1]+FTMP[p+FN+1])/16;}pinAll();}
+ for(let b=0;b<FN;b++)for(let a=0;a<FN;a++){const p=b*FN+a;if(FF[p]<=0)continue;const x=fx(a),z=fx(b);FF[p]*=1+.42*(fbm(x,z)-.5)+.26*(ridged(x,z)-.55)*Math.min(1,FF[p]/6);}
+ pinAll();}
+
+/* ---------- drawing ---------- */
+const HILLS={max:0,top:null,wall:null,fall:null,fallT:null};
+HILLS.top=mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.93,flatShading:true}),0,0,0,scene,true);
+HILLS.wall=mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,flatShading:true,side:THREE.DoubleSide}),0,0,0,scene,true);
+HILLS.fallT=canvasTex(64,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'rgba(120,190,240,.35)');g.addColorStop(.25,'rgba(200,235,255,.9)');g.addColorStop(.75,'rgba(200,235,255,.9)');g.addColorStop(1,'rgba(120,190,240,.35)');x.fillStyle=g;x.fillRect(0,0,w,h);
+ for(let n=0;n<70;n++){x.fillStyle=`rgba(255,255,255,${.35+Math.random()*.55})`;x.fillRect(4+Math.random()*(w-8),Math.random()*h,1.5+Math.random()*2.5,10+Math.random()*30);}});
+HILLS.fallT.wrapS=HILLS.fallT.wrapT=THREE.RepeatWrapping;
+HILLS.fall=mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({map:HILLS.fallT,transparent:true,roughness:.25,emissive:0x2a5a7a,emissiveIntensity:.35,side:THREE.DoubleSide,depthWrite:false}),0,0,0,scene,false);
+const H_HC=c=>new THREE.Color(c);
+const H_ROCKS=[0x9b8f7c,0x8c8070,0xa79b86,0x7f7466,0x968a76,0xb0a48e].map(H_HC),H_ROCKS2=[0x8f8578,0x7a7064,0x9d9285].map(H_HC);
+const H_SNOW=[0xf6f9fc,0xeef3f9,0xe6edf5].map(H_HC),H_SCREE=[0x9c8a5e,0x8f7d52,0xa59368].map(H_HC);
+const H_GRASS0=H_HC(0x6fba4e),H_GRASS1=H_HC(0x4f9a3e),H_GRASS2=H_HC(0x3f7f3a),H_TDARK=H_HC(0x3d362e),H_TWALL=H_HC(0x5a5248),H_PSTONE=H_HC(0x9a948a),H_PSTONE2=H_HC(0x7d766a),H_PKEY=H_HC(0xb3ab9c);
+const _hc=new THREE.Color();
+function hColor(ny,y,x,z,r){const sn=15.5+3.5*(vnoise(x/9+5,z/9+3)-.5);
+ if(y>sn&&ny>.42)return H_SNOW[(r*3)|0];
+ const rk=y<3?.42:y<7?.52:.64;
+ if(ny<rk)return y>sn-1.5?H_ROCKS2[(r*3)|0]:H_ROCKS[(r*6)|0];
+ if(ny<rk+.12&&y>4)return H_SCREE[(r*3)|0];
+ const t=clamp(y/12,0,1);_hc.copy(H_GRASS0).lerp(t<.5?H_GRASS1:H_GRASS2,t<.5?t*2:(t-.5)*2);_hc.offsetHSL(0,0,(r-.5)*.05);return _hc;}
+function rebuildHills(){S.dirtyHills=false;let any=0;for(let k=0;k<NN;k++)if(G.h[k]){any=1;break;}
+ const P=[],C=[],WP=[],WC=[],FP=[],FU=[];
+ const tri=(A,Bv,Cv,col,arrP,arrC)=>{arrP.push(...A,...Bv,...Cv);for(let q=0;q<3;q++)arrC.push(col.r,col.g,col.b);};
+ const wq=(a,b,c,d,col)=>{tri(a,b,c,col,WP,WC);tri(a,c,d,col,WP,WC);};
+ // an upright box turned by ang around the vertical axis
+ const obox=(x,y,z,w,h,d,ang,col)=>{const ca=Math.cos(ang),sa=Math.sin(ang),pt=(u,v,yy)=>[x+u*ca+v*sa,yy,z-u*sa+v*ca],w2=w/2,d2=d/2;
+  const c=[pt(-w2,-d2,y),pt(w2,-d2,y),pt(w2,d2,y),pt(-w2,d2,y),pt(-w2,-d2,y+h),pt(w2,-d2,y+h),pt(w2,d2,y+h),pt(-w2,d2,y+h)];
+  wq(c[4],c[5],c[6],c[7],col);wq(c[0],c[1],c[5],c[4],col);wq(c[1],c[2],c[6],c[5],col);wq(c[2],c[3],c[7],c[6],col);wq(c[3],c[0],c[4],c[7],col);};
+ HILLS.max=0;TOPV.fill(0);CENV.fill(0);
+ if(any){hClassify();hField();
+  for(let k=0;k<NN;k++){if(!MODE[k])continue;const i=k%N,j=(k/N)|0,a0=i*HR,b0=j*HR;let top=0;
+   for(let b=b0;b<=b0+HR;b++)for(let a=a0;a<=a0+HR;a++)top=Math.max(top,hView(b*FN+a,k));TOPV[k]=top;CENV[k]=hView((b0+HR/2)*FN+a0+HR/2,k);HILLS.max=Math.max(HILLS.max,top);
+   // the surface, two triangles per metre
+   for(let b=b0;b<b0+HR;b++)for(let a=a0;a<a0+HR;a++){const p=b*FN+a,h00=hView(p,k),h10=hView(p+1,k),h01=hView(p+FN,k),h11=hView(p+FN+1,k);if(h00<.02&&h10<.02&&h01<.02&&h11<.02)continue;
+    const x0=fx(a),x1=fx(a+1),z0=fx(b),z1=fx(b+1),lift=h=>h>.001?h+.04:0,c00=[x0,lift(h00),z0],c10=[x1,lift(h10),z0],c01=[x0,lift(h01),z1],c11=[x1,lift(h11),z1];
+    const tris=Math.abs(h00-h11)<Math.abs(h10-h01)?[[c00,c01,c11],[c00,c11,c10]]:[[c00,c01,c10],[c01,c11,c10]];
+    for(const [A,Bv,Cv] of tris){const ux=Bv[0]-A[0],uy=Bv[1]-A[1],uz=Bv[2]-A[2],vx=Cv[0]-A[0],vy=Cv[1]-A[1],vz=Cv[2]-A[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz)||1;
+     const my=(A[1]+Bv[1]+Cv[1])/3,mx=(A[0]+Bv[0]+Cv[0])/3,mz=(A[2]+Bv[2]+Cv[2])/3;tri(A,Bv,Cv,hColor(ny/l,my,mx,mz,hash(p*2+(A===c00&&Bv===c01&&Cv!==c10?0:1))),P,C);}}
+   // a tunnel: dark ceiling and walls inside, a stone portal where it opens out
+   if(MODE[k]===2){const r=ROOF[k],x0=tc(i)-T/2,x1=tc(i)+T/2,z0=tc(j)-T/2,z1=tc(j)+T/2;wq([x0,r,z0],[x1,r,z0],[x1,r,z1],[x0,r,z1],H_TDARK);
+    for(let d=0;d<4;d++){const [dx,dz]=DIRV[d],ni=i+dx,nj=j+dz,kk=inB(ni,nj)?ti(ni,nj):-1,ex=tc(i)+dx*T/2,ez=tc(j)+dz*T/2,px=-dz,pz=dx;
+     const A=[ex+px*T/2,0,ez+pz*T/2],Bq=[ex-px*T/2,0,ez-pz*T/2],at=(q,y)=>[q[0],y,q[2]];
+     if(kk<0||!hOpen(k,kk)){wq(at(A,0),at(Bq,0),at(Bq,r),at(A,r),H_TWALL);continue;}
+     if(MODE[kk]===2){if(ROOF[kk]<r)wq(at(A,ROOF[kk]),at(Bq,ROOF[kk]),at(Bq,r),at(A,r),H_TWALL);continue;}
+     const ang=Math.atan2(dx,dz),ox=ex+dx*.25,oz=ez+dz*.25;
+     for(const s of [-1,1])obox(ox+px*s*(T/2-.35),0,oz+pz*s*(T/2-.35),.7,r+.2,.8,ang,H_PSTONE);
+     obox(ox,r-.45,oz,T+.5,.9,.9,ang,H_PSTONE2);obox(ox,r+.45,oz,T+.9,.35,1.0,ang,H_PSTONE);obox(ox,r-.75,oz,.7,1.05,.95,ang,H_PKEY);
+     for(const s of [-1,1])obox(ox+px*s*(T/2-.95),r-1.1,oz+pz*s*(T/2-.95),.55,.55,.85,ang+s*.0,H_PSTONE2);}}}
+  // cliffs where neighbouring tiles do not meet: tunnel portals, and ground cut steeply around rides and track
+  const wall=(k,kk,a1,b1,a2,b2)=>{const p1=b1*FN+a1,p2=b2*FN+a2,A1=hView(p1,k),A2=hView(p2,k),B1=kk<0?0:hView(p1,kk),B2=kk<0?0:hView(p2,kk);
+   if(Math.max(Math.abs(A1-B1),Math.abs(A2-B2))<.03)return;const hi=A1+A2>B1+B2?k:kk;let lo1=Math.min(A1,B1),lo2=Math.min(A2,B2);const t1=Math.max(A1,B1),t2=Math.max(A2,B2);
+   if(hi>=0&&MODE[hi]===2&&kk>=0&&hOpen(hi,hi===k?kk:k)){lo1=Math.max(lo1,ROOF[hi]);lo2=Math.max(lo2,ROOF[hi]);}
+   const x1=fx(a1),z1=fx(b1),x2=fx(a2),z2=fx(b2);let y1=lo1,y2=lo2;
+   while(y1<t1-.01||y2<t2-.01){const n1=Math.min(t1,Math.floor(y1)+1),n2=Math.min(t2,Math.floor(y2)+1);
+    wq([x1,y1,z1],[x2,y2,z2],[x2,Math.max(y2,n2),z2],[x1,Math.max(y1,n1),z1],H_ROCKS[(Math.floor(y1)+((hash(p1)*6)|0))%H_ROCKS.length]);y1=Math.max(y1,n1);y2=Math.max(y2,n2);}};
+  for(let k=0;k<NN;k++){const i=k%N,j=(k/N)|0;
+   for(let d=0;d<4;d++){const ni=i+DIRV[d][0],nj=j+DIRV[d][1],inb=inB(ni,nj);if(inb&&d>1)continue;const kk=inb?ti(ni,nj):-1;if(!MODE[k]&&(kk<0||!MODE[kk]))continue;
+    for(let s=0;s<HR;s++){if(d===0)wall(k,kk,i*HR+s,(j+1)*HR,i*HR+s+1,(j+1)*HR);else if(d===1)wall(k,kk,(i+1)*HR,j*HR+s,(i+1)*HR,j*HR+s+1);
+     else if(d===2)wall(k,kk,i*HR+s,j*HR,i*HR+s+1,j*HR);else wall(k,kk,i*HR,j*HR+s,i*HR,j*HR+s+1);}}}
+  // a stone frame where coaster track high up runs into the mountain
+  const rings=[];for(const o of OBJ.values()){if(o.kind!=='coaster'||!o.pieces.length)continue;const tr=o.tr||trackFrom(o.pieces,false),Pt=tr.P,n=Pt.length/3;let prev=null;
+   for(let q=0;q<n;q++){const x=Pt[q*3],y=Pt[q*3+1],z=Pt[q*3+2],inside=y>2.5&&surfAt(x,z)>y+1.6;
+    if(prev&&inside!==prev.inside&&y>2.5){const [ix,iy,iz]=inside?[x,y,z]:[prev.x,prev.y,prev.z];if(!rings.some(r=>Math.hypot(r[0]-ix,r[2]-iz)<4&&Math.abs(r[1]-iy)<3)){
+      rings.push([ix,iy,iz]);const ang=Math.atan2(x-prev.x,z-prev.z);
+      for(const s of [-1,1])obox(ix+Math.cos(ang)*s*1.9,iy-1.6,iz-Math.sin(ang)*s*1.9,.7,4.3,.9,ang,H_PSTONE);obox(ix,iy+2.5,iz,4.6,.8,1.0,ang,H_PSTONE2);obox(ix,iy+2.35,iz,.8,1.1,1.05,ang,H_PKEY);}}
+    prev={inside,x,y,z};}}
+  // waterfalls: where a pond meets a tall hill, water runs down the slope into it
+  const falls=[];for(let w=0;w<NN;w++){if(G.type[w]!==TY.WATER||hash(w*3+1)>.45)continue;const wi=w%N,wj=(w/N)|0;
+   for(let d=0;d<4;d++){const ni=wi+DIRV[d][0],nj=wj+DIRV[d][1];if(!inB(ni,nj))continue;const k=ti(ni,nj);if(MODE[k]!==1||CENV[k]<7)continue;
+    if(falls.some(([fi,fj])=>Math.abs(fi-wi)+Math.abs(fj-wj)<3))continue;falls.push([wi,wj]);
+    const sx=tc(ni)-DIRV[d][0]*.6,sz=tc(nj)-DIRV[d][1]*.6,ex=tc(wi)+DIRV[d][0]*.8,ez=tc(wj)+DIRV[d][1]*.8,px=-DIRV[d][1],pz=DIRV[d][0],SEG=12;let v=0,lp=null;
+    for(let s=0;s<=SEG;s++){const t=s/SEG,x=lerp(sx,ex,t),z=lerp(sz,ez,t),y=t>.92?.12:Math.max(.12,surfAt(x,z)+.18),wd=1.0+t*.5,cur=[[x+px*wd,y,z+pz*wd],[x-px*wd,y,z-pz*wd]];
+     if(lp){v+=Math.hypot(x-lp.x,y-lp.y,z-lp.z)/6;FP.push(...lp.c[0],...lp.c[1],...cur[1],...lp.c[0],...cur[1],...cur[0]);FU.push(0,lp.v,1,lp.v,1,v,0,lp.v,1,v,0,v);}lp={x,y,z,c:cur,v};}
+    break;}}
+ }
+ const set=(m,pos,col,uv)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));if(col)g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));if(uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();g.computeBoundingSphere();m.geometry.dispose();m.geometry=g;};
+ set(HILLS.top,P,C);set(HILLS.wall,WP,WC);set(HILLS.fall,FP,null,FU);S.dirtyScen=true;}
 
 /* ---------- shaping the ground ---------- */
 function hillErr(k,nh){const t=G.type[k];
@@ -1179,29 +1260,32 @@ function hillErr(k,nh){const t=G.type[k];
  if(t===TY.PARK)return 'זה שער הכניסה לפארק';
  if(t===TY.DECK||holeAt(k))return 'יש כאן כניסה לגשר או למנהרה';
  if(t===TY.PATH&&G.wet[k])return 'אי אפשר להרים שביל עץ שעל המים';
- for(const [lv,c] of elsAt(k))if(lv>0&&lv*LV<nh)return 'גשר עובר כאן נמוך מדי';
+ for(const [lv] of elsAt(k))if(lv>0&&lv*LV<nh)return 'גשר עובר כאן נמוך מדי';
  return '';}
 function setHill(k,nh,free){nh=clamp(Math.round(nh),0,HMAX);const old=G.h[k];if(nh===old)return '';const err=hillErr(k,nh);if(err)return err;
  const cost=nh>old?(nh-old)*HILLC.raise:(old-nh)*HILLC.lower;if(!free&&!canAfford(cost))return 'אין מספיק כסף בקופה';if(!free)spend(cost,'build');
  G.h[k]=nh;if(G.type[k]===TY.SCEN&&!scenClear(k,SCEN_KEYS[G.scen[k]-1])){G.type[k]=TY.GRASS;G.scen[k]=0;}
  S.dirtyHills=S.dirtyScen=true;return '';}
-// a round hill: the centre reaches `peak` metres and the sides fall off smoothly
-function hillShape(ci,cj,r,peak){const out=[];for(let j=cj-r;j<=cj+r;j++)for(let i=ci-r;i<=ci+r;i++){if(!inB(i,j))continue;const d=Math.hypot(i-ci,j-cj)/(r+.5);if(d>=1)continue;
- const n=hash(i*31+j*17)*.8-.4,v=Math.round(peak*(.5+.5*Math.cos(Math.PI*d))+n);if(v>0)out.push([ti(i,j),v]);}return out;}
-function stampHill(ci,cj,r,peak,free){let n=0,err='';for(const [k,v] of hillShape(ci,cj,r,peak)){if(v<=G.h[k])continue;const e=setHill(k,v,free);if(e)err=err||e;else n++;}return {n,err};}
+// a mountain: steep near the top, spreading out at the foot, with spurs and ridges around it
+function hillShape(ci,cj,r,peak,seed=ci*7+cj*13){const out=[],ph=hash(seed)*6.28,ph2=hash(seed+3)*6.28,R=Math.ceil((r+.5)*1.35);
+ for(let j=cj-R;j<=cj+R;j++)for(let i=ci-R;i<=ci+R;i++){if(!inB(i,j))continue;const dx=i-ci,dz=j-cj,an=Math.atan2(dz,dx),wob=1+.2*Math.sin(3*an+ph)+.12*Math.sin(5*an+ph2);
+  const d=Math.hypot(dx,dz)/((r+.5)*wob);if(d>=1)continue;const f=.55*Math.pow(1-d,1.6)+.45*(.5+.5*Math.cos(Math.PI*d));
+  const v=Math.round(peak*f*(.9+.2*hash(i*31+j*17+seed)));if(v>0)out.push([ti(i,j),Math.min(HMAX,v)]);}return out;}
+function stampHill(ci,cj,r,peak,free,cap){let n=0,err='';for(const [k,v0] of hillShape(ci,cj,r,peak)){const v=cap?Math.min(v0,cap(k)):v0;if(v<=G.h[k])continue;const e=setHill(k,v,free);if(e)err=err||e;else n++;}return {n,err};}
 const HILL_ITEMS={up:{n:'הרמת קרקע',s:'גררו להרמה · מטר בכל פעם',p:HILLC.raise},down:{n:'הנמכת קרקע',s:'גררו להנמכה · מטר בכל פעם',p:HILLC.lower},
- flat:{n:'יישור',s:'מחזיר את הקרקע לגובה הדשא',p:HILLC.lower},hill:{n:'גבעה',s:'גבעה עגולה של 5 מ׳',p:0,r:2,peak:5},mount:{n:'הר גבוה',s:'הר של 13 מ׳ — חצבו בו מנהרות',p:0,r:4,peak:13}};
+ flat:{n:'יישור',s:'מחזיר את הקרקע לגובה הדשא',p:HILLC.lower},hill:{n:'גבעה',s:'גבעה ירוקה של 6 מ׳',p:0,r:2,peak:6},mount:{n:'הר',s:'הר סלעי של 13 מ׳ — חצבו בו מנהרות',p:0,r:4,peak:13},
+ peak:{n:'פסגה מושלגת',s:'הר ענק של 22 מ׳ עם שלג בפסגה',p:0,r:6,peak:22}};
 function stampCost(r,peak){return hillShape(GI,GI,r,peak).reduce((s,[,v])=>s+v,0)*HILLC.raise;}
-HILL_ITEMS.hill.p=stampCost(2,5);HILL_ITEMS.mount.p=stampCost(4,13);
+for(const it of Object.values(HILL_ITEMS))if(it.r)it.p=stampCost(it.r,it.peak);
 
 /* ---------- stages: rides on a hill stand on a deck at their highest tile ---------- */
 function rideStage(i0,j0,s){let m=0;for(let j=j0;j<j0+s;j++)for(let i=i0;i<i0+s;i++)if(inB(i,j))m=Math.max(m,G.h[ti(i,j)]);return m;}
 const STG={deck:0x9a7048,trim:0x6e4c30,leg:0x8a8478,foot:0x6f6a60,lift:0xe8433f,glass:0xbfe3ff};
 function mkStage(o){const y=o.stage,s=o.s,cx=tc(o.i0)+(s-1)*T/2,cz=tc(o.j0)+(s-1)*T/2,W=s*T,L=[];
  L.push([new THREE.BoxGeometry(W+.3,.45,W+.3),STG.deck,Mx(cx,y-.22,cz)],[new THREE.BoxGeometry(W+.5,.2,W+.5),STG.trim,Mx(cx,y-.55,cz)]);
- for(let j=o.j0;j<o.j0+s;j++)for(let i=o.i0;i<o.i0+s;i++){const g=G.h[ti(i,j)],hgt=y-.6-g;if(hgt<.2)continue;
-  for(const [ox,oz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const x=tc(i)+ox*(T/2-.55),z=tc(j)+oz*(T/2-.55);L.push([new THREE.BoxGeometry(.42,hgt,.42),STG.leg,Mx(x,g+hgt/2,z)]);}
-  L.push([new THREE.BoxGeometry(T-.8,.22,.22),STG.trim,Mx(tc(i),g+hgt*.5,tc(j)-(T/2-.55))],[new THREE.BoxGeometry(T-.8,.22,.22),STG.trim,Mx(tc(i),g+hgt*.5,tc(j)+(T/2-.55))]);}
+ for(let j=o.j0;j<o.j0+s;j++)for(let i=o.i0;i<o.i0+s;i++){const hgt=y-.6;if(hgt<.2)continue;
+  for(const [ox,oz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const x=tc(i)+ox*(T/2-.55),z=tc(j)+oz*(T/2-.55);L.push([new THREE.BoxGeometry(.42,hgt,.42),STG.leg,Mx(x,hgt/2,z)]);}
+  L.push([new THREE.BoxGeometry(T-.8,.22,.22),STG.trim,Mx(tc(i),hgt*.5,tc(j)-(T/2-.55))],[new THREE.BoxGeometry(T-.8,.22,.22),STG.trim,Mx(tc(i),hgt*.5,tc(j)+(T/2-.55))]);}
  // a lift beside the gate brings the riders up
  const [gx,gz]=DIRV[o.rot],lx=tc(o.i0)+(s-1)*T/2+gx*(W/2-.2),lz=tc(o.j0)+(s-1)*T/2+gz*(W/2-.2),px=-gz,pz=gx,ofs=1.25;
  const bx=lx+px*ofs,bz=lz+pz*ofs,top=y+2.6;
@@ -1686,110 +1770,147 @@ function newPark(sandbox){resetWorld();Object.assign(S,{money:sandbox?1e7:22000,
  CAM.x=tc(GI);CAM.z=tc(N-10);CAM.yaw=CAM.yawT=0;CAM.dist=CAM.distT=95;setParkSign();}
 
 /* ================= ready-made parks ================= */
-// Each park is a short recipe: hills, water and paths are laid by hand, then roller coasters,
-// rides and stalls are fitted next to the paths, and trees fill what is left. Every park opens
-// in free-build mode (unlimited money) with guests already walking around.
-function mkBuilder(seed){const r=seeded(seed),B={r,log:[]};
+// Each park is a recipe: rivers and lakes first, then mountains (which leave the water as gorges and
+// get waterfalls where they meet it), then paths, which become tunnels where they cross a mountain.
+// Roller coasters are fitted next, each with a mountain raised over part of its track so the train
+// dives through tunnels, then rides, stalls, gardens and forests. Every park opens in free-build mode
+// (unlimited money) with staff hired and guests already walking around.
+function mkBuilder(seed){const r=seeded(seed),B={r,log:[],keepK:new Set([PARK_K]),cap:null};
+ for(let j=N-9;j<N;j++)B.keepK.add(ti(GI,j));
  const shuffleBy=a=>{a.sort((x,y)=>x[0]-y[0]);return a;};
+ // tiles to keep flat (the entrance, coaster stations): mountains slope down around them
+ B.keep=ks=>{for(const k of ks)B.keepK.add(k);B.cap=null;};
+ B.capF=()=>{if(B.cap)return B.cap;const d=new Int16Array(NN).fill(999),q=[];for(const k of B.keepK){d[k]=0;q.push(k);}
+  for(let h=0;h<q.length;h++){const k=q[h],i=k%N,j=(k/N)|0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const a=i+di,b=j+dj;if(!inB(a,b))continue;const n=ti(a,b);if(d[n]>d[k]+1){d[n]=d[k]+1;q.push(n);}}}
+  B.cap=new Float32Array(NN);for(let k=0;k<NN;k++)B.cap[k]=Math.max(0,d[k]-1)*4.5;return B.cap;};
+ B.hill=(ci,cj,rad,peak)=>{const c=B.capF();return stampHill(ci,cj,rad,peak,true,k=>c[k]);};
  B.p=(i,j)=>{if(inB(i,j)&&G.type[ti(i,j)]!==TY.PATH)setPath(ti(i,j),true);};
  // an orthogonal segment: along i first, then along j
  B.line=(i0,j0,i1,j1)=>{let i=i0,j=j0;B.p(i,j);while(i!==i1){i+=Math.sign(i1-i0);B.p(i,j);}while(j!==j1){j+=Math.sign(j1-j0);B.p(i,j);}};
  B.poly=pts=>{for(let n=1;n<pts.length;n++)B.line(...pts[n-1],...pts[n]);};
  B.ring=(i0,j0,i1,j1)=>B.poly([[i0,j0],[i1,j0],[i1,j1],[i0,j1],[i0,j0]]);
+ B.plaza=(i0,j0,i1,j1)=>{for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)B.p(i,j);};
  const ellipse=(i0,j0,i1,j1,f)=>{const ci=(i0+i1)/2,cj=(j0+j1)/2,ri=(i1-i0)/2+.5,rj=(j1-j0)/2+.5;
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){if(!inB(i,j))continue;const d=((i-ci)/ri)**2+((j-cj)/rj)**2;if(d<=1+(hash(i*13+j*7+seed)-.5)*.3)f(ti(i,j));}};
  B.pond=(i0,j0,i1,j1)=>ellipse(i0,j0,i1,j1,k=>setWater(k,true));
  B.island=(i0,j0,i1,j1)=>ellipse(i0,j0,i1,j1,k=>{if(G.type[k]===TY.WATER)G.type[k]=TY.GRASS;});
- B.hill=(ci,cj,rad,peak)=>stampHill(ci,cj,rad,peak,true);
+ // a river w tiles wide along an orthogonal polyline
+ B.river=(pts,w=2)=>{for(let n=1;n<pts.length;n++){const [i0,j0]=pts[n-1],[i1,j1]=pts[n];
+  for(let j=Math.min(j0,j1);j<=Math.max(j0,j1)+(i0===i1?0:w-1);j++)for(let i=Math.min(i0,i1);i<=Math.max(i0,i1)+(i0===i1?w-1:0);i++)if(inB(i,j))setWater(ti(i,j),true);}};
+ // an arched footbridge 4 m up: from path tile (i,j) towards d, over `span` tiles, landing on a path
+ B.bridge=(i,j,d,span)=>{const [dx,dz]=DIRV[d],at=s=>[i+dx*s,j+dz*s],placed=[],back=2+(d+2)%4;
+  const plan=[[1,0,2+d],[2,1,2+d]];for(let s=0;s<span;s++)plan.push([3+s,2,1]);plan.push([3+span,1,back],[4+span,0,back]);
+  for(const [s,lv,c] of plan){const [a,b]=at(s),e=inB(a,b)?placeEl(ti(a,b),lv,c,true):'edge';if(e){for(const n of placed)removeEl(n,0);B.log.push('bridge at '+i+','+j+': '+e);B.line(i,j,...at(5+span));return false;}placed.push(nodeOf(ti(a,b),lv));}
+  B.p(...at(5+span));return true;};
  // a path from tile k (a ride or coaster gate) to the nearest existing walkway
  B.connect=k=>{if(nearPath(k))return true;const prev=new Int32Array(NN).fill(-2),q=[];for(const n of neigh(k))if(canPath(n)){prev[n]=-1;q.push(n);}
   for(let h=0;h<q.length;h++){const c=q[h];if(neigh(c).some(walk)){for(let x=c;x>=0;x=prev[x])setPath(x,true);return true;}for(const n of neigh(c))if(prev[n]===-2&&canPath(n)){prev[n]=c;q.push(n);}}
   B.log.push('no path to '+k);return false;};
- B.coaster=(key,ci,cj,rad=14)=>{const c=[];for(let j=cj-rad;j<=cj+rad;j++)for(let i=ci-rad;i<=ci+rad;i++)if(inB(i,j))for(let d=0;d<4;d++)c.push([Math.hypot(i-ci,j-cj)+r()*1.5,i,j,d]);
-  for(const [,i,j,d] of shuffleBy(c)){const D=genDesign(i,j,d,DESIGNS[key].code);if(!designOK(D))continue;const o=buildDesign(key,i,j,d);if(!o)continue;B.connect(o.gate);return o;}
+ // a ready-made coaster near (ci,cj), station on level ground; then a mountain over part of its track
+ // a ready-made coaster near (ci,cj), station on level ground, placed where most of its track crosses dry
+ // open ground away from the station; then a ridge is raised over part of the track
+ B.coaster=(key,ci,cj,rad=14,frac=.5,maxH=HMAX)=>{const c=[];for(let j=cj-rad;j<=cj+rad;j++)for(let i=ci-rad;i<=ci+rad;i++)if(inB(i,j))for(let d=0;d<4;d++)c.push([Math.hypot(i-ci,j-cj)+r()*1.5,i,j,d]);shuffleBy(c);
+  const buryable=(D,st)=>{const cap=B.capF();let n=0;D.gens.forEach(({gen},gi)=>{if(gi<3)return;for(const [i,j] of gen.tiles){if(!inB(i,j))continue;const k=ti(i,j),t=G.type[k];
+    if((t===TY.GRASS||t===TY.SCEN||t===TY.PATH&&!G.wet[k])&&cap[k]>=6&&st.every(s=>Math.max(Math.abs(s%N-i),Math.abs(((s/N)|0)-j))>=4))n++;}});return n;};
+  for(const flat of [true,false]){let best=null,bs=-1e9,seen=0;
+   for(const [dist,i,j,d] of c){const D=genDesign(i,j,d,DESIGNS[key].code);if(!designOK(D))continue;const st=[...D.info.tiles,D.info.gate].map(([a,b])=>ti(a,b));
+    if(flat&&st.some(k=>G.h[k]>0))continue;const sc=buryable(D,st)-dist*.6;if(sc>bs){bs=sc;best=[i,j,d,st];}if(++seen>=40)break;}
+   if(!best)continue;const [i,j,d,st]=best,o=buildDesign(key,i,j,d);if(!o)continue;B.connect(o.gate);B.keep(st);if(frac)B.tunnelRidge(o,frac,maxH);return o;}
   B.log.push('coaster '+key);return null;};
- // a ride whose gate touches a path; near (ci,cj) when given, otherwise anywhere
- B.ride=(type,ci,cj)=>{if(!RIDES[type]){B.log.push('unknown ride '+type);return null;}const s=RIDES[type].s,c=[];for(let j0=0;j0<=N-s;j0++)for(let i0=0;i0<=N-s;i0++)for(let rot=0;rot<4;rot++)c.push([ci===undefined?r():Math.hypot(i0+s/2-ci,j0+s/2-cj)+r()*.8,i0,j0,rot]);
-  for(const [,i0,j0,rot] of shuffleBy(c)){if(!rideOK(type,i0,j0,rot))continue;const [gi,gj]=rideGateTile(i0,j0,s,rot);if(!inB(gi,gj)||!nearPath(ti(gi,gj)))continue;return placeRide(type,i0,j0,rot,true);}
+ // bury a stretch of the track (frac of it, away from the station) under a ridge that follows it,
+ // with a peak on top: the train dives into the mountain and comes out again
+ B.tunnelRidge=(o,frac,maxH)=>{const c=B.capF(),ps=o.pieces,n=ps.length,W=Math.max(3,Math.round((n-3)*frac)),need=p=>p.gen.hi+(p.gen.lo<3?7.5:5);let best=-1,bs=-1;
+  for(let s0=3;s0+W<=n-1;s0++){let sc=0;for(let q=s0;q<s0+W;q++){const p=ps[q];if(need(p)>maxH)continue;for(const [i,j] of p.gen.tiles)if(inB(i,j)&&c[ti(i,j)]>=(p.gen.lo<3?p.gen.hi+4.5:p.gen.lo+1)&&!hillErr(ti(i,j),need(p)))sc++;}if(sc>bs){bs=sc;best=s0;}}
+  if(best<0){B.log.push('no ridge for '+o.name);return;}
+  const raise=(k,v)=>{v=Math.min(Math.round(v),c[k],maxH);if(v>G.h[k])setHill(k,v,true);};let cx=0,cz=0,cn=0,top=0;
+  for(let q=best;q<best+W;q++){const p=ps[q],v=need(p);if(v>maxH)continue;for(const [i,j] of p.gen.tiles){if(!inB(i,j))continue;const k=ti(i,j),lowest=p.gen.lo<3?Math.ceil(p.gen.hi+3)+1.5:p.gen.lo+1;if(c[k]<lowest)continue;raise(k,v);cx+=i;cz+=j;cn++;top=Math.max(top,v);
+    for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){const a=i+di,b=j+dj;if(!inB(a,b)||(!di&&!dj))continue;const d=Math.max(Math.abs(di),Math.abs(dj));raise(ti(a,b),v-(d===1?.5+hash(a*7+b*3)*1.5:2.5+hash(a*7+b*3)*2));}}}
+  if(cn){const ci=Math.round(cx/cn),cj=Math.round(cz/cn),c2=B.capF();stampHill(ci,cj,3,Math.min(maxH,top+4),true,k=>Math.min(c2[k],maxH));}};
+ // a ride whose gate touches a path; near (ci,cj) when given, otherwise anywhere; on a stage no higher than maxSt
+ B.ride=(type,ci,cj,maxSt=6)=>{if(!RIDES[type]){B.log.push('unknown ride '+type);return null;}const s=RIDES[type].s,c=[];
+  for(let j0=0;j0<=N-s;j0++)for(let i0=0;i0<=N-s;i0++)for(let rot=0;rot<4;rot++)c.push([ci===undefined?r():Math.hypot(i0+s/2-ci,j0+s/2-cj)+r()*.8,i0,j0,rot]);
+  for(const [,i0,j0,rot] of shuffleBy(c)){if(!rideOK(type,i0,j0,rot)||rideStage(i0,j0,s)>maxSt)continue;const [gi,gj]=rideGateTile(i0,j0,s,rot);if(!inB(gi,gj)||!nearPath(ti(gi,gj)))continue;return placeRide(type,i0,j0,rot,true);}
   B.log.push('ride '+type);return null;};
  B.rides=list=>{for(const t of list)B.ride(t);};
  B.stall=type=>{const c=[];for(let k=0;k<NN;k++){const t=G.type[k];if(t!==TY.GRASS&&t!==TY.SCEN)continue;const i=k%N,j=(k/N)|0;
-   for(let rot=0;rot<4;rot++){const a=i+DIRV[rot][0],b=j+DIRV[rot][1];if(inB(a,b)&&G.type[ti(a,b)]===TY.PATH&&!G.wet[ti(a,b)])c.push([r(),i,j,rot]);}}
+   for(let rot=0;rot<4;rot++){const a=i+DIRV[rot][0],b=j+DIRV[rot][1];if(inB(a,b)&&G.type[ti(a,b)]===TY.PATH&&!G.wet[ti(a,b)])c.push([r()+G.h[k]*.2,i,j,rot]);}}
   for(const [,i,j,rot] of shuffleBy(c)){if(!tilesFree(i,j,1,1))continue;if([...OBJ.values()].some(o=>o.kind==='stall'&&Math.abs(o.i-i)+Math.abs(o.j-j)<(o.type===type?10:3)))continue;return placeStall(type,i,j,rot,true);}
   B.log.push('stall '+type);return null;};
  B.stalls=list=>{for(const t of list)B.stall(t);};
  // benches, bins and lamps along the walkways
  B.adds=(every=4,mix=[1,2,3])=>{let n=0;for(let k=0;k<NN;k++){if(!canAdd(k))continue;const i=k%N,j=(k/N)|0;if((i*7+j*13)%every)continue;G.add[k]=mix[n++%mix.length];}};
- B.trees=(dens,kinds,hillKind)=>{for(let k=0;k<NN;k++){if(G.type[k]!==TY.GRASS||r()>dens*(G.h[k]?1.7:1))continue;setScen(k,G.h[k]&&hillKind?hillKind:kinds[(r()*kinds.length)|0],true);}};
+ // forests: denser on the mountains, none above the snow line
+ B.trees=(dens,kinds,hillKind)=>{for(let k=0;k<NN;k++){if(G.type[k]!==TY.GRASS||G.h[k]>=15||r()>dens*(G.h[k]?1.8:1))continue;setScen(k,G.h[k]&&hillKind?hillKind:kinds[(r()*kinds.length)|0],true);}};
  // flower beds and hedges beside the walkways
  B.garden=(dens,kinds=['flowers','hedge'])=>{for(let k=0;k<NN;k++){if(G.type[k]!==TY.GRASS||G.h[k]||!neigh(k).some(walk)||r()>dens)continue;setScen(k,kinds[(r()*kinds.length)|0],true);}};
  B.fountains=n=>{const c=[];for(let k=0;k<NN;k++)if(G.type[k]===TY.GRASS&&!G.h[k]&&neigh(k).filter(walk).length>=2)c.push([r(),k]);for(const [,k] of shuffleBy(c).slice(0,n))setScen(k,'fountain',true);};
+ // the entrance boulevard: fountains and flowers on both sides of the main path
+ B.entrance=()=>{for(let j=N-8;j<=N-3;j+=2){for(const di of [-1,1])setScen(ti(GI+di,j),j%4?'flowers':'fountain',true);}for(const di of [-2,2])for(let j=N-8;j<=N-2;j++)setScen(ti(GI+di,j),'hedge',true);};
  B.staff=(mech,clean)=>{for(let q=0;q<mech;q++)hire('mech',true);for(let q=0;q<clean;q++)hire('clean',true);};
  B.guests=n=>{const ws=[];for(let k=0;k<NN;k++)if(G.type[k]===TY.PATH&&!G.wet[k])ws.push(k);
   for(let q=0;q<n&&ws.length;q++){const g=spawnGuest();g.k0=g.k1=ws[(r()*ws.length)|0];g.state='walk';g.t=1;g.timeIn=rnd(0,240);posG(g);}};
  return B;}
 
+const FOOD=['falafel','pizza','icecream','popcorn','drinks','balloons','info','toilets','toilets','drinks','icecream','pizza','popcorn','falafel'];
 const PARKS=[
- {id:'fjord',n:'פיורד הדרקונים',place:'נורווגיה',ic:'mountain',seed:41,d:'הרים גבוהים עם מנהרות, אגם עם שביל עץ ורכבות הרים שצוללות לתוך ההר',
-  build(B){B.hill(7,13,4,13);B.hill(32,9,4,12);B.hill(14,4,3,9);B.hill(27,30,2,5);B.hill(11,29,2,6);
-   B.pond(22,15,30,23);
-   B.ring(6,6,34,31);B.line(20,31,20,6);B.line(20,19,34,19);B.line(6,22,20,22);
-   B.coaster('tornado',13,26);B.coaster('wave',27,10);
-   B.ride('obstower',8,13);B.ride('starflyer',31,9);
-   B.rides(['wheel','logflume','swings','ship','pendulum','topspin','enterprise','rapids','carousel','bumper','gokarts','octopus','cups','tower']);
-   B.stalls(['falafel','pizza','icecream','popcorn','drinks','balloons','info','toilets','toilets','drinks','icecream','pizza']);
-   B.adds();B.trees(.3,['pine','pine','oak'],'pine');B.garden(.12);B.staff(5,9);}},
- {id:'lagoon',n:'לגונת הקריביים',place:'האיים הקריביים',ic:'pond',seed:7,d:'לגונה ענקית עם אי במרכז, שבילי עץ על המים, מתקני מים ודקלים',
-  build(B){B.pond(8,7,32,26);B.island(16,13,24,20);B.hill(22,14,1,4);
-   B.ring(4,4,36,31);B.line(20,31,20,4);B.line(4,17,36,17);
-   B.coaster('wave',10,33);B.coaster('dragonfly',33,8);
-   B.ride('tower',21,16);
-   B.rides(['logflume','rapids','bumperboats','swanboats','raftslide','splashboat','splashpad','carousel','cups','wheel','ship','ufo','kidplanes','swings']);
-   B.stalls(['drinks','icecream','falafel','pizza','popcorn','balloons','toilets','toilets','info','drinks','icecream']);
-   B.adds();B.trees(.24,['palm','palm','palm','oak'],'palm');B.garden(.1,['flowers']);B.staff(5,8);}},
- {id:'alps',n:'פסגות האלפים',place:'שווייץ',ic:'pine',seed:23,d:'רכס הרים שחוצה את הפארק, מנהרות ארוכות לעמק נסתר ומתקנים על במות בהר',
-  build(B){B.hill(6,12,4,13);B.hill(14,11,4,14);B.hill(22,12,4,13);B.hill(30,11,4,14);B.hill(37,13,3,11);
-   B.pond(8,23,15,28);
-   B.line(20,31,20,1);B.line(3,1,37,1);B.ring(5,20,35,31);B.line(9,20,9,1);B.line(31,20,31,1);
-   B.coaster('tornado',20,4);B.coaster('wave',27,25);
-   B.ride('obstower',14,11);B.ride('swings',23,12);
-   B.rides(['gokarts','carousel','wheel','starflyer','rotor','ringfire','pendulum','minigolf','maze','circus','enterprise','scrambler','bumper','cups']);
-   B.stalls(['falafel','pizza','icecream','popcorn','drinks','balloons','info','toilets','toilets','drinks','pizza']);
-   B.adds();B.trees(.36,['pine','pine','pine','oak'],'pine');B.garden(.08,['hedge']);B.staff(5,9);}},
- {id:'safari',n:'ספארי הסוואנה',place:'קניה',ic:'zoo',seed:59,d:'גן חיות ענק עם פילים, ג׳ירפות, אריות ופינגווינים, נהר, גבעות ורכבת קטנה',
-  build(B){B.hill(30,9,2,5);B.hill(9,27,2,4);B.hill(13,20,1,4);
-   B.pond(10,7,15,12);B.pond(26,24,31,28);
-   B.ring(5,5,20,31);B.ring(20,5,35,31);B.line(5,18,35,18);
-   B.coaster('dragonfly',28,13);
-   B.rides(['zoo_elephants','zoo_giraffes','zoo_lions','zoo_zebras','zoo_penguins','zoo_monkeys','zoo_bears','zoo_flamingos','minitrain','carousel','balloonride','playground','cups','wheel','carpet','swings']);
-   B.stalls(['falafel','pizza','icecream','popcorn','drinks','balloons','info','toilets','toilets','drinks','icecream']);
-   B.adds();B.trees(.2,['oak','palm','oak'],'oak');B.garden(.1,['flowers']);B.staff(4,8);}},
- {id:'neon',n:'עיר הניאון',place:'יפן',ic:'coaster',seed:13,d:'עיר של ריגושים: שלוש רכבות הרים, מתקנים מטורפים, גבעות עם במות ומלא אורות',
-  build(B){B.hill(10,8,2,7);B.hill(21,25,2,6);
-   B.line(20,31,20,4);B.line(6,4,34,4);B.line(6,4,6,31);B.line(34,4,34,31);B.line(6,31,34,31);
-   B.line(13,4,13,20);B.line(27,12,27,31);B.line(6,12,27,12);B.line(13,20,34,20);
-   B.coaster('tornado',30,8);B.coaster('wave',9,26);B.coaster('dragonfly',30,26);
-   B.ride('topspin',10,8);B.ride('ringfire',21,25);
-   B.rides(['pendulum','slingshot','starflyer','rotor','ufo','enterprise','breakdance','scrambler','octopus','tower','bumper','gokarts','wheel','swings']);
-   B.stalls(['pizza','falafel','popcorn','drinks','icecream','balloons','info','toilets','toilets','drinks','pizza','popcorn']);
-   B.adds(3,[3,3,1,2]);B.trees(.07,['oak','palm'],'oak');B.garden(.18,['hedge']);B.fountains(3);B.staff(6,9);}},
- {id:'kids',n:'ממלכת הילדים',place:'דנמרק',ic:'balloons',seed:31,d:'גן פרחים צבעוני עם טירה על גבעה, רכבת קטנה, מתקני ילדים, סירות ברבורים ומזרקות',
-  build(B){B.hill(9,6,2,6);B.hill(31,28,1,4);
-   B.pond(14,19,18,24);B.pond(29,12,33,16);
-   B.poly([[20,31],[12,31],[12,25],[6,25],[6,11],[14,11],[14,4],[26,4],[26,10],[34,10],[34,24],[28,24],[28,31],[20,31]]);
-   B.line(20,31,20,17);B.line(12,17,28,17);
-   B.coaster('dragonfly',22,9);
-   B.ride('castle',9,6);
-   B.rides(['kidplanes','helis','minitrain','playground','balloonride','carpet','minigolf','maze','circus','obstower','cups','carousel','swanboats','bumperboats','splashpad']);
-   B.stalls(['icecream','popcorn','drinks','balloons','falafel','pizza','info','toilets','toilets','icecream','balloons']);
-   B.adds();B.trees(.18,['oak','oak','pine'],'oak');B.garden(.35);B.fountains(4);B.staff(4,7);}},
+ {id:'fjord',n:'פיורד הדרקונים',place:'נורווגיה',ic:'mountain',seed:41,d:'פסגות מושלגות, אגם עם מפלים, גשר מעל הנהר ושתי רכבות הרים שצוללות לתוך ההרים',
+  build(B){B.pond(12,10,28,17);B.river([[1,13],[12,13]],2);
+   B.hill(6,4,6,23);B.hill(20,2,4,17);B.hill(33,5,6,22);B.hill(11,8,3,15);B.hill(29,9,3,14);B.hill(4,27,4,14);B.hill(36,28,4,15);
+   B.line(20,31,20,19);B.line(20,19,20,8);B.poly([[4,8],[36,8],[36,32],[20,32]]);B.poly([[20,32],[4,32],[4,17]]);B.bridge(4,17,2,2);B.line(4,10,4,8);
+   B.line(4,24,36,24);B.entrance();
+   B.coaster('tornado',12,22,12,.5);B.coaster('wave',29,21,12,.5);
+   B.ride('obstower',33,5,16);B.ride('starflyer',6,5,14);
+   B.rides(['wheel','logflume','swings','ship','pendulum','topspin','enterprise','rapids','carousel','bumper','gokarts','octopus','cups','tower','rotor','scrambler','minigolf','maze','splashboat','swanboats']);
+   B.stalls(FOOD);B.adds();B.trees(.32,['pine','pine','oak'],'pine');B.garden(.14);B.staff(6,10);}},
+ {id:'lagoon',n:'לגונת הקריביים',place:'האיים הקריביים',ic:'pond',seed:7,d:'לגונה ענקית, אי עם הר געש ורכבת שעוברת בתוכו, שבילי עץ על המים ומתקני מים',
+  build(B){B.pond(5,5,34,25);B.island(13,10,27,20);B.river([[34,14],[39,14]],2);
+   B.hill(20,14,4,18);B.hill(5,33,3,9);B.hill(35,33,3,10);
+   B.poly([[20,31],[20,27],[3,27],[3,3],[37,3],[37,27],[20,27]]);B.line(3,15,13,15);B.line(27,15,37,15);B.line(20,27,20,20);B.ring(13,10,27,20);B.entrance();
+   B.coaster('wave',20,15,6,.5);B.coaster('dragonfly',8,33,10,.5);B.coaster('tornado',31,33,10,.5);
+   B.ride('tower',20,13,16);
+   B.rides(['logflume','rapids','bumperboats','swanboats','raftslide','splashboat','splashpad','carousel','cups','wheel','ship','ufo','kidplanes','swings','octopus','helis','starflyer','scrambler','carpet']);
+   B.stalls(FOOD);B.adds();B.trees(.26,['palm','palm','palm','oak'],'palm');B.garden(.12,['flowers']);B.staff(6,9);}},
+ {id:'alps',n:'פסגות האלפים',place:'שווייץ',ic:'pine',seed:23,d:'רכס מושלג שחוצה את הפארק, מנהרות לעמק נסתר, אגם הררי ומתקנים על במות בהר',
+  build(B){B.pond(26,22,33,27);B.river([[8,20],[8,25],[16,25]],2);
+   B.hill(5,9,5,22);B.hill(14,7,6,24);B.hill(25,8,5,22);B.hill(34,9,5,21);B.hill(36,24,3,13);B.hill(3,30,3,11);
+   B.line(20,31,20,1);B.line(2,1,38,1);B.poly([[2,1],[2,34],[38,34],[38,1]]);B.line(2,18,38,18);B.line(9,18,9,1);B.line(30,18,30,1);B.line(20,24,24,24);B.entrance();
+   B.coaster('tornado',20,26,12,.5);B.coaster('wave',13,30,10,.5);B.coaster('dragonfly',28,10,10,.5);
+   B.ride('obstower',14,7,22);B.ride('swings',25,8,12);B.ride('ringfire',5,9,12);
+   B.rides(['gokarts','carousel','wheel','starflyer','rotor','pendulum','minigolf','maze','circus','enterprise','scrambler','bumper','cups','topspin','logflume','swanboats','ship','tower','breakdance','octopus']);
+   B.stalls(FOOD);B.adds();B.trees(.36,['pine','pine','pine','oak'],'pine');B.garden(.1,['hedge','flowers']);B.staff(6,10);}},
+ {id:'safari',n:'ספארי הסוואנה',place:'קניה',ic:'zoo',seed:59,d:'שמונה מתחמי חיות, נהר עם גשרים, צוק סלע עם רכבת הרים שעוברת בתוכו',
+  build(B){B.river([[1,19],[14,19],[14,15],[26,15],[26,19],[39,19]],2);B.pond(30,4,35,8);
+   B.hill(32,11,4,16);B.hill(8,7,3,10);B.hill(18,6,2,7);B.hill(9,28,3,9);B.hill(30,29,3,10);
+   B.line(20,31,20,19);B.bridge(20,19,2,2);B.line(20,12,20,4);B.ring(4,4,36,34);B.line(4,26,36,26);B.line(4,12,36,12);B.entrance();
+   B.coaster('wave',32,13,10,.5);B.coaster('dragonfly',9,31,10,.5);
+   B.rides(['zoo_elephants','zoo_giraffes','zoo_lions','zoo_zebras','zoo_penguins','zoo_monkeys','zoo_bears','zoo_flamingos','minitrain','carousel','balloonride','playground','cups','wheel','carpet','swings','logflume','rapids','obstower','circus','swanboats','gokarts']);
+   B.stalls(FOOD);B.adds();B.trees(.22,['oak','palm','oak'],'oak');B.garden(.12,['flowers']);B.staff(5,9);}},
+ {id:'neon',n:'עיר הניאון',place:'יפן',ic:'coaster',seed:13,d:'שלוש רכבות הרים שעוברות בתוך הר הגעש, מתקני ריגושים, כיכר מזרקות ומלא אורות',
+  build(B){B.pond(26,3,34,8);B.river([[1,20],[9,20]],2);
+   B.hill(20,12,5,22);B.hill(7,6,3,12);B.hill(34,26,3,11);
+   B.line(20,31,20,24);B.plaza(17,22,23,25);B.ring(4,3,36,33);B.line(4,22,36,22);B.line(10,3,10,33);B.line(30,3,30,33);B.line(4,13,10,13);B.line(30,13,36,13);B.entrance();
+   B.coaster('tornado',20,11,10,.5);B.coaster('wave',16,15,12,.5);B.coaster('dragonfly',25,16,12,.5);
+   B.rides(['topspin','ringfire','pendulum','slingshot','starflyer','rotor','ufo','enterprise','breakdance','scrambler','octopus','tower','bumper','gokarts','wheel','swings','logflume','ship','cups','carousel']);
+   B.stalls(FOOD);B.adds(3,[3,3,1,2]);B.trees(.1,['oak','palm'],'pine');B.garden(.2,['hedge','flowers']);B.fountains(5);B.staff(7,10);}},
+ {id:'kids',n:'ממלכת הילדים',place:'דנמרק',ic:'balloons',seed:31,d:'טירה על גבעה, אגם ברבורים עם מפל, רכבת ילדים שעוברת במנהרה, גן פרחים ומזרקות',
+  build(B){B.pond(14,18,22,24);B.pond(28,8,34,13);
+   B.hill(9,6,3,9);B.hill(18,12,3,11);B.hill(33,26,3,8);B.hill(5,26,2,6);
+   B.poly([[20,31],[12,31],[12,25],[5,25],[5,4],[14,4],[14,2],[26,2],[26,4],[36,4],[36,31],[28,31],[20,31]]);B.line(20,31,20,16);B.line(5,16,36,16);B.line(26,4,26,16);B.entrance();
+   B.coaster('dragonfly',22,8,10,.5,13);B.coaster('dragonfly',30,22,10,.5,12);
+   B.ride('castle',9,6,9);
+   B.rides(['kidplanes','helis','minitrain','playground','balloonride','carpet','minigolf','maze','circus','obstower','cups','carousel','swanboats','bumperboats','splashpad','wheel','swings','ship','bumper']);
+   B.stalls(FOOD);B.adds();B.trees(.2,['oak','oak','pine'],'oak');B.garden(.38);B.fountains(5);B.staff(4,8);}},
 ];
 function buildPark(def){resetWorld();
- Object.assign(S,{money:1e7,sandbox:true,time:0,month:0,year:1,monthT:0,rating:720,entry:0,parkOpen:true,won:false,lost:false,guestsTotal:0,fin:mkFin(),last:null,name:def.n});
+ Object.assign(S,{money:1e7,sandbox:true,time:0,month:0,year:1,monthT:0,rating:760,entry:0,parkOpen:true,won:false,lost:false,guestsTotal:0,fin:mkFin(),last:null,name:def.n});
  for(let j=N-2;j>=N-9;j--)G.type[ti(GI,j)]=TY.PATH;invalidateDF();
- const B=mkBuilder(def.seed);def.build(B);B.guests(140);
- CAM.x=tc(GI);CAM.z=tc(20);CAM.yaw=CAM.yawT=0;CAM.dist=CAM.distT=150;setParkSign();
+ const B=mkBuilder(def.seed);def.build(B);B.guests(160);
+ CAM.x=tc(GI);CAM.z=tc(21);CAM.yaw=CAM.yawT=0;CAM.dist=CAM.distT=150;setParkSign();
  S.dirtyPaths=S.dirtyScen=S.dirtyHills=true;return B.log;}
+// a text map of the park, for checking layouts while designing them
+function parkMap(){const ch={[TY.GRASS]:'.',[TY.PATH]:'#',[TY.RIDE]:'R',[TY.STALL]:'S',[TY.GATE]:'G',[TY.SCEN]:'t',[TY.PARK]:'P',[TY.TRACK]:'T',[TY.WATER]:'~',[TY.DECK]:'D'},hc='0123456789abcdefghijklmno';let s='';
+ for(let j=0;j<N;j++){let row='';for(let i=0;i<N;i++){const k=ti(i,j),t=G.type[k];let c=ch[t]||'?';if(t===TY.PATH&&G.wet[k])c='=';if(aboveEl(k)&&t!==TY.DECK)c='B';
+  if(G.h[k]&&(t===TY.GRASS||t===TY.SCEN))c=hc[G.h[k]];else if(G.h[k]&&(t===TY.PATH||t===TY.TRACK))c=G.h[k]>carveH(k)?(t===TY.PATH?'n':'u'):c;row+=c;}s+=row+'\n';}return s;}
 function showParks(on){$('mainMenu').hidden=on;$('parksMenu').hidden=!on;}
 function fillParks(){const el=$('parksMenu');el.innerHTML='';
  for(const p of PARKS){const b=document.createElement('button');b.className='pk';b.innerHTML='<span class="ti"></span><span class="pn"></span><span class="pp"></span><span class="pd"></span>';
@@ -1884,18 +2005,18 @@ function placeGhost(g,x,z,rot,ok,y=0){if(!g)return;g.visible=true;g.position.set
 function autoRotRide(key,i0,j0,cur){const s=RIDES[key].s;for(let q=0;q<4;q++){const r=(cur+q)%4;if(rideOK(key,i0,j0,r)&&nearPath(ti(...rideGateTile(i0,j0,s,r))))return r;}return cur;}
 function autoRotStall(i,j,cur){for(let q=0;q<4;q++){const r=(cur+q)%4,a=i+DIRV[r][0],b=j+DIRV[r][1];if(inB(a,b)&&walk(ti(a,b)))return r;}return cur;}
 function hoverAt(cx,cy){const p=groundAt(cx,cy);if(!p){hl.visible=hl2.visible=false;return null;}TOOL.hover={i:toTile(p.x),j:toTile(p.z)};updateGhost();return TOOL.hover;}
-function showHL2(i,j){if(!inB(i,j))return;hl2.visible=true;const sp=hillSpan(ti(i,j));hl2.position.set(tc(i),.27+(sp?sp[1]:0),tc(j));}
+function showHL2(i,j){if(!inB(i,j))return;hl2.visible=true;hl2.position.set(tc(i),.27+CENV[ti(i,j)],tc(j));}
 function updateGhost(force){const h=TOOL.hover;if(!h||B.o||PB.on)return;const {i,j}=h,id=TOOL.item||'',[kind,key]=id.split(':');
  const keyS=`${i},${j},${TOOL.rot},${id},${TOOL.cat},${S.money>0}`;if(!force&&keyS===TOOL.lastKey)return;TOOL.lastKey=keyS;hl2.visible=false;
  if(TOOL.cat==='bull'){if(!inB(i,j)){hl.visible=false;return;}const t=G.type[ti(i,j)],ok=t!==TY.GRASS&&t!==TY.PARK||TRK[ti(i,j)].length>0||elsAt(ti(i,j)).length>0;setHL(i,j,1,1,false);hl.material.color.setHex(ok?0xff7a3d:0x9a9a9a);return;}
  if(!id||!inB(i,j)){hl.visible=false;if(TOOL.ghost)TOOL.ghost.visible=false;return;}
  const k=ti(i,j);
- if(kind==='hill'){const it=HILL_ITEMS[key];if(it.r){setHL(i-it.r,j-it.r,2*it.r+1,2*it.r+1,canAfford(it.p));return;}
-  const nh=key==='up'?G.h[k]+1:key==='down'?G.h[k]-1:0;setHL(i,j,1,1,nh>=0&&nh<=HMAX&&nh!==G.h[k]&&!hillErr(k,nh),G.h[k]+.25);return;}
+ if(kind==='hill'){const it=HILL_ITEMS[key];if(it.r){setHL(i-it.r,j-it.r,2*it.r+1,2*it.r+1,canAfford(it.p),.3);return;}
+  const nh=key==='up'?G.h[k]+1:key==='down'?G.h[k]-1:0;setHL(i,j,1,1,nh>=0&&nh<=HMAX&&nh!==G.h[k]&&!hillErr(k,nh),CENV[k]+.3);return;}
  if(kind==='path'){setHL(i,j,1,1,canPath(k));return;}
  if(kind==='pond'){setHL(i,j,1,1,canWater(k));return;}if(kind==='bridge'||kind==='tunnel'){setHL(i,j,1,1,walk(k)||elsAt(k).length>0||G.type[k]===TY.GRASS||G.type[k]===TY.SCEN);return;}
  if(kind==='add'){setHL(i,j,1,1,canAdd(k));return;}
- if(kind==='scen'){const ok=canScen(k,key);setHL(i,j,1,1,ok);placeGhost(TOOL.ghost,tc(i),tc(j),0,ok,G.h[k]);return;}
+ if(kind==='scen'){const ok=canScen(k,key);setHL(i,j,1,1,ok);placeGhost(TOOL.ghost,tc(i),tc(j),0,ok,CENV[k]);return;}
  if(kind==='stall'){if(!TOOL.manual)TOOL.rot=autoRotStall(i,j,TOOL.rot);const ok=tilesFree(i,j,1,1);setHL(i,j,1,1,ok);placeGhost(TOOL.ghost,tc(i),tc(j),TOOL.rot,ok);showHL2(i+DIRV[TOOL.rot][0],j+DIRV[TOOL.rot][1]);return;}
  if(kind==='ride'){const s=RIDES[key].s,i0=i-Math.floor((s-1)/2),j0=j-Math.floor((s-1)/2);if(!TOOL.manual)TOOL.rot=autoRotRide(key,i0,j0,TOOL.rot);const ok=rideOK(key,i0,j0,TOOL.rot);setHL(i0,j0,s,s,ok);placeGhost(TOOL.ghost,tc(i0)+(s-1)*T/2,tc(j0)+(s-1)*T/2,TOOL.rot,ok,inB(i0,j0)&&inB(i0+s-1,j0+s-1)?rideStage(i0,j0,s):0);showHL2(...rideGateTile(i0,j0,s,TOOL.rot));TOOL.place={i0,j0,ok};return;}
  if(kind==='station'||kind==='design'){const d=TOOL.rot,f=DIRV[d],si=i-f[0],sj=j-f[1];let gens,ok;
@@ -2176,7 +2297,7 @@ $('bunt').innerHTML=Array.from({length:18},(_,i)=>`<polygon points="${i*30},0 ${
 const clock=new THREE.Clock();let uiT=0,litT=0;
 function frame(){requestAnimationFrame(frame);const rdt=Math.min(clock.getDelta(),.05);
  if(S.mode==='play'||S.mode==='title'){const dt=rdt*(S.mode==='title'?1.5:S.speed);let r=dt;while(r>1e-6){const h=Math.min(r,.05);simPark(h);r-=h;}
-  if(S.dirtyPaths){rebuildPaths();S.dirtyHills=true;}if(S.dirtyHills)rebuildHills();if(S.dirtyScen)rebuildScenery();litT+=rdt;if(S.dirtyLitter&&litT>.4){litT=0;rebuildLitter();}
+  if(S.dirtyPaths){rebuildPaths();S.dirtyHills=true;}if(S.dirtyHills)rebuildHills();HILLS.fallT.offset.y=(HILLS.fallT.offset.y-rdt*1.3)%1;if(S.dirtyScen)rebuildScenery();litT+=rdt;if(S.dirtyLitter&&litT>.4){litT=0;rebuildLitter();}
   drawPeople();const t=performance.now()/1000;for(const f of FOUNT.values())f.userData.spray.scale.set(1+Math.sin(t*5)*.06,1+Math.sin(t*7)*.12,1+Math.cos(t*5)*.06);
   if(S.mode==='title')CAM.yawT+=rdt*.05;
   uiT+=rdt;if(uiT>.25&&S.mode==='play'){uiT=0;hud();refreshInfo();}}
@@ -2193,7 +2314,7 @@ async function boot(d){d=d||{};
  newPark(false);CAM.distT=CAM.dist=120;CAM.pitch=.75;S.mode='title';showTitle();}
 frame();
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
-if(location.search.includes("debug"))window.__lp={buildPark,PARKS,setHill,stampHill,hillSpan,rideStage,rebuildHills,groundAt,RIDES,rideOK,tilesFree,checkPiece,setWater,PB,PE,pbStart,pbDo,pbUndo,pbTurn,pbExit,pbPlan,placeEl,removeEl,elErr,elsAt,nodeOf,nodeY,getDF,nbrs,setUnder,bulldozeTile,pickNode,showRiders,simPark,parkCounts,guestCap,canPath,nearPath,walk,neigh,S,OBJ,GUESTS,STAFF,TH,CAM,TOOL,B,G,placeRide,placeStall,buildDesign,setCat,pickItem,hire,setSpeed,applyAt,newPark,serialize,loadGame,enterBuilder,buildPiece,undoPiece,tryAddPiece,showInfo,setPath,startPlay,ti,tc};
+if(location.search.includes("debug"))window.__lp={buildPark,PARKS,parkMap,PARK_K,setHill,stampHill,surfAt,MODE,CENV,HILLS,rideStage,rebuildHills,groundAt,RIDES,rideOK,tilesFree,checkPiece,setWater,PB,PE,pbStart,pbDo,pbUndo,pbTurn,pbExit,pbPlan,placeEl,removeEl,elErr,elsAt,nodeOf,nodeY,getDF,nbrs,setUnder,bulldozeTile,pickNode,showRiders,simPark,parkCounts,guestCap,canPath,nearPath,walk,neigh,S,OBJ,GUESTS,STAFF,TH,CAM,TOOL,B,G,placeRide,placeStall,buildDesign,setCat,pickItem,hire,setSpeed,applyAt,newPark,serialize,loadGame,enterBuilder,buildPiece,undoPiece,tryAddPiece,showInfo,setPath,startPlay,ti,tc};
 
 </script>
 </body>

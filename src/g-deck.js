@@ -53,7 +53,7 @@ function rebuildDecks(){const wl=[],sl=[];
  rebuildLawn();
  if(L.length){DECK=new THREE.Mesh(vc(L),VCM);DECK.castShadow=DECK.receiveShadow=true;scene.add(DECK);}}
 // underground view: see-through lawn and paving, so tunnels and the people inside them show
-function setUnder(on){S.under=on;for(const m of [lawn.material,INS.slab.m.material]){m.transparent=on;m.opacity=on?.18:1;m.depthWrite=!on;m.needsUpdate=true;}const b=$('underB');if(b)b.classList.toggle('on',on);}
+function setUnder(on){S.under=on;for(const m of [lawn.material,INS.slab.m.material,HILLS.top.material,HILLS.wall.material]){m.transparent=on;m.opacity=on?.18:1;m.depthWrite=!on;m.needsUpdate=true;}const b=$('underB');if(b)b.classList.toggle('on',on);}
 
 /* ================= 3D thumbnails for the palette ================= */
 let TR=null;const THUMB={};

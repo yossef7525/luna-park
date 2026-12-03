@@ -82,7 +82,7 @@ ICON.under=svgI(`<path d="M3 19 H45" stroke-width="3"/><path d="M10 19 V12 M24 1
 ICON.tunnel=svgI(`<path d="M3 41 Q5 12 24 8 Q43 12 45 41 Z" fill="#8a8478"/><path d="M14 41 V30 a10 10 0 0 1 20 0 V41 Z" fill="#2a2140"/><path d="M16.5 41 L21 31 H27 L31.5 41 Z" fill="#dcc39b" stroke-width="1.6"/><circle cx="12" cy="18" r="3.2" fill="#6f9a4a" stroke="none"/><circle cx="34" cy="15" r="4.2" fill="#6f9a4a" stroke="none"/>`);
 ICON.pond=svgI(`<path d="M5 26 Q5 11 22 11 Q43 9 43 24 Q44 39 24 39 Q5 40 5 26 Z" fill="#3a86ff"/><path d="M12 24 q4 -3 8 0 M25 31 q4 -3 8 0" stroke="#fff" stroke-width="2"/><circle cx="33" cy="19" r="4.2" fill="#25a866"/><path d="M33 19 L37.5 16.5" stroke-width="1.6"/>`);
 ICON.mountain=svgI(`<path d="M3 40 L17 14 L25 26 L31 18 L45 40 Z" fill="#8a8478"/><path d="M17 14 L12.5 22.5 L15.5 21 L17.5 23.5 L20.5 20 Z" fill="#fff" stroke-width="1.8"/><path d="M31 18 L27.8 23 L30 22 L32 24 L34 22.6 Z" fill="#fff" stroke-width="1.6"/><path d="M3 40 Q14 33 24 37 Q34 41 45 36 V40 Z" fill="#25a866"/>`);
-ICON.hillmount=ICON.mountain;
+ICON.hillmount=ICON.mountain;ICON.hillpeak=ICON.mountain;
 ICON.hillhill=svgI(`<path d="M3 40 Q12 18 24 18 Q36 18 45 40 Z" fill="#7fd18f"/><path d="M14 34 Q20 30 26 33" stroke-width="1.8"/><path d="M30 22 V14" stroke-width="2"/><circle cx="30" cy="12" r="4.5" fill="#25a866"/>`);
 ICON.hillup=svgI(`<path d="M3 41 Q13 24 24 24 Q35 24 45 41 Z" fill="#7fd18f"/><path d="M24 20 V5 M17 11 L24 4 L31 11" stroke="#e8433f" stroke-width="3.2"/>`);
 ICON.hilldown=svgI(`<path d="M3 41 Q13 30 24 30 Q35 30 45 41 Z" fill="#7fd18f"/><path d="M24 4 V20 M17 14 L24 21 L31 14" stroke="#3a86ff" stroke-width="3.2"/>`);
