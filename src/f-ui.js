@@ -3,21 +3,8 @@
 const PCAP=1100;
 const HMAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.72});
 const HMAT2=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,side:THREE.DoubleSide});
-const HG={
- torso:vc([[new THREE.CapsuleGeometry(.165,.34,4,12),0xffffff,Mx(0,1.2,0,0,1.24,1,.76)],[cyl(.078,.088,.2,8),0xffffff,Mx(.245,1.4,0,0,1,1,1,0,.32)],[cyl(.078,.088,.2,8),0xffffff,Mx(-.245,1.4,0,0,1,1,1,0,-.32)],[cyl(.17,.17,.06,12),0xd8d8d8,Mx(0,.92,0,0,1.22,1,.8)]]),
- head:vc([[cyl(.05,.058,.13,8),0xffffff,Mx(0,1.585,0)],[new THREE.SphereGeometry(.112,14,10),0xffffff,Mx(0,1.735,.005,0,.92,1.1,1)],[sph(.022,6,4),0xffffff,Mx(0,1.715,.112)],[sph(.026,6,4),0xffffff,Mx(.104,1.73,0)],[sph(.026,6,4),0xffffff,Mx(-.104,1.73,0)],[sph(.012,4,3),0x1a1a1a,Mx(.038,1.758,.1)],[sph(.012,4,3),0x1a1a1a,Mx(-.038,1.758,.1)]]),
- hairS:vc([[new THREE.SphereGeometry(.122,14,8,0,Math.PI*2,0,Math.PI*.5),0xffffff,Mx(0,1.752,-.014,0,.95,1.05,1.03)]]),
- hairL:vc([[new THREE.SphereGeometry(.127,14,8,0,Math.PI*2,0,Math.PI*.56),0xffffff,Mx(0,1.75,-.014,0,.97,1.06,1.05)],[box(.23,.34,.08),0xffffff,Mx(0,1.6,-.088)]]),
- leg:vc([[cyl(.074,.058,.82,8),0xffffff,Mx(0,-.41,0)],[box(.1,.075,.24),0x3c3c3c,Mx(0,-.845,.05)]]),
- arm:vc([[cyl(.043,.036,.56,7),0xffffff,Mx(0,-.28,0)],[sph(.048,6,5),0xffffff,Mx(0,-.59,.012)]]),
- skirt:vc([[cyl(.175,.31,.62,14,true),0xffffff,Mx(0,.61,0)]]),
- cap:vc([[new THREE.SphereGeometry(.124,14,8,0,Math.PI*2,0,Math.PI*.5),0xffffff,Mx(0,1.758,-.006,0,.97,1.0,1.03)],[box(.2,.022,.15),0xffffff,Mx(0,1.762,.13)]]),
- hard:vc([[new THREE.SphereGeometry(.14,14,8,0,Math.PI*2,0,Math.PI*.5),0xffd23d,Mx(0,1.765,0,0,1,.95,1.05)],[cyl(.175,.175,.025,16),0xffd23d,Mx(0,1.77,.01)],[box(.03,.06,.24),0xf0b800,Mx(0,1.9,0)]]),
- vest:vc([[cyl(.212,.198,.5,14,true),0xff8a1f,Mx(0,1.19,0,0,1.2,1,.8)],[cyl(.216,.216,.05,14,true),0xe8eef5,Mx(0,1.1,0,0,1.2,1,.8)],[cyl(.216,.216,.05,14,true),0xe8eef5,Mx(0,1.3,0,0,1.2,1,.8)]]),
- broom:vc([[cyl(.022,.022,1.35,5),0x8b5a2b,Mx(0,-.67,0)],[box(.42,.08,.1),0x3a3a3a,Mx(0,-1.36,0)],[box(.44,.14,.07),0xe0c060,Mx(0,-1.46,0)]]),
- tbox:vc([[box(.42,.22,.18),0xd23a30,Mx(0,0,0)],[box(.3,.04,.04),0x2a2a2a,Mx(0,.15,0)],[box(.04,.08,.04),0x2a2a2a,Mx(.14,.12,0)],[box(.04,.08,.04),0x2a2a2a,Mx(-.14,.12,0)]]),
- ball:vc([[sph(.36,12,10),0xffffff,Mx(.32,2.75,0,0,1,1.15,1)],[box(.016,1.15,.016),0xffffff,Mx(.32,1.95,0)]]),
-};
+// the body parts (torso, head, hair, limbs, staff gear) are modelled in c-models.js: same keys, pivots and sizes
+const HG=PERSON_G;
 const PM={torso:new Inst(HG.torso,HMAT,PCAP),head:new Inst(HG.head,HMAT,PCAP),hairS:new Inst(HG.hairS,HMAT,PCAP),hairL:new Inst(HG.hairL,HMAT,PCAP),leg:new Inst(HG.leg,HMAT,PCAP*2),arm:new Inst(HG.arm,HMAT,PCAP*2),skirt:new Inst(HG.skirt,HMAT2,PCAP),ball:new Inst(HG.ball,VCM,PCAP,false),cap:new Inst(HG.cap,HMAT,64),hard:new Inst(HG.hard,HMAT,64),vest:new Inst(HG.vest,HMAT2,64),broom:new Inst(HG.broom,HMAT,64),tbox:new Inst(HG.tbox,HMAT,64)};
 const PICK=[],STAFF_COL={clean:0x2f9e44,mech:0xff8a1f};
 const _B=new THREE.Matrix4(),_L=new THREE.Matrix4(),_R=new THREE.Matrix4(),_pc=new THREE.Color(),_ps=new THREE.Vector3(),_pe=new THREE.Euler();

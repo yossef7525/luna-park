@@ -121,48 +121,42 @@ GEO.litter=vc([[box(.32,.05,.24),0xffffff,Mx(0,.16,0)]]);
 
 
 /* ================= realistic trees: bark trunks + alpha-tested leaf-card crowns ================= */
-function leafTexture(kind){return canvasTex(256,256,(x,w,h)=>{x.clearRect(0,0,w,h);const r=seeded(kind==='oak'?3:kind==='pine'?9:21);
- if(kind==='oak'){for(let k=0;k<260;k++){const a=r()*Math.PI*2,d=Math.pow(r(),.55)*106,cx=128+Math.cos(a)*d,cy=128+Math.sin(a)*d;x.save();x.translate(cx,cy);x.rotate(r()*Math.PI*2);
-   x.fillStyle=`hsl(${86+r()*34},${40+r()*28}%,${22+r()*26}%)`;x.beginPath();x.ellipse(0,0,10+r()*6,5+r()*3,0,0,Math.PI*2);x.fill();
-   x.strokeStyle='rgba(18,38,10,.4)';x.lineWidth=1.2;x.beginPath();x.moveTo(-10,0);x.lineTo(10,0);x.stroke();x.restore();}}
- else if(kind==='pine'){x.lineCap='round';for(let k=0;k<520;k++){const t=6+r()*244,s=r()<.5?-1:1,len=(1-t/270)*92+16,ang=s*(.35+r()*.75);
-   x.strokeStyle=`hsl(${108+r()*30},${36+r()*22}%,${33+r()*20}%)`;x.lineWidth=2+r()*1.6;x.beginPath();x.moveTo(t,128+(r()-.5)*8);x.lineTo(t+Math.cos(ang)*len*.45,128+Math.sin(ang)*len*.5);x.stroke();}
-  x.strokeStyle='#4a3220';x.lineWidth=5;x.beginPath();x.moveTo(0,128);x.lineTo(236,128);x.stroke();}
- else{x.lineCap='round';x.strokeStyle='#8a7a3a';x.lineWidth=6;x.beginPath();x.moveTo(0,128);x.quadraticCurveTo(128,124,256,128);x.stroke();
-  for(let t=6;t<250;t+=4){const len=Math.sin(Math.PI*Math.min(1,(t+20)/270))*104+8;for(const s of [-1,1]){x.strokeStyle=`hsl(${88+r()*22},${44+r()*20}%,${33+r()*16}%)`;x.lineWidth=3.5;x.beginPath();x.moveTo(t,128);x.quadraticCurveTo(t+len*.3,128+s*len*.45,t+len*.5,128+s*len*.95);x.stroke();}}}});}
+function leafTexture(kind){return canvasTex(64,64,(x,w,h)=>{x.fillStyle='#ffffff';x.fillRect(0,0,w,h);const r=seeded(kind==='oak'?3:kind==='pine'?9:21);
+ for(let k=0;k<90;k++){const l=r()<.5?0:255;x.fillStyle=`rgba(${l},${l},${l},${.04+r()*.06})`;x.beginPath();x.ellipse(r()*w,r()*h,1.5+r()*3,1+r()*2,r()*3,0,Math.PI*2);x.fill();}},[1,1]);}
 class CardGeo{constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.i=[];}
  quad(P,UV,Nn,C){const b=this.p.length/3;for(let k=0;k<4;k++){this.p.push(...P[k]);this.n.push(...Nn[k]);this.u.push(...UV[k]);this.c.push(...C[k]);}this.i.push(b,b+1,b+2,b,b+2,b+3);}
  geo(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(this.u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));g.setIndex(this.i);g.computeBoundingSphere();return g;}}
 const v3=(a)=>new THREE.Vector3(...a);
 function normOut(p,c,up=.6){const v=new THREE.Vector3(p[0]-c[0],p[1]-c[1]+up,p[2]-c[2]).normalize();return [v.x,v.y,v.z];}
 function bentTrunk(h,r0,r1,bend,col,seg=7,rings=6){const g=new THREE.CylinderGeometry(r1,r0,h,seg,rings);g.translate(0,h/2,0);const p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);p.setX(i,p.getX(i)+Math.sin(y*.55)*bend);p.setZ(i,p.getZ(i)+Math.sin(y*.37+1)*bend*.6);}g.computeVertexNormals();return [g,col];}
-function buildOak(){const r=seeded(31),cg=new CardGeo(),lobes=[[0,4.5,0,2.3,1.9],[1.3,4.0,.6,1.6,1.4],[-1.2,4.1,-.5,1.7,1.4],[.2,5.4,-.3,1.5,1.2],[-.4,3.8,1.2,1.4,1.2]];
- for(const [lx,ly,lz,rx,ry] of lobes){const n=Math.round(rx*rx*7);for(let k=0;k<n;k++){const th=r()*Math.PI*2,ph=Math.acos(2*r()-1),rr=.5+.5*Math.sqrt(r());const p=[lx+Math.sin(ph)*Math.cos(th)*rx*rr,ly+Math.cos(ph)*ry*rr,lz+Math.sin(ph)*Math.sin(th)*rx*rr];
-   const s=(.75+r()*.45)*.95;const nn=v3([r()-.5,r()-.5,r()-.5]).normalize();const U=new THREE.Vector3().crossVectors(nn,Math.abs(nn.y)<.9?new THREE.Vector3(0,1,0):new THREE.Vector3(1,0,0)).normalize().multiplyScalar(s),V=new THREE.Vector3().crossVectors(nn,U).normalize().multiplyScalar(s);
-   const P=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[p[0]+U.x*a+V.x*b,p[1]+U.y*a+V.y*b,p[2]+U.z*a+V.z*b]);
-   const C=P.map(q=>{const t=clamp((q[1]-2.6)/3.6,0,1)*(.6+.4*rr);const b=.5+.62*t;return [b*.92,b,b*.8];});
-   cg.quad(P,[[0,0],[1,0],[1,1],[0,1]],P.map(q=>normOut(q,[lx,ly-.4,lz])),C);}}
- const T=[bentTrunk(3.9,.3,.13,.1,0x5e4330)];
- for(const [a,y,l] of [[.4,2.6,1.6],[2.5,2.9,1.5],[4.3,3.1,1.4],[1.4,3.4,1.2]])T.push(bm([0,y,0],[Math.cos(a)*l,y+l*.8,Math.sin(a)*l],.07,0x5e4330,5));
- for(const [lx,ly,lz,rx,ry] of lobes)T.push([new THREE.IcosahedronGeometry(1,1),0x2a5220,Mx(lx,ly-.1,lz,0,rx*.62,ry*.6,rx*.62)]);
- return {trunk:vc(T),leaf:cg.geo()};}
-function buildPine(){const r=seeded(57),cg=new CardGeo(),top=7.0;
- for(let y=1.5,ti=0;y<top;y+=.42,ti++){const L=(1-(y-1.5)/(top-1.2))*2.2+.3,n=y<top-1?8:5;for(let k=0;k<n;k++){const a=k/n*Math.PI*2+ti*.7+r()*.3,dir=new THREE.Vector3(Math.cos(a)*Math.cos(.38),-Math.sin(.38),Math.sin(a)*Math.cos(.38));
-   const side=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();const W=side.clone().multiplyScalar(L*.5+.2);if(k%2)W.addScaledVector(new THREE.Vector3(0,1,0),.35*L).normalize().multiplyScalar(L*.5+.2);
-   const o=[0,y,0],tip=[dir.x*L,y+dir.y*L,dir.z*L];const P=[[o[0]-W.x*.25,o[1]-W.y*.25,o[2]-W.z*.25],[tip[0]-W.x,tip[1]-W.y,tip[2]-W.z],[tip[0]+W.x,tip[1]+W.y,tip[2]+W.z],[o[0]+W.x*.25,o[1]+W.y*.25,o[2]+W.z*.25]];
-   const dk=.8+.38*clamp((y-1.5)/5,0,1);const C=[[dk*.82,dk*.85,dk*.8],[dk,dk*1.02,dk*.9],[dk,dk*1.02,dk*.9],[dk*.82,dk*.85,dk*.8]];
-   cg.quad(P,[[0,0],[1,0],[1,1],[0,1]],P.map(q=>normOut(q,[0,y-.6,0],.9)),C);}}
- const T=[bentTrunk(top,.24,.05,.03,0x6a4228,7,5),[new THREE.ConeGeometry(1.5,4.6,9),0x2c5532,Mx(0,4.0,0)],[new THREE.ConeGeometry(1.0,2.4,8),0x33613a,Mx(0,5.9,0)]];
- return {trunk:vc(T),leaf:cg.geo()};}
-function buildPalm(){const r=seeded(77),cg=new CardGeo(),T=[],pts=[];
- for(let k=0;k<=12;k++){const t=k/12;pts.push([Math.sin(t*1.4)*.9,t*6.2,0]);}
- for(let k=0;k<12;k++){const a=pts[k],b=pts[k+1];const e=bm(a,b,.22-k*.008,k%2?0x8a6b45:0x7a5c3a,8);T.push(e);T.push([new THREE.TorusGeometry(.2-k*.008,.035,4,10),0x5e4530,Mx(b[0],b[1],b[2],0,1,1,1,Math.PI/2)]);}
- const tp=pts[12];for(let k=0;k<4;k++){const a=k*1.7;T.push([sph(.17,7,5),0x5a4020,Mx(tp[0]+Math.cos(a)*.25,tp[1]-.25,tp[2]+Math.sin(a)*.25)]);}
- for(let f=0;f<10;f++){const a=f/10*Math.PI*2+r()*.3,L=3.2+r()*.6,droop=1.7+r()*.8,dir=[Math.cos(a),0,Math.sin(a)],side=[-Math.sin(a),0,Math.cos(a)];const seg=6;
-  for(let s=0;s<seg;s++){const P=[],UV=[];for(const [t,sd] of [[s/seg,-1],[(s+1)/seg,-1],[(s+1)/seg,1],[s/seg,1]]){const w=.75*Math.sin(Math.PI*Math.min(1,t*1.15+.08))+.06,hx=t*L,hy=t*1.0-droop*t*t;
-    P.push([tp[0]+dir[0]*hx+side[0]*w*sd,tp[1]+hy+(sd>0?.05:-.05)*t,tp[2]+dir[2]*hx+side[2]*w*sd]);UV.push([t,sd<0?0:1]);}
-   const C=P.map((q,i)=>{const b=.85+.35*UV[i][0];return [b*.95,b,b*.85];});cg.quad(P,UV,P.map(q=>normOut(q,[tp[0],tp[1]-1,tp[2]],1)),C);}}
- return {trunk:vc(T),leaf:cg.geo()};}
+// faceted low-poly foliage: [geometry, matrix, colour, jitter] items -> one non-indexed geometry with flat normals, uv and per-face colour
+function facetGeo(items,seed){const r=seeded(seed),P=[],Nn=[],U=[],C=[],col=new THREE.Color(),v=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()],e1=new THREE.Vector3(),e2=new THREE.Vector3(),n=new THREE.Vector3();
+ for(const [g0,m,hex,jit=0] of items){const g=g0.index?g0.toNonIndexed():g0,p=g.attributes.position,J=new Map(),base=new THREE.Color(hex);
+  const jv=(i,o)=>{o.fromBufferAttribute(p,i);if(jit){const k=Math.round(o.x*1e3)+'|'+Math.round(o.y*1e3)+'|'+Math.round(o.z*1e3);let d=J.get(k);if(!d){d=[(r()-.5)*jit,(r()-.5)*jit,(r()-.5)*jit];J.set(k,d);}o.x+=d[0];o.y+=d[1];o.z+=d[2];}return o.applyMatrix4(m);};
+  for(let i=0;i+2<p.count;i+=3){jv(i,v[0]);jv(i+1,v[1]);jv(i+2,v[2]);e1.subVectors(v[1],v[0]);e2.subVectors(v[2],v[0]);n.crossVectors(e1,e2);if(n.lengthSq()<1e-10)continue;n.normalize();
+   col.copy(base).multiplyScalar(.8+.24*n.y+(r()-.5)*.16);for(const q of v){P.push(q.x,q.y,q.z);Nn.push(n.x,n.y,n.z);U.push(q.x*.23+q.z*.17,q.y*.23);C.push(col.r,col.g,col.b);}}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeBoundingSphere();return g;}
+// broad-leaf tree: flared trunk, four main limbs, a crown of eight overlapping faceted leaf masses
+function buildOak(){const BK=0x6b4a33,T=[bentTrunk(3.5,.3,.15,.08,BK,7,5),[cyl(.3,.52,.45,7),0x5e4330,Mx(0,.2,0)]];
+ for(const [a,y,l,t] of [[.4,2.4,1.7,.8],[2.5,2.7,1.6,.8],[4.3,2.9,1.5,.9],[1.4,3.2,1.3,1]])T.push(bm([Math.cos(a)*.08,y,Math.sin(a)*.08],[Math.cos(a)*l,y+l*t,Math.sin(a)*l],.1,BK,5));
+ const B=[[0,4.9,0,1.95,1.55],[1.35,4.45,.55,1.35,1.15],[-1.25,4.55,-.45,1.4,1.2],[.3,5.85,-.25,1.3,1.05],[-.55,4.3,1.25,1.25,1.05],[.65,4.25,-1.25,1.2,1.0],[-.95,5.55,.65,1.05,.9],[1.0,5.5,.9,.95,.85]],G=[0x4f8f35,0x5b9b3b,0x4a8632,0x66a641,0x55923a];
+ return {trunk:vc(T),leaf:facetGeo(B.map(([x,y,z,rx,ry],i)=>[new THREE.IcosahedronGeometry(1,1),Mx(x,y,z,i*1.3,rx,ry,rx),G[i%5],.34]),31)};}
+// conifer: a short trunk and six ragged, slightly drooping tiers
+function buildPine(){const T=[bentTrunk(3.2,.26,.11,.03,0x6a4228,7,4),[cyl(.26,.42,.35,7),0x5a3a22,Mx(0,.17,0)]];
+ const tiers=[[1.4,2.3,2.3],[2.4,1.95,2.15],[3.35,1.62,2.0],[4.25,1.28,1.8],[5.1,.92,1.55],[5.9,.56,1.35]];
+ return {trunk:vc(T),leaf:facetGeo(tiers.map(([y,rad,h],i)=>[new THREE.ConeGeometry(1,1,9,2,true),Mx(0,y+h/2,0,i*.7,rad,h,rad),i%2?0x2f6b3d:0x285f36,.2]),57)};}
+// palm: a ringed, gently curved trunk, coconuts and nine folded fronds with saw-tooth leaflet edges
+function buildPalm(){const r=seeded(77),T=[],pts=[];
+ for(let k=0;k<=10;k++){const t=k/10;pts.push([Math.sin(t*1.3)*.85,t*6.0,0]);}
+ for(let k=0;k<10;k++){const a=pts[k],b=pts[k+1],rr=.22-k*.009;T.push(bm(a,b,rr,k%2?0x9c7c53:0x8c6c46,7),[new THREE.TorusGeometry(rr+.01,.035,3,8),0x6b5034,Mx(b[0],b[1]-.02,b[2],0,1,1,1,Math.PI/2)]);}
+ T.push([cyl(.25,.42,.4,7),0x7a5c3a,Mx(0,.18,0)]);
+ const tp=pts[10];for(let k=0;k<5;k++){const a=k*1.3;T.push([sph(.17,6,5),0x6a4a22,Mx(tp[0]+Math.cos(a)*.24,tp[1]-.28-(k%2)*.12,tp[2]+Math.sin(a)*.24)]);}
+ T.push([sph(.3,7,5),0x5f8a35,Mx(tp[0],tp[1]+.05,tp[2],0,1,.7,1)]);
+ const items=[];for(let f=0;f<9;f++){const a=f/9*Math.PI*2+r()*.35,L=3.0+r()*.6,droop=1.55+r()*.8,lift=.9+r()*.3,dx=Math.cos(a),dz=Math.sin(a),sx=-dz,sz=dx,S=7,pos=[];
+  const pt=(t,side)=>{const w=.72*Math.sin(Math.PI*Math.min(1,t*1.12+.06))*(side&&(Math.round(t*S*2)%2)?.78:1),h=t*lift-droop*t*t,fold=side?.16*w:0;return [tp[0]+dx*t*L+sx*w*side,tp[1]+.1+h-fold,tp[2]+dz*t*L+sz*w*side];};
+  for(let s=0;s<S;s++){const t0=s/S,t1=(s+1)/S;for(const sd of [-1,1]){const A=pt(t0,0),B=pt(t1,0),Cc=pt(t1,sd),D=pt(t0,sd);pos.push(...A,...B,...Cc,...A,...Cc,...D);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));items.push([g,new THREE.Matrix4(),f%2?0x5d9a3a:0x4f8c34,0]);}
+ return {trunk:vc(T),leaf:facetGeo(items,77)};}
 const LEAFMAT={},LEAFGHOST={};
 for(const k of ['oak','pine','palm']){LEAFMAT[k]=new THREE.MeshStandardMaterial({map:leafTexture(k),alphaTest:.42,side:THREE.DoubleSide,vertexColors:true,roughness:.85});}
 const TRUNKMAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9});
