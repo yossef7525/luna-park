@@ -51,8 +51,8 @@ function setHint(t){$('hint').textContent=t;$('hint').hidden=!t;}
 
 /* ================= tools & palette ================= */
 const TOOL={cat:'select',item:null,rot:0,manual:false,ghost:null,ghostTrack:null,hover:null,place:null,painting:false,lastK:-1,lastKey:''};
-const CATS={path:'שבילים, גשרים ומנהרות',rides:'מתקנים',coaster:'רכבות הרים',water:'מים ומתקני מים',zoo:'גן החיות',stalls:'דוכנים ושירותים',scen:'נוי וצמחייה'};const CATI={path:'path',rides:'rides',coaster:'coaster',water:'water',zoo:'zoo',stalls:'stalls',scen:'scen'};
-const HINTS={pond:'לחצו וגררו כדי לחפור בריכת נוי — רכבות הרים יכולות לעבור מעליה',bridge:'לחצו על קצה של שביל (או של גשר קיים) כדי להתחיל לבנות גשר',tunnel:'לחצו על קצה של שביל כדי להתחיל לחפור מנהרה מתחת לאדמה',path:'לחצו וגררו כדי לסלול שביל · על מים נבנה שביל עץ · לחיצה ימנית לביטול',add:'לחצו על שביל קיים כדי להוסיף',scen:'לחצו או גררו לשתילה על דשא',ride:'R לסיבוב · המשבצת הצהובה היא הכניסה — היא צריכה לגעת בשביל',stall:'R לסיבוב · המשבצת הצהובה היא הצד של הקופה — שימו שם שביל',station:'מקמו את התחנה (3 משבצות) · R לסיבוב · הכניסה במשבצת הצהובה',design:'R לסיבוב · מקמו על שטח פנוי, ואז חברו שביל לכניסה'};
+const CATS={path:'שבילים, גשרים ומנהרות',hills:'קרקע והרים',rides:'מתקנים',coaster:'רכבות הרים',water:'מים ומתקני מים',zoo:'גן החיות',stalls:'דוכנים ושירותים',scen:'נוי וצמחייה'};const CATI={path:'path',hills:'mountain',rides:'rides',coaster:'coaster',water:'water',zoo:'zoo',stalls:'stalls',scen:'scen'};
+const HINTS={hill:'לחצו או גררו על הקרקע · שביל שעובר בהר הופך למנהרה · מתקן שמציבים על הר עומד על במה',pond:'לחצו וגררו כדי לחפור בריכת נוי — רכבות הרים יכולות לעבור מעליה',bridge:'לחצו על קצה של שביל (או של גשר קיים) כדי להתחיל לבנות גשר',tunnel:'לחצו על קצה של שביל כדי להתחיל לחפור מנהרה מתחת לאדמה',path:'לחצו וגררו כדי לסלול שביל · על מים נבנה שביל עץ · לחיצה ימנית לביטול',add:'לחצו על שביל קיים כדי להוסיף',scen:'לחצו או גררו לשתילה על דשא',ride:'R לסיבוב · המשבצת הצהובה היא הכניסה — היא צריכה לגעת בשביל',stall:'R לסיבוב · המשבצת הצהובה היא הצד של הקופה — שימו שם שביל',station:'מקמו את התחנה (3 משבצות) · R לסיבוב · הכניסה במשבצת הצהובה',design:'R לסיבוב · מקמו על שטח פנוי, ואז חברו שביל לכניסה'};
 let DESIGN_RT={};
 function clearGhost(){if(TOOL.ghost){scene.remove(TOOL.ghost);TOOL.ghost=null;}if(TOOL.ghostTrack){scene.remove(TOOL.ghostTrack);TOOL.ghostTrack=null;}hl.visible=hl2.visible=false;TOOL.place=null;TOOL.lastKey='';}
 function closePal(){$('pal').hidden=true;}
@@ -64,6 +64,7 @@ function setCat(cat){if(cat==='park'){showInfo({type:'park'});return;}if(cat==='
 function openPal(cat){const el=$('palItems');el.innerHTML='';$('palT').innerHTML='<span class="ti">'+ICON[CATI[cat]]+'</span><span></span>';$('palT').lastChild.textContent=CATS[cat];if(cat==='rides'){const ch=document.createElement('span');ch.className='chips';ch.innerHTML=[['all','הכול'],['kids','ילדים'],['family','משפחה'],['thrill','ריגושים']].map(([f,l])=>`<button class="chip2${(TOOL.filter||'all')===f?' on':''}" data-f="${f}">${l}</button>`).join('');ch.onclick=e=>{const bb=e.target.closest('[data-f]');if(bb){TOOL.filter=bb.dataset.f;sfx('click');openPal('rides');}};$('palT').appendChild(ch);}const items=[];
  if(cat==='path'){items.push({id:'path',e:'path',n:'שביל',p:12,s:'גררו לסלילה'},{id:'bridge',e:'bridge',n:'גשר',p:45,s:'בונים למעלה, למטה, ימינה ושמאלה'},{id:'tunnel',e:'tunnel',n:'מנהרה',p:70,s:'חופרים מתחת לאדמה'});for(const [k,a] of Object.entries(ADDS))items.push({id:'add:'+k,e:k,n:a.n,p:a.cost,s:k==='bench'?'מנוחה למבקרים':k==='bin'?'פחות לכלוך':'תאורה ויופי'});}
  if(cat==='rides'){const f=TOOL.filter||'all';for(const [k,r] of Object.entries(RIDES)){if(r.cat==='water'||r.cat==='zoo'||(f!=='all'&&r.cat!==f))continue;items.push({id:'ride:'+k,th:'ride:'+k,n:r.n,p:r.cost,s:`ריגוש ${r.ex.toFixed(1)} · ${r.d}`});}}
+ if(cat==='hills')for(const [k,h] of Object.entries(HILL_ITEMS))items.push({id:'hill:'+k,e:'hill'+k,n:h.n,p:h.p,s:h.s});
  if(cat==='water'){items.push({id:'pond',e:'pond',n:'בריכת נוי',p:30,s:'גררו לציור מים'});for(const [k,r] of Object.entries(RIDES))if(r.cat==='water')items.push({id:'ride:'+k,th:'ride:'+k,n:r.n,p:r.cost,s:`ריגוש ${r.ex.toFixed(1)} · ${r.d}`});}
  if(cat==='zoo')for(const [k,r] of Object.entries(RIDES))if(r.cat==='zoo')items.push({id:'ride:'+k,th:'ride:'+k,n:r.n,p:r.cost,s:'בעלי חיים · ריגוש '+r.ex.toFixed(1)});
  if(cat==='coaster'){items.push({id:'station',e:'blueprint',n:'תכננו מסלול משלכם',p:500,s:'תחנה + בונה מסלולים'});
@@ -81,22 +82,24 @@ function pickItem(id){sfx('click');for(const b of $('palItems').children)b.class
  if(kind==='ride')TOOL.ghost=makeGhost(RIDES[key].mk());else if(kind==='stall')TOOL.ghost=makeGhost(mkStall(key));else if(kind==='scen')TOOL.ghost=mkScenGhost(key);
  if(TOOL.ghost){TOOL.ghost.visible=false;scene.add(TOOL.ghost);}
  setHint(HINTS[kind]||'');if(innerWidth<760)closePal();}
-function placeGhost(g,x,z,rot,ok){if(!g)return;g.visible=true;g.position.set(x,0,z);g.rotation.y=rot*Math.PI/2;ghostState(g,ok);}
+function placeGhost(g,x,z,rot,ok,y=0){if(!g)return;g.visible=true;g.position.set(x,y,z);g.rotation.y=rot*Math.PI/2;ghostState(g,ok);}
 function autoRotRide(key,i0,j0,cur){const s=RIDES[key].s;for(let q=0;q<4;q++){const r=(cur+q)%4;if(rideOK(key,i0,j0,r)&&nearPath(ti(...rideGateTile(i0,j0,s,r))))return r;}return cur;}
 function autoRotStall(i,j,cur){for(let q=0;q<4;q++){const r=(cur+q)%4,a=i+DIRV[r][0],b=j+DIRV[r][1];if(inB(a,b)&&walk(ti(a,b)))return r;}return cur;}
 function hoverAt(cx,cy){const p=groundAt(cx,cy);if(!p){hl.visible=hl2.visible=false;return null;}TOOL.hover={i:toTile(p.x),j:toTile(p.z)};updateGhost();return TOOL.hover;}
-function showHL2(i,j){if(!inB(i,j))return;hl2.visible=true;hl2.position.set(tc(i),.27,tc(j));}
+function showHL2(i,j){if(!inB(i,j))return;hl2.visible=true;const sp=hillSpan(ti(i,j));hl2.position.set(tc(i),.27+(sp?sp[1]:0),tc(j));}
 function updateGhost(force){const h=TOOL.hover;if(!h||B.o||PB.on)return;const {i,j}=h,id=TOOL.item||'',[kind,key]=id.split(':');
  const keyS=`${i},${j},${TOOL.rot},${id},${TOOL.cat},${S.money>0}`;if(!force&&keyS===TOOL.lastKey)return;TOOL.lastKey=keyS;hl2.visible=false;
  if(TOOL.cat==='bull'){if(!inB(i,j)){hl.visible=false;return;}const t=G.type[ti(i,j)],ok=t!==TY.GRASS&&t!==TY.PARK||TRK[ti(i,j)].length>0||elsAt(ti(i,j)).length>0;setHL(i,j,1,1,false);hl.material.color.setHex(ok?0xff7a3d:0x9a9a9a);return;}
  if(!id||!inB(i,j)){hl.visible=false;if(TOOL.ghost)TOOL.ghost.visible=false;return;}
  const k=ti(i,j);
+ if(kind==='hill'){const it=HILL_ITEMS[key];if(it.r){setHL(i-it.r,j-it.r,2*it.r+1,2*it.r+1,canAfford(it.p));return;}
+  const nh=key==='up'?G.h[k]+1:key==='down'?G.h[k]-1:0;setHL(i,j,1,1,nh>=0&&nh<=HMAX&&nh!==G.h[k]&&!hillErr(k,nh),G.h[k]+.25);return;}
  if(kind==='path'){setHL(i,j,1,1,canPath(k));return;}
  if(kind==='pond'){setHL(i,j,1,1,canWater(k));return;}if(kind==='bridge'||kind==='tunnel'){setHL(i,j,1,1,walk(k)||elsAt(k).length>0||G.type[k]===TY.GRASS||G.type[k]===TY.SCEN);return;}
  if(kind==='add'){setHL(i,j,1,1,canAdd(k));return;}
- if(kind==='scen'){const ok=canScen(k,key);setHL(i,j,1,1,ok);placeGhost(TOOL.ghost,tc(i),tc(j),0,ok);return;}
+ if(kind==='scen'){const ok=canScen(k,key);setHL(i,j,1,1,ok);placeGhost(TOOL.ghost,tc(i),tc(j),0,ok,G.h[k]);return;}
  if(kind==='stall'){if(!TOOL.manual)TOOL.rot=autoRotStall(i,j,TOOL.rot);const ok=tilesFree(i,j,1,1);setHL(i,j,1,1,ok);placeGhost(TOOL.ghost,tc(i),tc(j),TOOL.rot,ok);showHL2(i+DIRV[TOOL.rot][0],j+DIRV[TOOL.rot][1]);return;}
- if(kind==='ride'){const s=RIDES[key].s,i0=i-Math.floor((s-1)/2),j0=j-Math.floor((s-1)/2);if(!TOOL.manual)TOOL.rot=autoRotRide(key,i0,j0,TOOL.rot);const ok=rideOK(key,i0,j0,TOOL.rot);setHL(i0,j0,s,s,ok);placeGhost(TOOL.ghost,tc(i0)+(s-1)*T/2,tc(j0)+(s-1)*T/2,TOOL.rot,ok);showHL2(...rideGateTile(i0,j0,s,TOOL.rot));TOOL.place={i0,j0,ok};return;}
+ if(kind==='ride'){const s=RIDES[key].s,i0=i-Math.floor((s-1)/2),j0=j-Math.floor((s-1)/2);if(!TOOL.manual)TOOL.rot=autoRotRide(key,i0,j0,TOOL.rot);const ok=rideOK(key,i0,j0,TOOL.rot);setHL(i0,j0,s,s,ok);placeGhost(TOOL.ghost,tc(i0)+(s-1)*T/2,tc(j0)+(s-1)*T/2,TOOL.rot,ok,inB(i0,j0)&&inB(i0+s-1,j0+s-1)?rideStage(i0,j0,s):0);showHL2(...rideGateTile(i0,j0,s,TOOL.rot));TOOL.place={i0,j0,ok};return;}
  if(kind==='station'||kind==='design'){const d=TOOL.rot,f=DIRV[d],si=i-f[0],sj=j-f[1];let gens,ok;
   if(kind==='station'){const info=stationInfo(si,sj,d);ok=stationOK(info);let st=info.st;gens=[];for(let q=0;q<3;q++){const g=pieceGen(st,{t:'S',p1:0});gens.push({gen:g});st=g.end;}showHL2(...info.gate);}
   else{const D=genDesign(si,sj,d,DESIGNS[key].code);ok=designOK(D)&&canAfford(designCost(key));gens=D?D.gens:[];if(D)showHL2(...D.info.gate);}
@@ -105,6 +108,10 @@ function noMoney(){sfx('err');toast('💰 אין מספיק כסף בקופה','
 function askDemolish(o){showModal('להרוס?',`להרוס את ${o.name}? תקבלו בחזרה חצי מעלות הבנייה.`,[['כן, להרוס',()=>{removeObj(o);sfx('bull');if(INFO&&INFO.id===o.id)closeInfo();TOOL.lastKey='';},'warn'],['ביטול',null,'']]);}
 function applyAt(i,j,drag){if(!inB(i,j))return;const k=ti(i,j),id=TOOL.item||'',[kind,key]=id.split(':');
  if(TOOL.cat==='bull'){const r=bulldozeTile(k);if(r==='ok'){sfx('bull');TOOL.lastKey='';updateGhost();}else if(r&&!drag)askDemolish(r);return;}
+ if(kind==='hill'){const it=HILL_ITEMS[key];
+  if(it.r){if(drag)return;if(!canAfford(it.p))return noMoney();const r=stampHill(i,j,it.r,it.peak);if(r.n)sfx('build');else{sfx('err');if(r.err)toast(r.err,'bad');}TOOL.lastKey='';updateGhost(true);return;}
+  const nh=key==='up'?G.h[k]+1:key==='down'?G.h[k]-1:0;if(nh<0||nh>HMAX||nh===G.h[k]){if(!drag)sfx('err');return;}
+  const e=setHill(k,nh);if(e){if(!drag){sfx('err');toast(e,'bad');}}else sfx('build');TOOL.lastKey='';updateGhost(true);return;}
  if(kind==='path'){if(setPath(k))sfx('build');else if(!drag&&!canAfford(12))noMoney();else if(!drag)sfx('err');TOOL.lastKey='';return;}
  if(kind==='pond'){if(setWater(k))sfx('build');else if(!drag)sfx('err');TOOL.lastKey='';return;}
  if(kind==='bridge'||kind==='tunnel'){if(!drag)pbStart(k);return;}
@@ -319,8 +326,8 @@ cv.addEventListener('pointerdown',e=>{if(S.mode!=='play')return;cv.setPointerCap
  if(PT.size>2)return;const touch=e.pointerType!=='mouse';
  if(!touch&&e.button===2){gest={m:'pan',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,right:true};return;}
  if(!touch&&e.button===1){gest={m:'orbit',x:e.clientX,y:e.clientY};return;}
- const kind=(TOOL.item||'').split(':')[0];
- if(!B.o&&(TOOL.cat==='bull'||kind==='path'||kind==='add'||kind==='scen'||kind==='pond')){TOOL.painting=true;const h=hoverAt(e.clientX,e.clientY);TOOL.lastK=-1;if(h){applyAt(h.i,h.j,false);TOOL.lastK=ti(h.i,h.j);}gest={m:'paint'};return;}
+ const [kind,ikey]=(TOOL.item||'').split(':');
+ if(!B.o&&(TOOL.cat==='bull'||kind==='path'||kind==='add'||kind==='scen'||kind==='pond'||(kind==='hill'&&!HILL_ITEMS[ikey].r))){TOOL.painting=true;const h=hoverAt(e.clientX,e.clientY);TOOL.lastK=-1;if(h){applyAt(h.i,h.j,false);TOOL.lastK=ti(h.i,h.j);}gest={m:'paint'};return;}
  gest={m:'maybe',sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY};});
 cv.addEventListener('pointermove',e=>{const p=PT.get(e.pointerId);if(p){p.x=e.clientX;p.y=e.clientY;}if(S.mode!=='play')return;
  if(gest&&gest.m==='pinch'){if(PT.size<2)return;const [a,b]=[...PT.values()],d=Math.hypot(a.x-b.x,a.y-b.y)||1,cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,ang=Math.atan2(b.y-a.y,b.x-a.x);
@@ -370,7 +377,7 @@ $('bunt').innerHTML=Array.from({length:18},(_,i)=>`<polygon points="${i*30},0 ${
 const clock=new THREE.Clock();let uiT=0,litT=0;
 function frame(){requestAnimationFrame(frame);const rdt=Math.min(clock.getDelta(),.05);
  if(S.mode==='play'||S.mode==='title'){const dt=rdt*(S.mode==='title'?1.5:S.speed);let r=dt;while(r>1e-6){const h=Math.min(r,.05);simPark(h);r-=h;}
-  if(S.dirtyPaths)rebuildPaths();if(S.dirtyScen)rebuildScenery();litT+=rdt;if(S.dirtyLitter&&litT>.4){litT=0;rebuildLitter();}
+  if(S.dirtyPaths){rebuildPaths();S.dirtyHills=true;}if(S.dirtyHills)rebuildHills();if(S.dirtyScen)rebuildScenery();litT+=rdt;if(S.dirtyLitter&&litT>.4){litT=0;rebuildLitter();}
   drawPeople();const t=performance.now()/1000;for(const f of FOUNT.values())f.userData.spray.scale.set(1+Math.sin(t*5)*.06,1+Math.sin(t*7)*.12,1+Math.cos(t*5)*.06);
   if(S.mode==='title')CAM.yawT+=rdt*.05;
   uiT+=rdt;if(uiT>.25&&S.mode==='play'){uiT=0;hud();refreshInfo();}}
@@ -387,4 +394,4 @@ async function boot(d){d=d||{};
  newPark(false);CAM.distT=CAM.dist=120;CAM.pitch=.75;S.mode='title';showTitle();}
 frame();
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
-if(location.search.includes("debug"))window.__lp={RIDES,rideOK,tilesFree,checkPiece,setWater,PB,PE,pbStart,pbDo,pbUndo,pbTurn,pbExit,pbPlan,placeEl,removeEl,elErr,elsAt,nodeOf,nodeY,getDF,nbrs,setUnder,bulldozeTile,pickNode,showRiders,simPark,parkCounts,guestCap,canPath,nearPath,walk,neigh,S,OBJ,GUESTS,STAFF,TH,CAM,TOOL,B,G,placeRide,placeStall,buildDesign,setCat,pickItem,hire,setSpeed,applyAt,newPark,serialize,loadGame,enterBuilder,buildPiece,undoPiece,tryAddPiece,showInfo,setPath,startPlay,ti,tc};
+if(location.search.includes("debug"))window.__lp={setHill,stampHill,hillSpan,rideStage,rebuildHills,groundAt,RIDES,rideOK,tilesFree,checkPiece,setWater,PB,PE,pbStart,pbDo,pbUndo,pbTurn,pbExit,pbPlan,placeEl,removeEl,elErr,elsAt,nodeOf,nodeY,getDF,nbrs,setUnder,bulldozeTile,pickNode,showRiders,simPark,parkCounts,guestCap,canPath,nearPath,walk,neigh,S,OBJ,GUESTS,STAFF,TH,CAM,TOOL,B,G,placeRide,placeStall,buildDesign,setCat,pickItem,hire,setSpeed,applyAt,newPark,serialize,loadGame,enterBuilder,buildPiece,undoPiece,tryAddPiece,showInfo,setPath,startPlay,ti,tc};

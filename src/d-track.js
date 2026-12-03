@@ -89,9 +89,9 @@ function stationInfo(i,j,d){const f=DIRV[d],r=[-f[1],f[0]];return {tiles:[0,1,2]
 function stationOK(info){for(const [i,j] of [...info.tiles,info.gate]){if(!inB(i,j))return false;const k=ti(i,j),t=G.type[k];if((t!==TY.GRASS&&t!==TY.SCEN)||TRK[k].length||aboveEl(k))return false;}return true;}
 function occupy(o,gen,pi){for(const [i,j] of gen.tiles){const k=ti(i,j);TRK[k].push({cid:o.id,lo:gen.lo,hi:gen.hi,pi});
  if(G.scen[k]&&gen.lo<SCEN[SCEN_KEYS[G.scen[k]-1]].clear){G.scen[k]=0;if(G.type[k]===TY.SCEN)G.type[k]=TY.GRASS;S.dirtyScen=true;}
- if(gen.lo<3&&(G.type[k]===TY.GRASS||G.type[k]===TY.TRACK)){G.type[k]=TY.TRACK;G.own[k]=o.id;}}}
+ if(gen.lo<3&&(G.type[k]===TY.GRASS||G.type[k]===TY.TRACK)){G.type[k]=TY.TRACK;G.own[k]=o.id;}if(G.h[k])S.dirtyHills=true;}}
 function unoccupy(o,gen,pi){for(const [i,j] of gen.tiles){if(!inB(i,j))continue;const k=ti(i,j);TRK[k]=TRK[k].filter(e=>!(e.cid===o.id&&e.pi===pi));
- if(G.type[k]===TY.TRACK){const low=TRK[k].find(e=>e.lo<3);if(low)G.own[k]=low.cid;else{G.type[k]=TY.GRASS;G.own[k]=-1;}}}}
+ if(G.type[k]===TY.TRACK){const low=TRK[k].find(e=>e.lo<3);if(low)G.own[k]=low.cid;else{G.type[k]=TY.GRASS;G.own[k]=-1;}}if(G.h[k])S.dirtyHills=true;}}
 function checkPiece(o,gen){
  if(gen.lo<-.01)return 'המסילה יורדת מתחת לקרקע';if(gen.hi>62)return 'גבוה מדי — עד 60 מ׳';
  const last=o?o.pieces.length-1:-1;

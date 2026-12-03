@@ -31,7 +31,7 @@ function placeRide(type,i0,j0,rot,free){const d=RIDES[type];if(!free&&!canAfford
  const o={id:NID++,kind:'ride',type,def:d,name:d.n+(cnt>1?' '+cnt:''),i0,j0,s:d.s,rot,gate:ti(gi,gj),status:'open',phase:'load',waitT:0,runT:0,queue:[],riders:[],price:d.price,income:0,mIncome:0,lastIncome:0,ridersTotal:0,rel:.98,age:0,mech:null};
  for(let j=j0;j<j0+d.s;j++)for(let i=i0;i<i0+d.s;i++){const k=ti(i,j);G.type[k]=TY.RIDE;G.own[k]=o.id;G.scen[k]=0;}
  G.type[o.gate]=TY.GATE;G.own[o.gate]=o.id;G.scen[o.gate]=0;
- SEATS=[];o.grp=d.mk();o.grp.userData.seats=shuffleArr(SEATS);SEATS=[];o.grp.position.set(tc(i0)+(d.s-1)*T/2,0,tc(j0)+(d.s-1)*T/2);o.grp.rotation.y=rot*Math.PI/2;scene.add(o.grp);
+ o.stage=rideStage(i0,j0,d.s);SEATS=[];o.grp=d.mk();o.grp.userData.seats=shuffleArr(SEATS);SEATS=[];o.grp.position.set(tc(i0)+(d.s-1)*T/2,o.stage,tc(j0)+(d.s-1)*T/2);if(o.stage>0){o.stageGrp=mkStage(o);scene.add(o.stageGrp);}o.grp.rotation.y=rot*Math.PI/2;scene.add(o.grp);
  o.gateGrp=mkRideGate(o.name,[0xe8433f,0x3a86ff,0x8f5cf7,0x25a866,0xff8a1f][o.id%5]);o.gateGrp.position.set(tc(gi),0,tc(gj));o.gateGrp.rotation.y=rot*Math.PI/2;scene.add(o.gateGrp);
  o.grp.traverse(m=>m.userData.oid=o.id);o.gateGrp.traverse(m=>m.userData.oid=o.id);
  if(!free)spend(d.cost,'build');OBJ.set(o.id,o);S.dirtyPaths=S.dirtyScen=true;invalidateDF();return o;}
@@ -43,10 +43,11 @@ function placeStall(type,i,j,rot,free){const d=STALLS[type];if(!free&&!canAfford
 const canPath=k=>{const t=G.type[k];return (t===TY.GRASS||t===TY.SCEN||t===TY.WATER)&&TRK[k].every(e=>e.lo>=3)&&!elsAt(k).some(([lv])=>lv===1);};
 const pathCost=k=>G.type[k]===TY.WATER?30:12;
 function setPath(k,free){if(!canPath(k))return false;const wet=G.type[k]===TY.WATER,c=pathCost(k);if(!free&&!canAfford(c))return false;if(!free)spend(c,'build');G.type[k]=TY.PATH;G.wet[k]=wet?1:0;G.scen[k]=0;G.own[k]=-1;S.dirtyPaths=S.dirtyScen=true;invalidateDF();return true;}
-const canScen=(k,key)=>G.type[k]===TY.GRASS&&TRK[k].every(e=>e.lo>=SCEN[key].clear)&&!elsAt(k).some(([lv])=>lv>0&&lv*LV<SCEN[key].clear);
+const scenClear=(k,key)=>{const h=G.h[k];return TRK[k].every(e=>e.lo>=h+SCEN[key].clear||(h>0&&e.hi<h-.5));};
+const canScen=(k,key)=>G.type[k]===TY.GRASS&&scenClear(k,key)&&!elsAt(k).some(([lv])=>lv>0&&lv*LV<G.h[k]+SCEN[key].clear);
 function setScen(k,key,free){if(!canScen(k,key)||(!free&&!canAfford(SCEN[key].cost)))return false;if(!free)spend(SCEN[key].cost,'build');G.type[k]=TY.SCEN;G.scen[k]=SCEN_KEYS.indexOf(key)+1;G.rot[k]=(Math.random()*4)|0;S.dirtyScen=true;return true;}
 const canAdd=k=>G.type[k]===TY.PATH&&!G.add[k]&&!G.wet[k];
-const canWater=k=>(G.type[k]===TY.GRASS||G.type[k]===TY.SCEN)&&TRK[k].every(e=>e.lo>=1);
+const canWater=k=>!G.h[k]&&(G.type[k]===TY.GRASS||G.type[k]===TY.SCEN)&&TRK[k].every(e=>e.lo>=1);
 function setWater(k,free){if(!canWater(k)||(!free&&!canAfford(30)))return false;if(!free)spend(30,'build');G.type[k]=TY.WATER;G.scen[k]=0;G.own[k]=-1;S.dirtyPaths=S.dirtyScen=true;return true;}
 /* bridge and tunnel pieces. A piece claims the levels from its floor up to its head-room:
    two levels (4 m) above ground, one level below it (the ground itself is a tunnel's roof). */
@@ -56,6 +57,8 @@ function elErr(k,lv,c){const tp=pTop(lv,c);
  if(lv<LVMIN)return `עמוק מדי — עד ${-LVMIN*LV} מ׳ מתחת לאדמה`;if(tp>LVMAX)return `גבוה מדי — עד ${LVMAX*LV} מ׳`;
  if(PE[nodeOf(k,lv)])return 'כבר יש כאן חלק אחר';
  const t=G.type[k];
+ if(G.h[k]&&touchesGround(lv,c))return 'אי אפשר להתחיל גשר או מנהרה על הר';
+ if(lv>0&&G.h[k]>lv*LV)return 'ההר גבוה מדי כאן — הגשר צריך לעבור מעליו';
  if(touchesGround(lv,c)){if(t!==TY.GRASS&&t!==TY.SCEN&&!(t===TY.PATH&&!G.wet[k]))return t===TY.WATER?'אי אפשר לבנות שיפוע בתוך מים':'צריך שטח פנוי על הקרקע';}
  else if(lv>0){if(t===TY.RIDE||t===TY.STALL||t===TY.GATE||t===TY.PARK)return 'מבנה אחר חוסם את הדרך';if(t===TY.PATH&&lv<2)return 'נמוך מדי מעל שביל — צריך 4 מ׳ (שתי עליות)';}
  for(const [l2,c2] of elsAt(k)){const t2=pTop(l2,c2);if(lv<t2+headroom(t2)&&l2<tp+headroom(tp))return 'צפוף מדי ליד גשר או מנהרה אחרים — צריך עוד קומה ביניהם';}
@@ -69,7 +72,7 @@ function placeEl(k,lv,c,free){const err=elErr(k,lv,c);if(err)return err;const co
 function removeEl(n,refund){const c=PE[n];if(!c)return false;const k=n%NN,lv=nLv(n);PE[n]=0;
  if(touchesGround(lv,c)&&G.type[k]===TY.DECK&&!elsAt(k).some(([l,cc])=>touchesGround(l,cc)))G.type[k]=TY.GRASS;
  if(refund)earn(refund,'build',true);S.dirtyPaths=S.dirtyScen=true;invalidateDF();return true;}
-function placeViewer(o,g,i){const sp=o.grp.userData.spots;if(!sp||!sp.length)return;const [lx,lz]=sp[i%sp.length],th=o.rot*Math.PI/2,c=o.grp.position,jit=i>=sp.length?.6:.15;const wx=c.x+lx*Math.cos(th)+lz*Math.sin(th)+rnd(-jit,jit),wz=c.z-lx*Math.sin(th)+lz*Math.cos(th)+rnd(-jit,jit);g.x=wx;g.z=wz;g.y=0;g.face=o.grp.userData.faceIn?Math.atan2(c.x-wx,c.z-wz):rnd(0,6.28);}
+function placeViewer(o,g,i){const sp=o.grp.userData.spots;if(!sp||!sp.length)return;const [lx,lz]=sp[i%sp.length],th=o.rot*Math.PI/2,c=o.grp.position,jit=i>=sp.length?.6:.15;const wx=c.x+lx*Math.cos(th)+lz*Math.sin(th)+rnd(-jit,jit),wz=c.z-lx*Math.sin(th)+lz*Math.cos(th)+rnd(-jit,jit);g.x=wx;g.z=wz;g.y=o.stage||0;g.face=o.grp.userData.faceIn?Math.atan2(c.x-wx,c.z-wz):rnd(0,6.28);}
 function setAdd(k,key,free){if(!canAdd(k)||(!free&&!canAfford(ADDS[key].cost)))return false;if(!free)spend(ADDS[key].cost,'build');G.add[k]=ADDS[key].i;S.dirtyPaths=true;return true;}
 function bulldozeTile(k){const t=G.type[k],els=elsAt(k);
  const rm=(f,refund)=>{const c=els.filter(f);if(!c.length)return false;const [lv]=c.reduce((a,b)=>b[0]>a[0]?b:a);removeEl(nodeOf(k,lv),refund);return true;};
@@ -85,7 +88,7 @@ function bulldozeTile(k){const t=G.type[k],els=elsAt(k);
  for(const e of TRK[k])return OBJ.get(e.cid)||null;
  return null;}
 function releaseRiders(o){for(const g of [...o.queue,...o.riders]){g.state='walk';g.k0=g.k1=o.gate;g.t=1;g.target=null;g.rideId=0;}o.queue=[];o.riders=[];if(o.cars)setSeats(o);}
-function destroyObj(o){if(o.grp)scene.remove(o.grp);if(o.gateGrp&&o.kind==='ride')scene.remove(o.gateGrp);}
+function destroyObj(o){if(o.grp)scene.remove(o.grp);if(o.stageGrp)scene.remove(o.stageGrp);if(o.gateGrp&&o.kind==='ride')scene.remove(o.gateGrp);}
 function removeObj(o){releaseRiders(o);
  if(o.kind==='ride'){for(let j=o.j0;j<o.j0+o.s;j++)for(let i=o.i0;i<o.i0+o.s;i++){const k=ti(i,j);G.type[k]=TY.GRASS;G.own[k]=-1;}G.type[o.gate]=TY.GRASS;G.own[o.gate]=-1;earn(Math.round(o.def.cost*.5),'build',true);}
  else if(o.kind==='stall'){const k=ti(o.i,o.j);G.type[k]=TY.GRASS;G.own[k]=-1;earn(Math.round(o.def.cost*.5),'build',true);}
@@ -256,15 +259,16 @@ function serialize(){const objs=[];for(const o of OBJ.values()){
  if(o.kind==='ride')objs.push({k:'ride',type:o.type,i0:o.i0,j0:o.j0,rot:o.rot,price:o.price,status:o.status==='broken'?'open':o.status,income:o.income,rt:o.ridersTotal,rel:o.rel,name:o.name});
  else if(o.kind==='stall')objs.push({k:'stall',type:o.type,i:o.i,j:o.j,rot:o.rot,price:o.price,sold:o.sold,income:o.income});
  else{const f=DIRV[o.start.d];objs.push({k:'coaster',name:o.name,col:o.col,i:toTile(o.start.x+f[0]*T/2),j:toTile(o.start.z+f[1]*T/2),d:o.start.d,pcs:o.pieces.slice(3).map(p=>[p.t,p.p1,p.side||0,p.chain?1:0,p.brake?1:0]),price:o.price,status:o.status==='broken'||o.status==='test'?'open':o.status,income:o.income,rt:o.ridersTotal,rel:o.rel});}}
- const paths=[],adds=[],scen=[],water=[],wet=[],els=[];for(let k=0;k<N*N;k++){if(G.type[k]===TY.WATER)water.push(k);if(G.type[k]===TY.PATH){paths.push(k);if(G.wet[k])wet.push(k);}if(G.add[k])adds.push([k,G.add[k]]);if(G.scen[k]&&G.type[k]===TY.SCEN)scen.push([k,G.scen[k],G.rot[k]]);}
+ const paths=[],adds=[],scen=[],water=[],wet=[],els=[],hills=[];for(let k=0;k<N*N;k++){if(G.h[k])hills.push([k,G.h[k]]);if(G.type[k]===TY.WATER)water.push(k);if(G.type[k]===TY.PATH){paths.push(k);if(G.wet[k])wet.push(k);}if(G.add[k])adds.push([k,G.add[k]]);if(G.scen[k]&&G.type[k]===TY.SCEN)scen.push([k,G.scen[k],G.rot[k]]);}
  for(let n=0;n<PE.length;n++)if(PE[n])els.push([n,PE[n]]);
- return {v:2,water,wet,els,S:{money:S.money,sandbox:S.sandbox,time:S.time,month:S.month,year:S.year,monthT:S.monthT,rating:S.rating,entry:S.entry,parkOpen:S.parkOpen,name:S.name,won:S.won,lost:S.lost,guestsTotal:S.guestsTotal,fin:S.fin,last:S.last},paths,adds,scen,objs,staff:STAFF.map(s=>s.role),guests:GUESTS.length,cam:{x:CAM.x,z:CAM.z,yaw:CAM.yawT,dist:CAM.distT}};}
+ return {v:2,water,wet,els,hills,S:{money:S.money,sandbox:S.sandbox,time:S.time,month:S.month,year:S.year,monthT:S.monthT,rating:S.rating,entry:S.entry,parkOpen:S.parkOpen,name:S.name,won:S.won,lost:S.lost,guestsTotal:S.guestsTotal,fin:S.fin,last:S.last},paths,adds,scen,objs,staff:STAFF.map(s=>s.role),guests:GUESTS.length,cam:{x:CAM.x,z:CAM.z,yaw:CAM.yawT,dist:CAM.distT}};}
 function lsGet(){try{return localStorage.getItem(SAVE_KEY);}catch(e){return null;}}
 function lsSet(v){try{localStorage.setItem(SAVE_KEY,v);return true;}catch(e){return false;}}
 function saveGame(quiet){if(S.mode!=='play')return;const ok=lsSet(JSON.stringify(serialize()));if(!quiet)toast(ok?'💾 הפארק נשמר':'לא הצלחתי לשמור בדפדפן הזה',ok?'good':'bad');}
-function resetWorld(){for(const o of OBJ.values())destroyObj(o);OBJ.clear();GUESTS.length=0;STAFF.length=0;G.type.fill(0);G.own.fill(-1);G.add.fill(0);G.scen.fill(0);G.rot.fill(0);G.litter.fill(0);G.bin.fill(0);G.wet.fill(0);PE.fill(0);for(const a of TRK)a.length=0;
- for(const f of FOUNT.values())scene.remove(f);FOUNT.clear();invalidateDF();G.type[PARK_K]=TY.PARK;S.dirtyPaths=S.dirtyScen=S.dirtyLitter=true;for(const k in TH)delete TH[k];spawnAcc=0;}
+function resetWorld(){for(const o of OBJ.values())destroyObj(o);OBJ.clear();GUESTS.length=0;STAFF.length=0;G.type.fill(0);G.own.fill(-1);G.add.fill(0);G.scen.fill(0);G.rot.fill(0);G.litter.fill(0);G.bin.fill(0);G.wet.fill(0);G.h.fill(0);PE.fill(0);for(const a of TRK)a.length=0;
+ for(const f of FOUNT.values())scene.remove(f);FOUNT.clear();invalidateDF();G.type[PARK_K]=TY.PARK;S.dirtyPaths=S.dirtyScen=S.dirtyLitter=S.dirtyHills=true;for(const k in TH)delete TH[k];spawnAcc=0;}
 function loadGame(d){resetWorld();Object.assign(S,d.S);S.fin=d.S.fin||mkFin();
+ for(const [k,h] of d.hills||[])G.h[k]=h;
  for(const k of d.water||[])G.type[k]=TY.WATER;
  for(const [k,dk,bh,wt] of d.decks||[]){if(dk===1&&bh>3)continue;G.type[k]=TY.PATH;if(dk===1&&wt)G.wet[k]=1;} // saves from before levels existed
  for(const k of d.paths)G.type[k]=TY.PATH;for(const k of d.wet||[])G.wet[k]=1;

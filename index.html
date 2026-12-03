@@ -189,6 +189,7 @@ kbd{font:700 11.5px Rubik,sans-serif;border:1.5px solid var(--ink2);border-botto
 <div id="bar" class="card" hidden>
  <button class="tb on" data-cat="select"><span class="e" data-ic="select"></span>בחירה</button>
  <button class="tb" data-cat="path"><span class="e" data-ic="path"></span>שבילים</button>
+ <button class="tb" data-cat="hills"><span class="e" data-ic="mountain"></span>קרקע</button>
  <button class="tb" data-cat="rides"><span class="e" data-ic="rides"></span>מתקנים</button>
  <button class="tb" data-cat="coaster"><span class="e" data-ic="coaster"></span>רכבות הרים</button>
  <button class="tb" data-cat="water"><span class="e" data-ic="water"></span>מים</button>
@@ -244,13 +245,13 @@ const TY={GRASS:0,PATH:1,RIDE:2,STALL:3,GATE:4,SCEN:5,PARK:6,TRACK:7,WATER:8,DEC
 const MONTHS=['ניסן','אייר','סיוון','תמוז','אב','אלול','תשרי','חשוון','כסלו','טבת','שבט','אדר'];
 const PARK_K=ti(GI,N-1);
 
-const G={type:new Uint8Array(N*N),own:new Int32Array(N*N).fill(-1),add:new Uint8Array(N*N),scen:new Uint8Array(N*N),rot:new Uint8Array(N*N),litter:new Float32Array(N*N),bin:new Float32Array(N*N),wet:new Uint8Array(N*N)};
+const G={type:new Uint8Array(N*N),own:new Int32Array(N*N).fill(-1),add:new Uint8Array(N*N),scen:new Uint8Array(N*N),rot:new Uint8Array(N*N),litter:new Float32Array(N*N),bin:new Float32Array(N*N),wet:new Uint8Array(N*N),h:new Uint8Array(N*N)};
 const BEAUTY=new Float32Array(N*N);
 const TRK=Array.from({length:N*N},()=>[]);
 const OBJ=new Map(); let NID=1;
 const mkFin=()=>({rides:0,food:0,entry:0,wages:0,upkeep:0,build:0,stock:0});
 const S={mode:'load',money:20000,sandbox:false,speed:1,time:0,month:0,year:1,monthT:0,rating:500,entry:0,parkOpen:true,name:'מלך הלונה פארק',
-  fin:mkFin(),last:null,won:false,lost:false,muted:false,under:false,guestsTotal:0,beautyTotal:0,dirtyPaths:true,dirtyScen:true,dirtyLitter:true};
+  fin:mkFin(),last:null,won:false,lost:false,muted:false,under:false,guestsTotal:0,beautyTotal:0,dirtyPaths:true,dirtyScen:true,dirtyLitter:true,dirtyHills:true};
 const KEYS=new Set();
 const neigh=k=>{const i=k%N,j=(k/N)|0,o=[];for(const [di,dj] of DIRV){const a=i+di,b=j+dj;if(inB(a,b))o.push(b*N+a);}return o;};
 const walk=k=>{const t=G.type[k];return t===TY.PATH||t===TY.PARK;};
@@ -451,8 +452,8 @@ function rebuildPaths(){const sl=[],cb=[],bn=[],bi=[],lp=[];
  INS.slab.set(sl);INS.curb.set(cb);INS.bench.set(bn);INS.bin.set(bi);INS.lamp.set(lp);INS.lampHead.set(lp);rebuildDecks();S.dirtyPaths=false;}
 function rebuildScenery(){const L={oak:[],pine:[],palm:[],flowers:[],hedge:[]};BEAUTY.fill(0);let tot=0;
  for(let k=0;k<N*N;k++){const s=G.scen[k];if(!s)continue;const key=SCEN_KEYS[s-1],i=k%N,j=(k/N)|0;
-  if(key==='fountain'){if(!FOUNT.has(k)){const f=mkFountain();f.position.set(tc(i),0,tc(j));scene.add(f);FOUNT.set(k,f);}}
-  else{const h=hash(k),sc=key==='flowers'||key==='hedge'?1:.85+h*.35;L[key].push(Mx(tc(i)+(key==='flowers'||key==='hedge'?0:(h-.5)*.8),0,tc(j)+(key==='flowers'||key==='hedge'?0:(hash(k+9)-.5)*.8),G.rot[k]*Math.PI/2+(key==='flowers'||key==='hedge'?0:h*1.5),sc));}
+  if(key==='fountain'){if(!FOUNT.has(k)){const f=mkFountain();scene.add(f);FOUNT.set(k,f);}FOUNT.get(k).position.set(tc(i),G.h[k],tc(j));}
+  else{const h=hash(k),sc=key==='flowers'||key==='hedge'?1:.85+h*.35;L[key].push(Mx(tc(i)+(key==='flowers'||key==='hedge'?0:(h-.5)*.8),G.h[k],tc(j)+(key==='flowers'||key==='hedge'?0:(hash(k+9)-.5)*.8),G.rot[k]*Math.PI/2+(key==='flowers'||key==='hedge'?0:h*1.5),sc));}
   const b=SCEN[key].b;tot+=b;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){if(Math.abs(di)+Math.abs(dj)>3||!inB(i+di,j+dj))continue;BEAUTY[(j+dj)*N+i+di]+=b/(1+Math.abs(di)+Math.abs(dj));}}
  for(let k=0;k<N*N;k++){if(G.type[k]!==TY.WATER)continue;tot+=1.5;const i=k%N,j=(k/N)|0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++)if(inB(i+di,j+dj))BEAUTY[(j+dj)*N+i+di]+=.8;}
  for(const [k,f] of FOUNT)if(SCEN_KEYS[G.scen[k]-1]!=='fountain'){scene.remove(f);FOUNT.delete(k);}
@@ -467,7 +468,7 @@ const ghostOK=new THREE.MeshBasicMaterial({color:0x5dff9a,transparent:true,opaci
 const ghostBad=new THREE.MeshBasicMaterial({color:0xff5a5a,transparent:true,opacity:.45,depthWrite:false});
 function makeGhost(o){o.traverse(m=>{if(m.isMesh){m.material=ghostOK;m.castShadow=false;m.receiveShadow=false;}});return o;}
 function ghostState(o,ok){if(o)o.traverse(m=>{if(!m.isMesh)return;if(m.userData.leaf)m.material.color.setHex(ok?0x7dffae:0xff7a7a);else m.material=ok?ghostOK:ghostBad;});}
-function setHL(i0,j0,w,h,ok,y=.25){hl.visible=true;hl.position.y=y;hl.scale.set(w*T,h*T,1);hl.position.x=tc(i0)+(w-1)*T/2;hl.position.z=tc(j0)+(h-1)*T/2;hl.material.color.setHex(ok?0x44ff88:0xff4d4d);}
+function setHL(i0,j0,w,h,ok,y){if(y===undefined){let m=0;for(let j=j0;j<j0+h;j++)for(let i=i0;i<i0+w;i++)if(inB(i,j)&&hillSpan(ti(i,j)))m=Math.max(m,G.h[ti(i,j)]);y=.25+m;}hl.visible=true;hl.position.y=y;hl.scale.set(w*T,h*T,1);hl.position.x=tc(i0)+(w-1)*T/2;hl.position.z=tc(j0)+(h-1)*T/2;hl.material.color.setHex(ok?0x44ff88:0xff4d4d);}
 
 /* ================= camera ================= */
 const CAM={x:tc(GI),z:tc(29),yaw:0,yawT:0,pitch:.9,dist:100,distT:100,follow:null};
@@ -483,7 +484,11 @@ function camUpdate(rdt){const k=1-Math.exp(-rdt*8);CAM.yaw+=(CAM.yawT-CAM.yaw)*k
  const span=clamp(CAM.dist*.85,45,140);sun.position.set(CAM.x+70,130,CAM.z+50);sun.target.position.set(CAM.x,0,CAM.z);
  const sc=sun.shadow.camera;if(Math.abs(sc.right-span)>6){sc.left=-span;sc.right=span;sc.top=span;sc.bottom=-span;sc.updateProjectionMatrix();}}
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),gPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hitV=new THREE.Vector3();
-function groundAt(cx,cy){ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(ndc,camera);return ray.ray.intersectPlane(gPlane,hitV)?hitV:null;}
+function groundAt(cx,cy){ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(ndc,camera);if(!ray.ray.intersectPlane(gPlane,hitV))return null;
+ // on a hill, take the first hill face the ray meets on its way down to the ground
+ if(!S.under&&HILLS.max>0){const o=ray.ray.origin,d=ray.ray.direction;if(d.y<-1e-4){const t0=Math.max(0,(HILLS.max+.5-o.y)/d.y),t1=-o.y/d.y,st=.35/Math.max(.2,Math.hypot(d.x,d.z));
+  for(let t=t0;t<t1;t+=st){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t,i=toTile(x),j=toTile(z);if(!inB(i,j))continue;const sp=hillSpan(ti(i,j));if(sp&&y<=sp[1]&&y>=sp[0]){hitV.set(x,y,z);break;}}}}
+ return hitV;}
 
 /* ================= sound ================= */
 let AC=null;
@@ -706,6 +711,12 @@ ICON.bridge=svgI(`<path d="M3 41 q5 -3 10 0 t10 0 t10 0 t11 0" stroke="#3a86ff" 
 ICON.under=svgI(`<path d="M3 19 H45" stroke-width="3"/><path d="M10 19 V12 M24 19 V9 M38 19 V13" stroke="#4ea347" stroke-width="3"/><path d="M3 24 H45 V44 H3 Z" fill="#a8865f" stroke-dasharray="3 3"/><path d="M11 44 V36 a6 6 0 0 1 12 0 V44 Z" fill="#2a2140"/><path d="M29 31 H40" stroke="#fff3dc" stroke-width="2"/>`);
 ICON.tunnel=svgI(`<path d="M3 41 Q5 12 24 8 Q43 12 45 41 Z" fill="#8a8478"/><path d="M14 41 V30 a10 10 0 0 1 20 0 V41 Z" fill="#2a2140"/><path d="M16.5 41 L21 31 H27 L31.5 41 Z" fill="#dcc39b" stroke-width="1.6"/><circle cx="12" cy="18" r="3.2" fill="#6f9a4a" stroke="none"/><circle cx="34" cy="15" r="4.2" fill="#6f9a4a" stroke="none"/>`);
 ICON.pond=svgI(`<path d="M5 26 Q5 11 22 11 Q43 9 43 24 Q44 39 24 39 Q5 40 5 26 Z" fill="#3a86ff"/><path d="M12 24 q4 -3 8 0 M25 31 q4 -3 8 0" stroke="#fff" stroke-width="2"/><circle cx="33" cy="19" r="4.2" fill="#25a866"/><path d="M33 19 L37.5 16.5" stroke-width="1.6"/>`);
+ICON.mountain=svgI(`<path d="M3 40 L17 14 L25 26 L31 18 L45 40 Z" fill="#8a8478"/><path d="M17 14 L12.5 22.5 L15.5 21 L17.5 23.5 L20.5 20 Z" fill="#fff" stroke-width="1.8"/><path d="M31 18 L27.8 23 L30 22 L32 24 L34 22.6 Z" fill="#fff" stroke-width="1.6"/><path d="M3 40 Q14 33 24 37 Q34 41 45 36 V40 Z" fill="#25a866"/>`);
+ICON.hillmount=ICON.mountain;
+ICON.hillhill=svgI(`<path d="M3 40 Q12 18 24 18 Q36 18 45 40 Z" fill="#7fd18f"/><path d="M14 34 Q20 30 26 33" stroke-width="1.8"/><path d="M30 22 V14" stroke-width="2"/><circle cx="30" cy="12" r="4.5" fill="#25a866"/>`);
+ICON.hillup=svgI(`<path d="M3 41 Q13 24 24 24 Q35 24 45 41 Z" fill="#7fd18f"/><path d="M24 20 V5 M17 11 L24 4 L31 11" stroke="#e8433f" stroke-width="3.2"/>`);
+ICON.hilldown=svgI(`<path d="M3 41 Q13 30 24 30 Q35 30 45 41 Z" fill="#7fd18f"/><path d="M24 4 V20 M17 14 L24 21 L31 14" stroke="#3a86ff" stroke-width="3.2"/>`);
+ICON.hillflat=svgI(`<rect x="4" y="32" width="40" height="8" rx="2" fill="#7fd18f"/><rect x="9" y="16" width="30" height="9" rx="4.5" fill="#ffc23d"/><circle cx="24" cy="20.5" r="2.6" fill="#fff3dc" stroke-width="1.6"/><path d="M13 20.5 H18 M30 20.5 H35" stroke-width="1.6"/>`);
 const THI={hungry:'pizza',thirsty:'drinks',wc:'toilets',dirty:'bin',nice:'flowers',scary:'scared',tame:'m3',price:'coin',queue:'hourglass',lost:'info',wow:'star',sick:'sick',broken:'wrench',money:'coin',tired:'bench',home:'tent',closed:'bull',tasty:'falafel',entry:'ticket',bored:'bored'};
 const EMO_IC={'🏆':'trophy','⏰':'hourglass','⚠️':'warn','🔧':'wrench','🎉':'party','🎢':'coaster','📅':'calendar','💾':'save','💰':'coin','🧹':'staff','👋':'hand','🏗️':'crane','🟢':'m5','🔴':'bull'};
 const moodIc=h=>ICON[h>80?'m5':h>60?'m4':h>40?'m3':h>20?'m2':'m1'];
@@ -1093,6 +1104,99 @@ function thumbOf(key,mk){if(THUMB[key])return THUMB[key];try{
 function fillThumbs(root){const els=[...root.querySelectorAll('[data-th]')].filter(e=>!e.dataset.done);let i=0;
  const step=()=>{if(i>=els.length)return;const el=els[i++];const [kind,key]=el.dataset.th.split(':');const url=kind==='ride'&&RIDES[key]?thumbOf(el.dataset.th,RIDES[key].mk):null;if(url){el.innerHTML=`<img src="${url}" alt="">`;el.dataset.done='1';}setTimeout(step,0);};step();}
 
+/* ================= hills: ground the player raises, carved by walkways ================= */
+// G.h[k] is the height of tile k in whole metres. Paths, stalls, ride gates, the park gate and
+// low coaster track stay at ground level: on a hill they cut a trench, or, when the hill is tall
+// enough, a tunnel with the rest of the hill as its roof. A ride placed on a hill stands on a
+// stage at the height of its highest tile.
+const HMAX=14;
+const HILLC={raise:15,lower:10};
+function carveH(k){const t=G.type[k];
+ if(t===TY.PATH)return 4;if(t===TY.GATE||t===TY.STALL)return 5.5;if(t===TY.PARK)return 6;
+ if(t===TY.TRACK){let c=4;for(const e of TRK[k])if(e.lo<3)c=Math.max(c,Math.ceil(e.hi+3));return c;}
+ return 0;}
+// the solid part of a tile's hill: [bottom, top] in metres, or null where there is none
+function hillSpan(k){const h=G.h[k];if(!h)return null;const c=carveH(k);if(!c)return [0,h];return h>c?[c,h]:null;}
+const hillTop=k=>G.h[k]||0;
+// the parts of [a,b] that the neighbour's span does not cover
+function uncovered(a,b,ns){if(!ns||ns[1]<=a||ns[0]>=b)return [[a,b]];const r=[];if(ns[0]>a)r.push([a,ns[0]]);if(ns[1]<b)r.push([ns[1],b]);return r;}
+
+const HILLS={max:0,top:null,side:null};
+HILLS.top=mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({map:lawnT,roughness:.95}),0,0,0,scene,true);
+HILLS.side=mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,flatShading:true}),0,0,0,scene,true);
+const ROCK=[0xa89d8a,0x988c78,0xb5a991,0x8f8472,0xa0957f].map(c=>new THREE.Color(c));
+const EARTH=new THREE.Color(0x86663f),TURF=new THREE.Color(0x5c9a3a),ARCH=new THREE.Color(0x8a8478),ARCH2=new THREE.Color(0x6f6a60),ROOF=new THREE.Color(0x4a4238);
+function rebuildHills(){S.dirtyHills=false;let mx=0;for(let k=0;k<NN;k++)if(G.h[k]>mx)mx=G.h[k];HILLS.max=mx;
+ const tp=[],tn=[],tu=[],sp=[],sn=[],sc=[],W=N*T;
+ const tri=(P,Nn,C,a,b,c,n,col)=>{P.push(...a,...b,...c);for(let q=0;q<3;q++){Nn.push(...n);if(C)C.push(col.r,col.g,col.b);}};
+ const quad=(a,b,c,d,n,col)=>{tri(sp,sn,sc,a,b,c,n,col);tri(sp,sn,sc,a,c,d,n,col);};
+ const box=(x,y,z,w,h,d,col)=>{const x0=x-w/2,x1=x+w/2,y0=y,y1=y+h,z0=z-d/2,z1=z+d/2;
+  quad([x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[0,1,0],col);
+  quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0],col);
+  quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0],col);
+  quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1],col);
+  quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1],col);};
+ if(mx>0)for(let k=0;k<NN;k++){const sp0=hillSpan(k);if(!sp0)continue;const [a,b]=sp0,i=k%N,j=(k/N)|0,cx=tc(i),cz=tc(j),hh=hash(k);
+  // grassy top
+  const x0=cx-T/2,x1=cx+T/2,z0=cz-T/2,z1=cz+T/2;
+  const V=[[x0,z0],[x0,z1],[x1,z1],[x1,z0]].map(([x,z])=>[x,b,z]);
+  for(const [u,v,w] of [[0,1,2],[0,2,3]])for(const n of [u,v,w]){const [x,y,z]=V[n];tp.push(x,y,z);tn.push(0,1,0);tu.push((x+HALF)/W,(HALF-z)/W);}
+  // a tunnel roof shows a dark ceiling from below
+  if(a>0)quad([x0,a,z0],[x1,a,z0],[x1,a,z1],[x0,a,z1],[0,-1,0],ROOF);
+  // cliff faces where the neighbour does not cover this tile's span, in bands of rock
+  for(let d=0;d<4;d++){const [dx,dz]=DIRV[d],ni=i+dx,nj=j+dz,ns=inB(ni,nj)?hillSpan(ti(ni,nj)):null;
+   const px=-dz,pz=dx,ex=cx+dx*T/2,ez=cz+dz*T/2,ax=ex+px*T/2,az=ez+pz*T/2,bx=ex-px*T/2,bz=ez-pz*T/2,n=[dx,0,dz];
+   for(const [y0,y1] of uncovered(a,b,ns)){
+    let y=y0;while(y<y1-1e-4){const top=Math.min(y1,Math.floor(y)+1),band=b-top;
+     const col=band<.4?TURF:band<1.4?EARTH:ROCK[(Math.floor(y)+((hh*5)|0))%ROCK.length];
+     quad([ax,y,az],[bx,y,bz],[bx,top,bz],[ax,top,az],n,col);y=top;}}
+   // a stone arch where a tunnel opens onto open ground
+   if(a>0&&!ns&&inB(ni,nj)){const ox=cx+dx*(T/2-.1),oz=cz+dz*(T/2-.1);
+    for(const s of [-1,1])box(ox+px*s*(T/2-.3),0,oz+pz*s*(T/2-.3),dx?.5:.6,a,dx?.6:.5,ARCH);
+    box(ox,a-.6,oz,dx?.6:T,.6,dx?T:.6,ARCH2);}}}
+ const g1=new THREE.BufferGeometry();g1.setAttribute('position',new THREE.Float32BufferAttribute(tp,3));g1.setAttribute('normal',new THREE.Float32BufferAttribute(tn,3));g1.setAttribute('uv',new THREE.Float32BufferAttribute(tu,2));g1.computeBoundingSphere();
+ HILLS.top.geometry.dispose();HILLS.top.geometry=g1;
+ const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));g2.setAttribute('normal',new THREE.Float32BufferAttribute(sn,3));g2.setAttribute('color',new THREE.Float32BufferAttribute(sc,3));g2.computeBoundingSphere();
+ HILLS.side.geometry.dispose();HILLS.side.geometry=g2;}
+
+/* ---------- shaping the ground ---------- */
+function hillErr(k,nh){const t=G.type[k];
+ if(t===TY.WATER)return 'אי אפשר להרים קרקע בתוך בריכה';
+ if(t===TY.RIDE||t===TY.GATE)return 'יש כאן מתקן — הרסו אותו קודם';
+ if(t===TY.STALL)return 'יש כאן דוכן — הרסו אותו קודם';
+ if(t===TY.PARK)return 'זה שער הכניסה לפארק';
+ if(t===TY.DECK||holeAt(k))return 'יש כאן כניסה לגשר או למנהרה';
+ if(t===TY.PATH&&G.wet[k])return 'אי אפשר להרים שביל עץ שעל המים';
+ for(const [lv,c] of elsAt(k))if(lv>0&&lv*LV<nh)return 'גשר עובר כאן נמוך מדי';
+ return '';}
+function setHill(k,nh,free){nh=clamp(Math.round(nh),0,HMAX);const old=G.h[k];if(nh===old)return '';const err=hillErr(k,nh);if(err)return err;
+ const cost=nh>old?(nh-old)*HILLC.raise:(old-nh)*HILLC.lower;if(!free&&!canAfford(cost))return 'אין מספיק כסף בקופה';if(!free)spend(cost,'build');
+ G.h[k]=nh;if(G.type[k]===TY.SCEN&&!scenClear(k,SCEN_KEYS[G.scen[k]-1])){G.type[k]=TY.GRASS;G.scen[k]=0;}
+ S.dirtyHills=S.dirtyScen=true;return '';}
+// a round hill: the centre reaches `peak` metres and the sides fall off smoothly
+function hillShape(ci,cj,r,peak){const out=[];for(let j=cj-r;j<=cj+r;j++)for(let i=ci-r;i<=ci+r;i++){if(!inB(i,j))continue;const d=Math.hypot(i-ci,j-cj)/(r+.5);if(d>=1)continue;
+ const n=hash(i*31+j*17)*.8-.4,v=Math.round(peak*(.5+.5*Math.cos(Math.PI*d))+n);if(v>0)out.push([ti(i,j),v]);}return out;}
+function stampHill(ci,cj,r,peak,free){let n=0,err='';for(const [k,v] of hillShape(ci,cj,r,peak)){if(v<=G.h[k])continue;const e=setHill(k,v,free);if(e)err=err||e;else n++;}return {n,err};}
+const HILL_ITEMS={up:{n:'הרמת קרקע',s:'גררו להרמה · מטר בכל פעם',p:HILLC.raise},down:{n:'הנמכת קרקע',s:'גררו להנמכה · מטר בכל פעם',p:HILLC.lower},
+ flat:{n:'יישור',s:'מחזיר את הקרקע לגובה הדשא',p:HILLC.lower},hill:{n:'גבעה',s:'גבעה עגולה של 5 מ׳',p:0,r:2,peak:5},mount:{n:'הר גבוה',s:'הר של 13 מ׳ — חצבו בו מנהרות',p:0,r:4,peak:13}};
+function stampCost(r,peak){return hillShape(GI,GI,r,peak).reduce((s,[,v])=>s+v,0)*HILLC.raise;}
+HILL_ITEMS.hill.p=stampCost(2,5);HILL_ITEMS.mount.p=stampCost(4,13);
+
+/* ---------- stages: rides on a hill stand on a deck at their highest tile ---------- */
+function rideStage(i0,j0,s){let m=0;for(let j=j0;j<j0+s;j++)for(let i=i0;i<i0+s;i++)if(inB(i,j))m=Math.max(m,G.h[ti(i,j)]);return m;}
+const STG={deck:0x9a7048,trim:0x6e4c30,leg:0x8a8478,foot:0x6f6a60,lift:0xe8433f,glass:0xbfe3ff};
+function mkStage(o){const y=o.stage,s=o.s,cx=tc(o.i0)+(s-1)*T/2,cz=tc(o.j0)+(s-1)*T/2,W=s*T,L=[];
+ L.push([new THREE.BoxGeometry(W+.3,.45,W+.3),STG.deck,Mx(cx,y-.22,cz)],[new THREE.BoxGeometry(W+.5,.2,W+.5),STG.trim,Mx(cx,y-.55,cz)]);
+ for(let j=o.j0;j<o.j0+s;j++)for(let i=o.i0;i<o.i0+s;i++){const g=G.h[ti(i,j)],hgt=y-.6-g;if(hgt<.2)continue;
+  for(const [ox,oz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const x=tc(i)+ox*(T/2-.55),z=tc(j)+oz*(T/2-.55);L.push([new THREE.BoxGeometry(.42,hgt,.42),STG.leg,Mx(x,g+hgt/2,z)]);}
+  L.push([new THREE.BoxGeometry(T-.8,.22,.22),STG.trim,Mx(tc(i),g+hgt*.5,tc(j)-(T/2-.55))],[new THREE.BoxGeometry(T-.8,.22,.22),STG.trim,Mx(tc(i),g+hgt*.5,tc(j)+(T/2-.55))]);}
+ // a lift beside the gate brings the riders up
+ const [gx,gz]=DIRV[o.rot],lx=tc(o.i0)+(s-1)*T/2+gx*(W/2-.2),lz=tc(o.j0)+(s-1)*T/2+gz*(W/2-.2),px=-gz,pz=gx,ofs=1.25;
+ const bx=lx+px*ofs,bz=lz+pz*ofs,top=y+2.6;
+ for(const [ax,az] of [[-.6,-.6],[.6,-.6],[-.6,.6],[.6,.6]])L.push([new THREE.BoxGeometry(.16,top,.16),STG.lift,Mx(bx+ax,top/2,bz+az)]);
+ L.push([new THREE.BoxGeometry(1.5,.25,1.5),STG.lift,Mx(bx,top,bz)],[new THREE.BoxGeometry(1.0,1.9,1.0),STG.glass,Mx(bx,y+.95,bz)],[new THREE.BoxGeometry(1.4,.3,1.4),STG.foot,Mx(bx,.15,bz)]);
+ const g=new THREE.Group();const m=new THREE.Mesh(vc(L),VCM);m.castShadow=m.receiveShadow=true;g.add(m);g.traverse(q=>q.userData.oid=o.id);return g;}
+
 /* ================= roller coaster: pure track math ================= */
 /*TRACK-BEGIN*/
 const QH=.5,LRT=3.5,BASEY=.75,S_LOAD=11.4,CAR_N=3,CAR_GAP=2.25;
@@ -1183,9 +1287,9 @@ function stationInfo(i,j,d){const f=DIRV[d],r=[-f[1],f[0]];return {tiles:[0,1,2]
 function stationOK(info){for(const [i,j] of [...info.tiles,info.gate]){if(!inB(i,j))return false;const k=ti(i,j),t=G.type[k];if((t!==TY.GRASS&&t!==TY.SCEN)||TRK[k].length||aboveEl(k))return false;}return true;}
 function occupy(o,gen,pi){for(const [i,j] of gen.tiles){const k=ti(i,j);TRK[k].push({cid:o.id,lo:gen.lo,hi:gen.hi,pi});
  if(G.scen[k]&&gen.lo<SCEN[SCEN_KEYS[G.scen[k]-1]].clear){G.scen[k]=0;if(G.type[k]===TY.SCEN)G.type[k]=TY.GRASS;S.dirtyScen=true;}
- if(gen.lo<3&&(G.type[k]===TY.GRASS||G.type[k]===TY.TRACK)){G.type[k]=TY.TRACK;G.own[k]=o.id;}}}
+ if(gen.lo<3&&(G.type[k]===TY.GRASS||G.type[k]===TY.TRACK)){G.type[k]=TY.TRACK;G.own[k]=o.id;}if(G.h[k])S.dirtyHills=true;}}
 function unoccupy(o,gen,pi){for(const [i,j] of gen.tiles){if(!inB(i,j))continue;const k=ti(i,j);TRK[k]=TRK[k].filter(e=>!(e.cid===o.id&&e.pi===pi));
- if(G.type[k]===TY.TRACK){const low=TRK[k].find(e=>e.lo<3);if(low)G.own[k]=low.cid;else{G.type[k]=TY.GRASS;G.own[k]=-1;}}}}
+ if(G.type[k]===TY.TRACK){const low=TRK[k].find(e=>e.lo<3);if(low)G.own[k]=low.cid;else{G.type[k]=TY.GRASS;G.own[k]=-1;}}if(G.h[k])S.dirtyHills=true;}}
 function checkPiece(o,gen){
  if(gen.lo<-.01)return 'המסילה יורדת מתחת לקרקע';if(gen.hi>62)return 'גבוה מדי — עד 60 מ׳';
  const last=o?o.pieces.length-1:-1;
@@ -1310,7 +1414,7 @@ function placeRide(type,i0,j0,rot,free){const d=RIDES[type];if(!free&&!canAfford
  const o={id:NID++,kind:'ride',type,def:d,name:d.n+(cnt>1?' '+cnt:''),i0,j0,s:d.s,rot,gate:ti(gi,gj),status:'open',phase:'load',waitT:0,runT:0,queue:[],riders:[],price:d.price,income:0,mIncome:0,lastIncome:0,ridersTotal:0,rel:.98,age:0,mech:null};
  for(let j=j0;j<j0+d.s;j++)for(let i=i0;i<i0+d.s;i++){const k=ti(i,j);G.type[k]=TY.RIDE;G.own[k]=o.id;G.scen[k]=0;}
  G.type[o.gate]=TY.GATE;G.own[o.gate]=o.id;G.scen[o.gate]=0;
- SEATS=[];o.grp=d.mk();o.grp.userData.seats=shuffleArr(SEATS);SEATS=[];o.grp.position.set(tc(i0)+(d.s-1)*T/2,0,tc(j0)+(d.s-1)*T/2);o.grp.rotation.y=rot*Math.PI/2;scene.add(o.grp);
+ o.stage=rideStage(i0,j0,d.s);SEATS=[];o.grp=d.mk();o.grp.userData.seats=shuffleArr(SEATS);SEATS=[];o.grp.position.set(tc(i0)+(d.s-1)*T/2,o.stage,tc(j0)+(d.s-1)*T/2);if(o.stage>0){o.stageGrp=mkStage(o);scene.add(o.stageGrp);}o.grp.rotation.y=rot*Math.PI/2;scene.add(o.grp);
  o.gateGrp=mkRideGate(o.name,[0xe8433f,0x3a86ff,0x8f5cf7,0x25a866,0xff8a1f][o.id%5]);o.gateGrp.position.set(tc(gi),0,tc(gj));o.gateGrp.rotation.y=rot*Math.PI/2;scene.add(o.gateGrp);
  o.grp.traverse(m=>m.userData.oid=o.id);o.gateGrp.traverse(m=>m.userData.oid=o.id);
  if(!free)spend(d.cost,'build');OBJ.set(o.id,o);S.dirtyPaths=S.dirtyScen=true;invalidateDF();return o;}
@@ -1322,10 +1426,11 @@ function placeStall(type,i,j,rot,free){const d=STALLS[type];if(!free&&!canAfford
 const canPath=k=>{const t=G.type[k];return (t===TY.GRASS||t===TY.SCEN||t===TY.WATER)&&TRK[k].every(e=>e.lo>=3)&&!elsAt(k).some(([lv])=>lv===1);};
 const pathCost=k=>G.type[k]===TY.WATER?30:12;
 function setPath(k,free){if(!canPath(k))return false;const wet=G.type[k]===TY.WATER,c=pathCost(k);if(!free&&!canAfford(c))return false;if(!free)spend(c,'build');G.type[k]=TY.PATH;G.wet[k]=wet?1:0;G.scen[k]=0;G.own[k]=-1;S.dirtyPaths=S.dirtyScen=true;invalidateDF();return true;}
-const canScen=(k,key)=>G.type[k]===TY.GRASS&&TRK[k].every(e=>e.lo>=SCEN[key].clear)&&!elsAt(k).some(([lv])=>lv>0&&lv*LV<SCEN[key].clear);
+const scenClear=(k,key)=>{const h=G.h[k];return TRK[k].every(e=>e.lo>=h+SCEN[key].clear||(h>0&&e.hi<h-.5));};
+const canScen=(k,key)=>G.type[k]===TY.GRASS&&scenClear(k,key)&&!elsAt(k).some(([lv])=>lv>0&&lv*LV<G.h[k]+SCEN[key].clear);
 function setScen(k,key,free){if(!canScen(k,key)||(!free&&!canAfford(SCEN[key].cost)))return false;if(!free)spend(SCEN[key].cost,'build');G.type[k]=TY.SCEN;G.scen[k]=SCEN_KEYS.indexOf(key)+1;G.rot[k]=(Math.random()*4)|0;S.dirtyScen=true;return true;}
 const canAdd=k=>G.type[k]===TY.PATH&&!G.add[k]&&!G.wet[k];
-const canWater=k=>(G.type[k]===TY.GRASS||G.type[k]===TY.SCEN)&&TRK[k].every(e=>e.lo>=1);
+const canWater=k=>!G.h[k]&&(G.type[k]===TY.GRASS||G.type[k]===TY.SCEN)&&TRK[k].every(e=>e.lo>=1);
 function setWater(k,free){if(!canWater(k)||(!free&&!canAfford(30)))return false;if(!free)spend(30,'build');G.type[k]=TY.WATER;G.scen[k]=0;G.own[k]=-1;S.dirtyPaths=S.dirtyScen=true;return true;}
 /* bridge and tunnel pieces. A piece claims the levels from its floor up to its head-room:
    two levels (4 m) above ground, one level below it (the ground itself is a tunnel's roof). */
@@ -1335,6 +1440,8 @@ function elErr(k,lv,c){const tp=pTop(lv,c);
  if(lv<LVMIN)return `עמוק מדי — עד ${-LVMIN*LV} מ׳ מתחת לאדמה`;if(tp>LVMAX)return `גבוה מדי — עד ${LVMAX*LV} מ׳`;
  if(PE[nodeOf(k,lv)])return 'כבר יש כאן חלק אחר';
  const t=G.type[k];
+ if(G.h[k]&&touchesGround(lv,c))return 'אי אפשר להתחיל גשר או מנהרה על הר';
+ if(lv>0&&G.h[k]>lv*LV)return 'ההר גבוה מדי כאן — הגשר צריך לעבור מעליו';
  if(touchesGround(lv,c)){if(t!==TY.GRASS&&t!==TY.SCEN&&!(t===TY.PATH&&!G.wet[k]))return t===TY.WATER?'אי אפשר לבנות שיפוע בתוך מים':'צריך שטח פנוי על הקרקע';}
  else if(lv>0){if(t===TY.RIDE||t===TY.STALL||t===TY.GATE||t===TY.PARK)return 'מבנה אחר חוסם את הדרך';if(t===TY.PATH&&lv<2)return 'נמוך מדי מעל שביל — צריך 4 מ׳ (שתי עליות)';}
  for(const [l2,c2] of elsAt(k)){const t2=pTop(l2,c2);if(lv<t2+headroom(t2)&&l2<tp+headroom(tp))return 'צפוף מדי ליד גשר או מנהרה אחרים — צריך עוד קומה ביניהם';}
@@ -1348,7 +1455,7 @@ function placeEl(k,lv,c,free){const err=elErr(k,lv,c);if(err)return err;const co
 function removeEl(n,refund){const c=PE[n];if(!c)return false;const k=n%NN,lv=nLv(n);PE[n]=0;
  if(touchesGround(lv,c)&&G.type[k]===TY.DECK&&!elsAt(k).some(([l,cc])=>touchesGround(l,cc)))G.type[k]=TY.GRASS;
  if(refund)earn(refund,'build',true);S.dirtyPaths=S.dirtyScen=true;invalidateDF();return true;}
-function placeViewer(o,g,i){const sp=o.grp.userData.spots;if(!sp||!sp.length)return;const [lx,lz]=sp[i%sp.length],th=o.rot*Math.PI/2,c=o.grp.position,jit=i>=sp.length?.6:.15;const wx=c.x+lx*Math.cos(th)+lz*Math.sin(th)+rnd(-jit,jit),wz=c.z-lx*Math.sin(th)+lz*Math.cos(th)+rnd(-jit,jit);g.x=wx;g.z=wz;g.y=0;g.face=o.grp.userData.faceIn?Math.atan2(c.x-wx,c.z-wz):rnd(0,6.28);}
+function placeViewer(o,g,i){const sp=o.grp.userData.spots;if(!sp||!sp.length)return;const [lx,lz]=sp[i%sp.length],th=o.rot*Math.PI/2,c=o.grp.position,jit=i>=sp.length?.6:.15;const wx=c.x+lx*Math.cos(th)+lz*Math.sin(th)+rnd(-jit,jit),wz=c.z-lx*Math.sin(th)+lz*Math.cos(th)+rnd(-jit,jit);g.x=wx;g.z=wz;g.y=o.stage||0;g.face=o.grp.userData.faceIn?Math.atan2(c.x-wx,c.z-wz):rnd(0,6.28);}
 function setAdd(k,key,free){if(!canAdd(k)||(!free&&!canAfford(ADDS[key].cost)))return false;if(!free)spend(ADDS[key].cost,'build');G.add[k]=ADDS[key].i;S.dirtyPaths=true;return true;}
 function bulldozeTile(k){const t=G.type[k],els=elsAt(k);
  const rm=(f,refund)=>{const c=els.filter(f);if(!c.length)return false;const [lv]=c.reduce((a,b)=>b[0]>a[0]?b:a);removeEl(nodeOf(k,lv),refund);return true;};
@@ -1364,7 +1471,7 @@ function bulldozeTile(k){const t=G.type[k],els=elsAt(k);
  for(const e of TRK[k])return OBJ.get(e.cid)||null;
  return null;}
 function releaseRiders(o){for(const g of [...o.queue,...o.riders]){g.state='walk';g.k0=g.k1=o.gate;g.t=1;g.target=null;g.rideId=0;}o.queue=[];o.riders=[];if(o.cars)setSeats(o);}
-function destroyObj(o){if(o.grp)scene.remove(o.grp);if(o.gateGrp&&o.kind==='ride')scene.remove(o.gateGrp);}
+function destroyObj(o){if(o.grp)scene.remove(o.grp);if(o.stageGrp)scene.remove(o.stageGrp);if(o.gateGrp&&o.kind==='ride')scene.remove(o.gateGrp);}
 function removeObj(o){releaseRiders(o);
  if(o.kind==='ride'){for(let j=o.j0;j<o.j0+o.s;j++)for(let i=o.i0;i<o.i0+o.s;i++){const k=ti(i,j);G.type[k]=TY.GRASS;G.own[k]=-1;}G.type[o.gate]=TY.GRASS;G.own[o.gate]=-1;earn(Math.round(o.def.cost*.5),'build',true);}
  else if(o.kind==='stall'){const k=ti(o.i,o.j);G.type[k]=TY.GRASS;G.own[k]=-1;earn(Math.round(o.def.cost*.5),'build',true);}
@@ -1535,15 +1642,16 @@ function serialize(){const objs=[];for(const o of OBJ.values()){
  if(o.kind==='ride')objs.push({k:'ride',type:o.type,i0:o.i0,j0:o.j0,rot:o.rot,price:o.price,status:o.status==='broken'?'open':o.status,income:o.income,rt:o.ridersTotal,rel:o.rel,name:o.name});
  else if(o.kind==='stall')objs.push({k:'stall',type:o.type,i:o.i,j:o.j,rot:o.rot,price:o.price,sold:o.sold,income:o.income});
  else{const f=DIRV[o.start.d];objs.push({k:'coaster',name:o.name,col:o.col,i:toTile(o.start.x+f[0]*T/2),j:toTile(o.start.z+f[1]*T/2),d:o.start.d,pcs:o.pieces.slice(3).map(p=>[p.t,p.p1,p.side||0,p.chain?1:0,p.brake?1:0]),price:o.price,status:o.status==='broken'||o.status==='test'?'open':o.status,income:o.income,rt:o.ridersTotal,rel:o.rel});}}
- const paths=[],adds=[],scen=[],water=[],wet=[],els=[];for(let k=0;k<N*N;k++){if(G.type[k]===TY.WATER)water.push(k);if(G.type[k]===TY.PATH){paths.push(k);if(G.wet[k])wet.push(k);}if(G.add[k])adds.push([k,G.add[k]]);if(G.scen[k]&&G.type[k]===TY.SCEN)scen.push([k,G.scen[k],G.rot[k]]);}
+ const paths=[],adds=[],scen=[],water=[],wet=[],els=[],hills=[];for(let k=0;k<N*N;k++){if(G.h[k])hills.push([k,G.h[k]]);if(G.type[k]===TY.WATER)water.push(k);if(G.type[k]===TY.PATH){paths.push(k);if(G.wet[k])wet.push(k);}if(G.add[k])adds.push([k,G.add[k]]);if(G.scen[k]&&G.type[k]===TY.SCEN)scen.push([k,G.scen[k],G.rot[k]]);}
  for(let n=0;n<PE.length;n++)if(PE[n])els.push([n,PE[n]]);
- return {v:2,water,wet,els,S:{money:S.money,sandbox:S.sandbox,time:S.time,month:S.month,year:S.year,monthT:S.monthT,rating:S.rating,entry:S.entry,parkOpen:S.parkOpen,name:S.name,won:S.won,lost:S.lost,guestsTotal:S.guestsTotal,fin:S.fin,last:S.last},paths,adds,scen,objs,staff:STAFF.map(s=>s.role),guests:GUESTS.length,cam:{x:CAM.x,z:CAM.z,yaw:CAM.yawT,dist:CAM.distT}};}
+ return {v:2,water,wet,els,hills,S:{money:S.money,sandbox:S.sandbox,time:S.time,month:S.month,year:S.year,monthT:S.monthT,rating:S.rating,entry:S.entry,parkOpen:S.parkOpen,name:S.name,won:S.won,lost:S.lost,guestsTotal:S.guestsTotal,fin:S.fin,last:S.last},paths,adds,scen,objs,staff:STAFF.map(s=>s.role),guests:GUESTS.length,cam:{x:CAM.x,z:CAM.z,yaw:CAM.yawT,dist:CAM.distT}};}
 function lsGet(){try{return localStorage.getItem(SAVE_KEY);}catch(e){return null;}}
 function lsSet(v){try{localStorage.setItem(SAVE_KEY,v);return true;}catch(e){return false;}}
 function saveGame(quiet){if(S.mode!=='play')return;const ok=lsSet(JSON.stringify(serialize()));if(!quiet)toast(ok?'💾 הפארק נשמר':'לא הצלחתי לשמור בדפדפן הזה',ok?'good':'bad');}
-function resetWorld(){for(const o of OBJ.values())destroyObj(o);OBJ.clear();GUESTS.length=0;STAFF.length=0;G.type.fill(0);G.own.fill(-1);G.add.fill(0);G.scen.fill(0);G.rot.fill(0);G.litter.fill(0);G.bin.fill(0);G.wet.fill(0);PE.fill(0);for(const a of TRK)a.length=0;
- for(const f of FOUNT.values())scene.remove(f);FOUNT.clear();invalidateDF();G.type[PARK_K]=TY.PARK;S.dirtyPaths=S.dirtyScen=S.dirtyLitter=true;for(const k in TH)delete TH[k];spawnAcc=0;}
+function resetWorld(){for(const o of OBJ.values())destroyObj(o);OBJ.clear();GUESTS.length=0;STAFF.length=0;G.type.fill(0);G.own.fill(-1);G.add.fill(0);G.scen.fill(0);G.rot.fill(0);G.litter.fill(0);G.bin.fill(0);G.wet.fill(0);G.h.fill(0);PE.fill(0);for(const a of TRK)a.length=0;
+ for(const f of FOUNT.values())scene.remove(f);FOUNT.clear();invalidateDF();G.type[PARK_K]=TY.PARK;S.dirtyPaths=S.dirtyScen=S.dirtyLitter=S.dirtyHills=true;for(const k in TH)delete TH[k];spawnAcc=0;}
 function loadGame(d){resetWorld();Object.assign(S,d.S);S.fin=d.S.fin||mkFin();
+ for(const [k,h] of d.hills||[])G.h[k]=h;
  for(const k of d.water||[])G.type[k]=TY.WATER;
  for(const [k,dk,bh,wt] of d.decks||[]){if(dk===1&&bh>3)continue;G.type[k]=TY.PATH;if(dk===1&&wt)G.wet[k]=1;} // saves from before levels existed
  for(const k of d.paths)G.type[k]=TY.PATH;for(const k of d.wet||[])G.wet[k]=1;
@@ -1617,8 +1725,8 @@ function setHint(t){$('hint').textContent=t;$('hint').hidden=!t;}
 
 /* ================= tools & palette ================= */
 const TOOL={cat:'select',item:null,rot:0,manual:false,ghost:null,ghostTrack:null,hover:null,place:null,painting:false,lastK:-1,lastKey:''};
-const CATS={path:'שבילים, גשרים ומנהרות',rides:'מתקנים',coaster:'רכבות הרים',water:'מים ומתקני מים',zoo:'גן החיות',stalls:'דוכנים ושירותים',scen:'נוי וצמחייה'};const CATI={path:'path',rides:'rides',coaster:'coaster',water:'water',zoo:'zoo',stalls:'stalls',scen:'scen'};
-const HINTS={pond:'לחצו וגררו כדי לחפור בריכת נוי — רכבות הרים יכולות לעבור מעליה',bridge:'לחצו על קצה של שביל (או של גשר קיים) כדי להתחיל לבנות גשר',tunnel:'לחצו על קצה של שביל כדי להתחיל לחפור מנהרה מתחת לאדמה',path:'לחצו וגררו כדי לסלול שביל · על מים נבנה שביל עץ · לחיצה ימנית לביטול',add:'לחצו על שביל קיים כדי להוסיף',scen:'לחצו או גררו לשתילה על דשא',ride:'R לסיבוב · המשבצת הצהובה היא הכניסה — היא צריכה לגעת בשביל',stall:'R לסיבוב · המשבצת הצהובה היא הצד של הקופה — שימו שם שביל',station:'מקמו את התחנה (3 משבצות) · R לסיבוב · הכניסה במשבצת הצהובה',design:'R לסיבוב · מקמו על שטח פנוי, ואז חברו שביל לכניסה'};
+const CATS={path:'שבילים, גשרים ומנהרות',hills:'קרקע והרים',rides:'מתקנים',coaster:'רכבות הרים',water:'מים ומתקני מים',zoo:'גן החיות',stalls:'דוכנים ושירותים',scen:'נוי וצמחייה'};const CATI={path:'path',hills:'mountain',rides:'rides',coaster:'coaster',water:'water',zoo:'zoo',stalls:'stalls',scen:'scen'};
+const HINTS={hill:'לחצו או גררו על הקרקע · שביל שעובר בהר הופך למנהרה · מתקן שמציבים על הר עומד על במה',pond:'לחצו וגררו כדי לחפור בריכת נוי — רכבות הרים יכולות לעבור מעליה',bridge:'לחצו על קצה של שביל (או של גשר קיים) כדי להתחיל לבנות גשר',tunnel:'לחצו על קצה של שביל כדי להתחיל לחפור מנהרה מתחת לאדמה',path:'לחצו וגררו כדי לסלול שביל · על מים נבנה שביל עץ · לחיצה ימנית לביטול',add:'לחצו על שביל קיים כדי להוסיף',scen:'לחצו או גררו לשתילה על דשא',ride:'R לסיבוב · המשבצת הצהובה היא הכניסה — היא צריכה לגעת בשביל',stall:'R לסיבוב · המשבצת הצהובה היא הצד של הקופה — שימו שם שביל',station:'מקמו את התחנה (3 משבצות) · R לסיבוב · הכניסה במשבצת הצהובה',design:'R לסיבוב · מקמו על שטח פנוי, ואז חברו שביל לכניסה'};
 let DESIGN_RT={};
 function clearGhost(){if(TOOL.ghost){scene.remove(TOOL.ghost);TOOL.ghost=null;}if(TOOL.ghostTrack){scene.remove(TOOL.ghostTrack);TOOL.ghostTrack=null;}hl.visible=hl2.visible=false;TOOL.place=null;TOOL.lastKey='';}
 function closePal(){$('pal').hidden=true;}
@@ -1630,6 +1738,7 @@ function setCat(cat){if(cat==='park'){showInfo({type:'park'});return;}if(cat==='
 function openPal(cat){const el=$('palItems');el.innerHTML='';$('palT').innerHTML='<span class="ti">'+ICON[CATI[cat]]+'</span><span></span>';$('palT').lastChild.textContent=CATS[cat];if(cat==='rides'){const ch=document.createElement('span');ch.className='chips';ch.innerHTML=[['all','הכול'],['kids','ילדים'],['family','משפחה'],['thrill','ריגושים']].map(([f,l])=>`<button class="chip2${(TOOL.filter||'all')===f?' on':''}" data-f="${f}">${l}</button>`).join('');ch.onclick=e=>{const bb=e.target.closest('[data-f]');if(bb){TOOL.filter=bb.dataset.f;sfx('click');openPal('rides');}};$('palT').appendChild(ch);}const items=[];
  if(cat==='path'){items.push({id:'path',e:'path',n:'שביל',p:12,s:'גררו לסלילה'},{id:'bridge',e:'bridge',n:'גשר',p:45,s:'בונים למעלה, למטה, ימינה ושמאלה'},{id:'tunnel',e:'tunnel',n:'מנהרה',p:70,s:'חופרים מתחת לאדמה'});for(const [k,a] of Object.entries(ADDS))items.push({id:'add:'+k,e:k,n:a.n,p:a.cost,s:k==='bench'?'מנוחה למבקרים':k==='bin'?'פחות לכלוך':'תאורה ויופי'});}
  if(cat==='rides'){const f=TOOL.filter||'all';for(const [k,r] of Object.entries(RIDES)){if(r.cat==='water'||r.cat==='zoo'||(f!=='all'&&r.cat!==f))continue;items.push({id:'ride:'+k,th:'ride:'+k,n:r.n,p:r.cost,s:`ריגוש ${r.ex.toFixed(1)} · ${r.d}`});}}
+ if(cat==='hills')for(const [k,h] of Object.entries(HILL_ITEMS))items.push({id:'hill:'+k,e:'hill'+k,n:h.n,p:h.p,s:h.s});
  if(cat==='water'){items.push({id:'pond',e:'pond',n:'בריכת נוי',p:30,s:'גררו לציור מים'});for(const [k,r] of Object.entries(RIDES))if(r.cat==='water')items.push({id:'ride:'+k,th:'ride:'+k,n:r.n,p:r.cost,s:`ריגוש ${r.ex.toFixed(1)} · ${r.d}`});}
  if(cat==='zoo')for(const [k,r] of Object.entries(RIDES))if(r.cat==='zoo')items.push({id:'ride:'+k,th:'ride:'+k,n:r.n,p:r.cost,s:'בעלי חיים · ריגוש '+r.ex.toFixed(1)});
  if(cat==='coaster'){items.push({id:'station',e:'blueprint',n:'תכננו מסלול משלכם',p:500,s:'תחנה + בונה מסלולים'});
@@ -1647,22 +1756,24 @@ function pickItem(id){sfx('click');for(const b of $('palItems').children)b.class
  if(kind==='ride')TOOL.ghost=makeGhost(RIDES[key].mk());else if(kind==='stall')TOOL.ghost=makeGhost(mkStall(key));else if(kind==='scen')TOOL.ghost=mkScenGhost(key);
  if(TOOL.ghost){TOOL.ghost.visible=false;scene.add(TOOL.ghost);}
  setHint(HINTS[kind]||'');if(innerWidth<760)closePal();}
-function placeGhost(g,x,z,rot,ok){if(!g)return;g.visible=true;g.position.set(x,0,z);g.rotation.y=rot*Math.PI/2;ghostState(g,ok);}
+function placeGhost(g,x,z,rot,ok,y=0){if(!g)return;g.visible=true;g.position.set(x,y,z);g.rotation.y=rot*Math.PI/2;ghostState(g,ok);}
 function autoRotRide(key,i0,j0,cur){const s=RIDES[key].s;for(let q=0;q<4;q++){const r=(cur+q)%4;if(rideOK(key,i0,j0,r)&&nearPath(ti(...rideGateTile(i0,j0,s,r))))return r;}return cur;}
 function autoRotStall(i,j,cur){for(let q=0;q<4;q++){const r=(cur+q)%4,a=i+DIRV[r][0],b=j+DIRV[r][1];if(inB(a,b)&&walk(ti(a,b)))return r;}return cur;}
 function hoverAt(cx,cy){const p=groundAt(cx,cy);if(!p){hl.visible=hl2.visible=false;return null;}TOOL.hover={i:toTile(p.x),j:toTile(p.z)};updateGhost();return TOOL.hover;}
-function showHL2(i,j){if(!inB(i,j))return;hl2.visible=true;hl2.position.set(tc(i),.27,tc(j));}
+function showHL2(i,j){if(!inB(i,j))return;hl2.visible=true;const sp=hillSpan(ti(i,j));hl2.position.set(tc(i),.27+(sp?sp[1]:0),tc(j));}
 function updateGhost(force){const h=TOOL.hover;if(!h||B.o||PB.on)return;const {i,j}=h,id=TOOL.item||'',[kind,key]=id.split(':');
  const keyS=`${i},${j},${TOOL.rot},${id},${TOOL.cat},${S.money>0}`;if(!force&&keyS===TOOL.lastKey)return;TOOL.lastKey=keyS;hl2.visible=false;
  if(TOOL.cat==='bull'){if(!inB(i,j)){hl.visible=false;return;}const t=G.type[ti(i,j)],ok=t!==TY.GRASS&&t!==TY.PARK||TRK[ti(i,j)].length>0||elsAt(ti(i,j)).length>0;setHL(i,j,1,1,false);hl.material.color.setHex(ok?0xff7a3d:0x9a9a9a);return;}
  if(!id||!inB(i,j)){hl.visible=false;if(TOOL.ghost)TOOL.ghost.visible=false;return;}
  const k=ti(i,j);
+ if(kind==='hill'){const it=HILL_ITEMS[key];if(it.r){setHL(i-it.r,j-it.r,2*it.r+1,2*it.r+1,canAfford(it.p));return;}
+  const nh=key==='up'?G.h[k]+1:key==='down'?G.h[k]-1:0;setHL(i,j,1,1,nh>=0&&nh<=HMAX&&nh!==G.h[k]&&!hillErr(k,nh),G.h[k]+.25);return;}
  if(kind==='path'){setHL(i,j,1,1,canPath(k));return;}
  if(kind==='pond'){setHL(i,j,1,1,canWater(k));return;}if(kind==='bridge'||kind==='tunnel'){setHL(i,j,1,1,walk(k)||elsAt(k).length>0||G.type[k]===TY.GRASS||G.type[k]===TY.SCEN);return;}
  if(kind==='add'){setHL(i,j,1,1,canAdd(k));return;}
- if(kind==='scen'){const ok=canScen(k,key);setHL(i,j,1,1,ok);placeGhost(TOOL.ghost,tc(i),tc(j),0,ok);return;}
+ if(kind==='scen'){const ok=canScen(k,key);setHL(i,j,1,1,ok);placeGhost(TOOL.ghost,tc(i),tc(j),0,ok,G.h[k]);return;}
  if(kind==='stall'){if(!TOOL.manual)TOOL.rot=autoRotStall(i,j,TOOL.rot);const ok=tilesFree(i,j,1,1);setHL(i,j,1,1,ok);placeGhost(TOOL.ghost,tc(i),tc(j),TOOL.rot,ok);showHL2(i+DIRV[TOOL.rot][0],j+DIRV[TOOL.rot][1]);return;}
- if(kind==='ride'){const s=RIDES[key].s,i0=i-Math.floor((s-1)/2),j0=j-Math.floor((s-1)/2);if(!TOOL.manual)TOOL.rot=autoRotRide(key,i0,j0,TOOL.rot);const ok=rideOK(key,i0,j0,TOOL.rot);setHL(i0,j0,s,s,ok);placeGhost(TOOL.ghost,tc(i0)+(s-1)*T/2,tc(j0)+(s-1)*T/2,TOOL.rot,ok);showHL2(...rideGateTile(i0,j0,s,TOOL.rot));TOOL.place={i0,j0,ok};return;}
+ if(kind==='ride'){const s=RIDES[key].s,i0=i-Math.floor((s-1)/2),j0=j-Math.floor((s-1)/2);if(!TOOL.manual)TOOL.rot=autoRotRide(key,i0,j0,TOOL.rot);const ok=rideOK(key,i0,j0,TOOL.rot);setHL(i0,j0,s,s,ok);placeGhost(TOOL.ghost,tc(i0)+(s-1)*T/2,tc(j0)+(s-1)*T/2,TOOL.rot,ok,inB(i0,j0)&&inB(i0+s-1,j0+s-1)?rideStage(i0,j0,s):0);showHL2(...rideGateTile(i0,j0,s,TOOL.rot));TOOL.place={i0,j0,ok};return;}
  if(kind==='station'||kind==='design'){const d=TOOL.rot,f=DIRV[d],si=i-f[0],sj=j-f[1];let gens,ok;
   if(kind==='station'){const info=stationInfo(si,sj,d);ok=stationOK(info);let st=info.st;gens=[];for(let q=0;q<3;q++){const g=pieceGen(st,{t:'S',p1:0});gens.push({gen:g});st=g.end;}showHL2(...info.gate);}
   else{const D=genDesign(si,sj,d,DESIGNS[key].code);ok=designOK(D)&&canAfford(designCost(key));gens=D?D.gens:[];if(D)showHL2(...D.info.gate);}
@@ -1671,6 +1782,10 @@ function noMoney(){sfx('err');toast('💰 אין מספיק כסף בקופה','
 function askDemolish(o){showModal('להרוס?',`להרוס את ${o.name}? תקבלו בחזרה חצי מעלות הבנייה.`,[['כן, להרוס',()=>{removeObj(o);sfx('bull');if(INFO&&INFO.id===o.id)closeInfo();TOOL.lastKey='';},'warn'],['ביטול',null,'']]);}
 function applyAt(i,j,drag){if(!inB(i,j))return;const k=ti(i,j),id=TOOL.item||'',[kind,key]=id.split(':');
  if(TOOL.cat==='bull'){const r=bulldozeTile(k);if(r==='ok'){sfx('bull');TOOL.lastKey='';updateGhost();}else if(r&&!drag)askDemolish(r);return;}
+ if(kind==='hill'){const it=HILL_ITEMS[key];
+  if(it.r){if(drag)return;if(!canAfford(it.p))return noMoney();const r=stampHill(i,j,it.r,it.peak);if(r.n)sfx('build');else{sfx('err');if(r.err)toast(r.err,'bad');}TOOL.lastKey='';updateGhost(true);return;}
+  const nh=key==='up'?G.h[k]+1:key==='down'?G.h[k]-1:0;if(nh<0||nh>HMAX||nh===G.h[k]){if(!drag)sfx('err');return;}
+  const e=setHill(k,nh);if(e){if(!drag){sfx('err');toast(e,'bad');}}else sfx('build');TOOL.lastKey='';updateGhost(true);return;}
  if(kind==='path'){if(setPath(k))sfx('build');else if(!drag&&!canAfford(12))noMoney();else if(!drag)sfx('err');TOOL.lastKey='';return;}
  if(kind==='pond'){if(setWater(k))sfx('build');else if(!drag)sfx('err');TOOL.lastKey='';return;}
  if(kind==='bridge'||kind==='tunnel'){if(!drag)pbStart(k);return;}
@@ -1885,8 +2000,8 @@ cv.addEventListener('pointerdown',e=>{if(S.mode!=='play')return;cv.setPointerCap
  if(PT.size>2)return;const touch=e.pointerType!=='mouse';
  if(!touch&&e.button===2){gest={m:'pan',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,right:true};return;}
  if(!touch&&e.button===1){gest={m:'orbit',x:e.clientX,y:e.clientY};return;}
- const kind=(TOOL.item||'').split(':')[0];
- if(!B.o&&(TOOL.cat==='bull'||kind==='path'||kind==='add'||kind==='scen'||kind==='pond')){TOOL.painting=true;const h=hoverAt(e.clientX,e.clientY);TOOL.lastK=-1;if(h){applyAt(h.i,h.j,false);TOOL.lastK=ti(h.i,h.j);}gest={m:'paint'};return;}
+ const [kind,ikey]=(TOOL.item||'').split(':');
+ if(!B.o&&(TOOL.cat==='bull'||kind==='path'||kind==='add'||kind==='scen'||kind==='pond'||(kind==='hill'&&!HILL_ITEMS[ikey].r))){TOOL.painting=true;const h=hoverAt(e.clientX,e.clientY);TOOL.lastK=-1;if(h){applyAt(h.i,h.j,false);TOOL.lastK=ti(h.i,h.j);}gest={m:'paint'};return;}
  gest={m:'maybe',sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY};});
 cv.addEventListener('pointermove',e=>{const p=PT.get(e.pointerId);if(p){p.x=e.clientX;p.y=e.clientY;}if(S.mode!=='play')return;
  if(gest&&gest.m==='pinch'){if(PT.size<2)return;const [a,b]=[...PT.values()],d=Math.hypot(a.x-b.x,a.y-b.y)||1,cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,ang=Math.atan2(b.y-a.y,b.x-a.x);
@@ -1936,7 +2051,7 @@ $('bunt').innerHTML=Array.from({length:18},(_,i)=>`<polygon points="${i*30},0 ${
 const clock=new THREE.Clock();let uiT=0,litT=0;
 function frame(){requestAnimationFrame(frame);const rdt=Math.min(clock.getDelta(),.05);
  if(S.mode==='play'||S.mode==='title'){const dt=rdt*(S.mode==='title'?1.5:S.speed);let r=dt;while(r>1e-6){const h=Math.min(r,.05);simPark(h);r-=h;}
-  if(S.dirtyPaths)rebuildPaths();if(S.dirtyScen)rebuildScenery();litT+=rdt;if(S.dirtyLitter&&litT>.4){litT=0;rebuildLitter();}
+  if(S.dirtyPaths){rebuildPaths();S.dirtyHills=true;}if(S.dirtyHills)rebuildHills();if(S.dirtyScen)rebuildScenery();litT+=rdt;if(S.dirtyLitter&&litT>.4){litT=0;rebuildLitter();}
   drawPeople();const t=performance.now()/1000;for(const f of FOUNT.values())f.userData.spray.scale.set(1+Math.sin(t*5)*.06,1+Math.sin(t*7)*.12,1+Math.cos(t*5)*.06);
   if(S.mode==='title')CAM.yawT+=rdt*.05;
   uiT+=rdt;if(uiT>.25&&S.mode==='play'){uiT=0;hud();refreshInfo();}}
@@ -1953,7 +2068,7 @@ async function boot(d){d=d||{};
  newPark(false);CAM.distT=CAM.dist=120;CAM.pitch=.75;S.mode='title';showTitle();}
 frame();
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
-if(location.search.includes("debug"))window.__lp={RIDES,rideOK,tilesFree,checkPiece,setWater,PB,PE,pbStart,pbDo,pbUndo,pbTurn,pbExit,pbPlan,placeEl,removeEl,elErr,elsAt,nodeOf,nodeY,getDF,nbrs,setUnder,bulldozeTile,pickNode,showRiders,simPark,parkCounts,guestCap,canPath,nearPath,walk,neigh,S,OBJ,GUESTS,STAFF,TH,CAM,TOOL,B,G,placeRide,placeStall,buildDesign,setCat,pickItem,hire,setSpeed,applyAt,newPark,serialize,loadGame,enterBuilder,buildPiece,undoPiece,tryAddPiece,showInfo,setPath,startPlay,ti,tc};
+if(location.search.includes("debug"))window.__lp={setHill,stampHill,hillSpan,rideStage,rebuildHills,groundAt,RIDES,rideOK,tilesFree,checkPiece,setWater,PB,PE,pbStart,pbDo,pbUndo,pbTurn,pbExit,pbPlan,placeEl,removeEl,elErr,elsAt,nodeOf,nodeY,getDF,nbrs,setUnder,bulldozeTile,pickNode,showRiders,simPark,parkCounts,guestCap,canPath,nearPath,walk,neigh,S,OBJ,GUESTS,STAFF,TH,CAM,TOOL,B,G,placeRide,placeStall,buildDesign,setCat,pickItem,hire,setSpeed,applyAt,newPark,serialize,loadGame,enterBuilder,buildPiece,undoPiece,tryAddPiece,showInfo,setPath,startPlay,ti,tc};
 
 </script>
 </body>

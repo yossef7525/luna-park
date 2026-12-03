@@ -21,13 +21,13 @@ const TY={GRASS:0,PATH:1,RIDE:2,STALL:3,GATE:4,SCEN:5,PARK:6,TRACK:7,WATER:8,DEC
 const MONTHS=['ניסן','אייר','סיוון','תמוז','אב','אלול','תשרי','חשוון','כסלו','טבת','שבט','אדר'];
 const PARK_K=ti(GI,N-1);
 
-const G={type:new Uint8Array(N*N),own:new Int32Array(N*N).fill(-1),add:new Uint8Array(N*N),scen:new Uint8Array(N*N),rot:new Uint8Array(N*N),litter:new Float32Array(N*N),bin:new Float32Array(N*N),wet:new Uint8Array(N*N)};
+const G={type:new Uint8Array(N*N),own:new Int32Array(N*N).fill(-1),add:new Uint8Array(N*N),scen:new Uint8Array(N*N),rot:new Uint8Array(N*N),litter:new Float32Array(N*N),bin:new Float32Array(N*N),wet:new Uint8Array(N*N),h:new Uint8Array(N*N)};
 const BEAUTY=new Float32Array(N*N);
 const TRK=Array.from({length:N*N},()=>[]);
 const OBJ=new Map(); let NID=1;
 const mkFin=()=>({rides:0,food:0,entry:0,wages:0,upkeep:0,build:0,stock:0});
 const S={mode:'load',money:20000,sandbox:false,speed:1,time:0,month:0,year:1,monthT:0,rating:500,entry:0,parkOpen:true,name:'מלך הלונה פארק',
-  fin:mkFin(),last:null,won:false,lost:false,muted:false,under:false,guestsTotal:0,beautyTotal:0,dirtyPaths:true,dirtyScen:true,dirtyLitter:true};
+  fin:mkFin(),last:null,won:false,lost:false,muted:false,under:false,guestsTotal:0,beautyTotal:0,dirtyPaths:true,dirtyScen:true,dirtyLitter:true,dirtyHills:true};
 const KEYS=new Set();
 const neigh=k=>{const i=k%N,j=(k/N)|0,o=[];for(const [di,dj] of DIRV){const a=i+di,b=j+dj;if(inB(a,b))o.push(b*N+a);}return o;};
 const walk=k=>{const t=G.type[k];return t===TY.PATH||t===TY.PARK;};
@@ -228,8 +228,8 @@ function rebuildPaths(){const sl=[],cb=[],bn=[],bi=[],lp=[];
  INS.slab.set(sl);INS.curb.set(cb);INS.bench.set(bn);INS.bin.set(bi);INS.lamp.set(lp);INS.lampHead.set(lp);rebuildDecks();S.dirtyPaths=false;}
 function rebuildScenery(){const L={oak:[],pine:[],palm:[],flowers:[],hedge:[]};BEAUTY.fill(0);let tot=0;
  for(let k=0;k<N*N;k++){const s=G.scen[k];if(!s)continue;const key=SCEN_KEYS[s-1],i=k%N,j=(k/N)|0;
-  if(key==='fountain'){if(!FOUNT.has(k)){const f=mkFountain();f.position.set(tc(i),0,tc(j));scene.add(f);FOUNT.set(k,f);}}
-  else{const h=hash(k),sc=key==='flowers'||key==='hedge'?1:.85+h*.35;L[key].push(Mx(tc(i)+(key==='flowers'||key==='hedge'?0:(h-.5)*.8),0,tc(j)+(key==='flowers'||key==='hedge'?0:(hash(k+9)-.5)*.8),G.rot[k]*Math.PI/2+(key==='flowers'||key==='hedge'?0:h*1.5),sc));}
+  if(key==='fountain'){if(!FOUNT.has(k)){const f=mkFountain();scene.add(f);FOUNT.set(k,f);}FOUNT.get(k).position.set(tc(i),G.h[k],tc(j));}
+  else{const h=hash(k),sc=key==='flowers'||key==='hedge'?1:.85+h*.35;L[key].push(Mx(tc(i)+(key==='flowers'||key==='hedge'?0:(h-.5)*.8),G.h[k],tc(j)+(key==='flowers'||key==='hedge'?0:(hash(k+9)-.5)*.8),G.rot[k]*Math.PI/2+(key==='flowers'||key==='hedge'?0:h*1.5),sc));}
   const b=SCEN[key].b;tot+=b;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){if(Math.abs(di)+Math.abs(dj)>3||!inB(i+di,j+dj))continue;BEAUTY[(j+dj)*N+i+di]+=b/(1+Math.abs(di)+Math.abs(dj));}}
  for(let k=0;k<N*N;k++){if(G.type[k]!==TY.WATER)continue;tot+=1.5;const i=k%N,j=(k/N)|0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++)if(inB(i+di,j+dj))BEAUTY[(j+dj)*N+i+di]+=.8;}
  for(const [k,f] of FOUNT)if(SCEN_KEYS[G.scen[k]-1]!=='fountain'){scene.remove(f);FOUNT.delete(k);}
@@ -244,7 +244,7 @@ const ghostOK=new THREE.MeshBasicMaterial({color:0x5dff9a,transparent:true,opaci
 const ghostBad=new THREE.MeshBasicMaterial({color:0xff5a5a,transparent:true,opacity:.45,depthWrite:false});
 function makeGhost(o){o.traverse(m=>{if(m.isMesh){m.material=ghostOK;m.castShadow=false;m.receiveShadow=false;}});return o;}
 function ghostState(o,ok){if(o)o.traverse(m=>{if(!m.isMesh)return;if(m.userData.leaf)m.material.color.setHex(ok?0x7dffae:0xff7a7a);else m.material=ok?ghostOK:ghostBad;});}
-function setHL(i0,j0,w,h,ok,y=.25){hl.visible=true;hl.position.y=y;hl.scale.set(w*T,h*T,1);hl.position.x=tc(i0)+(w-1)*T/2;hl.position.z=tc(j0)+(h-1)*T/2;hl.material.color.setHex(ok?0x44ff88:0xff4d4d);}
+function setHL(i0,j0,w,h,ok,y){if(y===undefined){let m=0;for(let j=j0;j<j0+h;j++)for(let i=i0;i<i0+w;i++)if(inB(i,j)&&hillSpan(ti(i,j)))m=Math.max(m,G.h[ti(i,j)]);y=.25+m;}hl.visible=true;hl.position.y=y;hl.scale.set(w*T,h*T,1);hl.position.x=tc(i0)+(w-1)*T/2;hl.position.z=tc(j0)+(h-1)*T/2;hl.material.color.setHex(ok?0x44ff88:0xff4d4d);}
 
 /* ================= camera ================= */
 const CAM={x:tc(GI),z:tc(29),yaw:0,yawT:0,pitch:.9,dist:100,distT:100,follow:null};
@@ -260,7 +260,11 @@ function camUpdate(rdt){const k=1-Math.exp(-rdt*8);CAM.yaw+=(CAM.yawT-CAM.yaw)*k
  const span=clamp(CAM.dist*.85,45,140);sun.position.set(CAM.x+70,130,CAM.z+50);sun.target.position.set(CAM.x,0,CAM.z);
  const sc=sun.shadow.camera;if(Math.abs(sc.right-span)>6){sc.left=-span;sc.right=span;sc.top=span;sc.bottom=-span;sc.updateProjectionMatrix();}}
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),gPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hitV=new THREE.Vector3();
-function groundAt(cx,cy){ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(ndc,camera);return ray.ray.intersectPlane(gPlane,hitV)?hitV:null;}
+function groundAt(cx,cy){ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(ndc,camera);if(!ray.ray.intersectPlane(gPlane,hitV))return null;
+ // on a hill, take the first hill face the ray meets on its way down to the ground
+ if(!S.under&&HILLS.max>0){const o=ray.ray.origin,d=ray.ray.direction;if(d.y<-1e-4){const t0=Math.max(0,(HILLS.max+.5-o.y)/d.y),t1=-o.y/d.y,st=.35/Math.max(.2,Math.hypot(d.x,d.z));
+  for(let t=t0;t<t1;t+=st){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t,i=toTile(x),j=toTile(z);if(!inB(i,j))continue;const sp=hillSpan(ti(i,j));if(sp&&y<=sp[1]&&y>=sp[0]){hitV.set(x,y,z);break;}}}}
+ return hitV;}
 
 /* ================= sound ================= */
 let AC=null;
