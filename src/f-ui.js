@@ -365,13 +365,14 @@ $('saveB').onclick=()=>saveGame();$('underB').onclick=()=>{sfx('click');setUnder
 
 /* ================= flow: title, start, loop ================= */
 function showUI(on){for(const id of ['top','bar'])$(id).hidden=!on;if(!on){closePal();closeInfo();$('builder').hidden=true;setHint('');}}
-function showTitle(){$('title').hidden=false;$('goLoad').hidden=!lsGet();showUI(false);}
+function showTitle(){$('title').hidden=false;showParks(false);$('goLoad').hidden=!lsGet();showUI(false);}
 function toMenu(){showModal('לתפריט הראשי?','הפארק יישמר, ותוכלו להמשיך ממנו אחר כך.',[['כן',()=>{saveGame(true);if(B.o)exitBuilder(true);pbExit();if(S.under)setUnder(false);clearGhost();S.mode='title';showTitle();}],['ביטול',null,'']]);}
 function startPlay(fresh){S.mode='play';$('title').hidden=true;showUI(true);setCat('select');setSpeed(1);hud();
  if(fresh&&!S.sandbox){setTimeout(()=>toast('👋 ברוכים הבאים! המבקרים כבר מגיעים לקרוסלה ולדוכנים.','good'),600);setTimeout(()=>toast('🎢 הוסיפו מתקנים ורכבות הרים, וחברו כל כניסה (המשבצת הצהובה) בשביל.'),5000);setTimeout(()=>toast('🧹 אל תשכחו לשכור מנקים ומכונאים בלשונית "צוות".'),11000);}
  if(fresh&&S.sandbox)setTimeout(()=>toast('🏗️ בנייה חופשית — כסף ללא הגבלה. תבנו בגדול!','good'),600);}
 $('goScen').onclick=()=>{sfx('click');newPark(false);startPlay(true);};
 $('goFree').onclick=()=>{sfx('click');newPark(true);startPlay(true);};
+$('goParks').onclick=()=>{sfx('click');showParks(true);};fillParks();
 $('goLoad').onclick=()=>{sfx('click');try{loadGame(JSON.parse(lsGet()));startPlay(false);}catch(e){console.error(e);toast('הקובץ השמור פגום','bad');}};
 $('bunt').innerHTML=Array.from({length:18},(_,i)=>`<polygon points="${i*30},0 ${i*30+30},0 ${i*30+15},24" fill="${['#e8433f','#ffc23d','#3a86ff','#25a866','#8f5cf7','#ff6fa8'][i%6]}" stroke="#2a2140" stroke-width="1.5"/>`).join('');
 const clock=new THREE.Clock();let uiT=0,litT=0;
@@ -394,4 +395,4 @@ async function boot(d){d=d||{};
  newPark(false);CAM.distT=CAM.dist=120;CAM.pitch=.75;S.mode='title';showTitle();}
 frame();
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
-if(location.search.includes("debug"))window.__lp={setHill,stampHill,hillSpan,rideStage,rebuildHills,groundAt,RIDES,rideOK,tilesFree,checkPiece,setWater,PB,PE,pbStart,pbDo,pbUndo,pbTurn,pbExit,pbPlan,placeEl,removeEl,elErr,elsAt,nodeOf,nodeY,getDF,nbrs,setUnder,bulldozeTile,pickNode,showRiders,simPark,parkCounts,guestCap,canPath,nearPath,walk,neigh,S,OBJ,GUESTS,STAFF,TH,CAM,TOOL,B,G,placeRide,placeStall,buildDesign,setCat,pickItem,hire,setSpeed,applyAt,newPark,serialize,loadGame,enterBuilder,buildPiece,undoPiece,tryAddPiece,showInfo,setPath,startPlay,ti,tc};
+if(location.search.includes("debug"))window.__lp={buildPark,PARKS,setHill,stampHill,hillSpan,rideStage,rebuildHills,groundAt,RIDES,rideOK,tilesFree,checkPiece,setWater,PB,PE,pbStart,pbDo,pbUndo,pbTurn,pbExit,pbPlan,placeEl,removeEl,elErr,elsAt,nodeOf,nodeY,getDF,nbrs,setUnder,bulldozeTile,pickNode,showRiders,simPark,parkCounts,guestCap,canPath,nearPath,walk,neigh,S,OBJ,GUESTS,STAFF,TH,CAM,TOOL,B,G,placeRide,placeStall,buildDesign,setCat,pickItem,hire,setSpeed,applyAt,newPark,serialize,loadGame,enterBuilder,buildPiece,undoPiece,tryAddPiece,showInfo,setPath,startPlay,ti,tc};

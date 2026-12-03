@@ -136,6 +136,16 @@ h3.t{margin:0 0 8px;font-family:'Secular One',Rubik,sans-serif;font-weight:400;f
 .logo span:nth-child(2){color:var(--yel)}.logo span:nth-child(3){color:var(--blue)}
 .tag{font-size:16px;color:var(--ink2);margin:0 24px 16px;line-height:1.45}
 .menu{display:grid;gap:10px;padding:0 28px}
+.parks{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 18px;max-height:min(62vh,520px);overflow-y:auto}
+.pk{display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto auto;column-gap:8px;text-align:start;align-items:center;border:2px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 2px 0 var(--line);padding:8px 10px;font-family:Rubik,sans-serif;transition:transform .1s}
+.pk:hover{transform:translateY(-2px);background:#fff8e6}
+.pk .ti{grid-row:1/4;width:34px;height:34px}
+.pk .pn{font-weight:800;font-size:15px}
+.pk .pp{font-size:11.5px;font-weight:700;color:var(--blue)}
+.pk .pd{font-size:11.5px;color:var(--ink2);line-height:1.3}
+.pkback{grid-column:1/3}
+.btn.pk1{background:#e9f4ff}
+@media (max-width:560px){.parks{grid-template-columns:1fr}.pkback{grid-column:1}}
 .big{font-size:17px;padding:11px 16px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:10px}
 .big small{font-size:12.5px;font-weight:500;opacity:.85}
 .keys{font-size:12.5px;color:var(--ink2);margin:14px 24px 0;line-height:1.7}
@@ -210,11 +220,13 @@ kbd{font:700 11.5px Rubik,sans-serif;border:1.5px solid var(--ink2);border-botto
   <svg class="bunting" id="bunt" viewBox="0 0 540 26" preserveAspectRatio="none"></svg>
   <h1 class="logo"><span>מלך</span> <span>הלונה</span> <span>פארק</span></h1>
   <p class="tag">בנו פארק שעשועים משלכם: סללו שבילים, הקימו מתקנים ודוכנים,<br>תכננו רכבות הרים עם לולאות — ושמחו אלפי מבקרים.</p>
-  <div class="menu">
+  <div class="menu" id="mainMenu">
    <button class="btn big pri" id="goScen"><span class="ti" data-ic="trophy"></span> תרחיש: הפארק הראשון <small>· 400 מבקרים ודירוג 650</small></button>
    <button class="btn big y" id="goFree"><span class="ti" data-ic="crane"></span> בנייה חופשית <small>· כסף ללא הגבלה</small></button>
+   <button class="btn big pk1" id="goParks"><span class="ti" data-ic="map"></span> פארקים מוכנים מרחבי העולם <small>· שישה פארקים מלאים</small></button>
    <button class="btn big" id="goLoad" hidden><span class="ti" data-ic="folder"></span> המשך את הפארק השמור</button>
   </div>
+  <div class="parks" id="parksMenu" hidden></div>
   <div class="keys"><kbd>גרירה ימנית</kbd> / <kbd>WASD</kbd> הזזת מבט · <kbd>גלגלת</kbd> זום · <kbd>Q</kbd> <kbd>E</kbd> סיבוב · <kbd>R</kbd> סיבוב מבנה · <kbd>Esc</kbd> ביטול</div>
  </div>
 </div>
