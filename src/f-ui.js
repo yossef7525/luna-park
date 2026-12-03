@@ -52,7 +52,7 @@ function setHint(t){$('hint').textContent=t;$('hint').hidden=!t;}
 /* ================= tools & palette ================= */
 const TOOL={cat:'select',item:null,rot:0,manual:false,ghost:null,ghostTrack:null,hover:null,place:null,painting:false,lastK:-1,lastKey:''};
 const CATS={path:'שבילים, גשרים ומנהרות',hills:'קרקע והרים',rides:'מתקנים',coaster:'רכבות הרים',water:'מים ומתקני מים',zoo:'גן החיות',stalls:'דוכנים ושירותים',scen:'נוי וצמחייה'};const CATI={path:'path',hills:'mountain',rides:'rides',coaster:'coaster',water:'water',zoo:'zoo',stalls:'stalls',scen:'scen'};
-const HINTS={hill:'לחצו או גררו על הקרקע · שביל שעובר בהר הופך למנהרה · מתקן שמציבים על הר עומד על במה',pond:'לחצו וגררו כדי לחפור בריכת נוי — רכבות הרים יכולות לעבור מעליה',bridge:'לחצו על קצה של שביל (או של גשר קיים) כדי להתחיל לבנות גשר',tunnel:'לחצו על קצה של שביל כדי להתחיל לחפור מנהרה מתחת לאדמה',path:'לחצו וגררו כדי לסלול שביל · על מים נבנה שביל עץ · לחיצה ימנית לביטול',add:'לחצו על שביל קיים כדי להוסיף',scen:'לחצו או גררו לשתילה על דשא',ride:'R לסיבוב · המשבצת הצהובה היא הכניסה — היא צריכה לגעת בשביל',stall:'R לסיבוב · המשבצת הצהובה היא הצד של הקופה — שימו שם שביל',station:'מקמו את התחנה (3 משבצות) · R לסיבוב · הכניסה במשבצת הצהובה',design:'R לסיבוב · מקמו על שטח פנוי, ואז חברו שביל לכניסה'};
+const HINTS={hill:'לחצו או גררו על הקרקע · שביל שעובר בהר הופך למנהרה · מתקן שמציבים על הר עומד על במה',pond:'לחצו וגררו כדי לחפור בריכת נוי — רכבות הרים יכולות לעבור מעליה',bridge:'לחצו על קצה של שביל (או של גשר קיים) כדי להתחיל לבנות גשר · גשר שנכנס להר הופך למנהרה',tunnel:'לחצו על קצה של שביל כדי להתחיל לחפור מנהרה מתחת לאדמה',path:'לחצו וגררו כדי לסלול שביל · על מים נבנה שביל עץ · לחיצה ימנית לביטול',add:'לחצו על שביל קיים כדי להוסיף',scen:'לחצו או גררו לשתילה על דשא',ride:'R לסיבוב · המשבצת הצהובה היא הכניסה — היא צריכה לגעת בשביל',stall:'R לסיבוב · המשבצת הצהובה היא הצד של הקופה — שימו שם שביל',station:'מקמו את התחנה (3 משבצות) · R לסיבוב · הכניסה במשבצת הצהובה',design:'R לסיבוב · מקמו על שטח פנוי, ואז חברו שביל לכניסה'};
 let DESIGN_RT={};
 function clearGhost(){if(TOOL.ghost){scene.remove(TOOL.ghost);TOOL.ghost=null;}if(TOOL.ghostTrack){scene.remove(TOOL.ghostTrack);TOOL.ghostTrack=null;}hl.visible=hl2.visible=false;TOOL.place=null;TOOL.lastKey='';}
 function closePal(){$('pal').hidden=true;}
@@ -189,7 +189,7 @@ function pbStart(n){if(n===undefined||n<0)return;const k=n%NN,i=k%N,j=(k/N)|0,tu
  if(!best&&cands.length){const m=cands[0],c=pcode(m),lv=nLv(m);for(const d of order){const h=exitH(c,lv,d);if(h>-90){best={n:m,d,h};break;}}}
  if(!best){if(G.type[k]!==TY.GRASS&&G.type[k]!==TY.SCEN){sfx('err');toast('התחילו מקצה של שביל, גשר או מנהרה — או ממשטח דשא','bad');return;}best={n:-1,d:cd,h:0};}
  closePal();closeInfo();Object.assign(PB,{on:true,k,n:best.n,d:best.d,h:best.h,hist:[],msg:best.n<0?'התחלתם מהדשא — זכרו לחבר את הדרך לשביל':''});gridLines.visible=true;CAM.x=tc(i);CAM.z=tc(j);CAM.follow=null;CAM.distT=Math.min(CAM.distT,70);
- if(PB.h<0&&!S.under){setUnder(true);PB.autoUnder=true;}
+ if(PB.h<0&&!S.under){setUnder(true);PB.autoUnder=true;}pbMountView();
  setHint('בונים חלק אחרי חלק · Backspace מחיקה · Esc סיום');sfx('click');pbView();renderPB();$('builder').hidden=false;}
 function pbPlan(act){const i=PB.k%N,j=(PB.k/N)|0,d=PB.d,a=i+DIRV[d][0],b=j+DIRV[d][1];if(!inB(a,b))return {err:'כאן נגמר הפארק'};
  const k2=b*N+a,h=PB.h,lv=act==='D'?h-1:h,c=act==='S'?1:act==='U'?2+d:2+(d+2)%4,h2=act==='S'?h:act==='U'?h+1:h-1;
@@ -199,18 +199,21 @@ function pbPlan(act){const i=PB.k%N,j=(PB.k/N)|0,d=PB.d,a=i+DIRV[d][0],b=j+DIRV[
  if(cur)return {err:'יש שם כבר חלק אחר'};
  if(lv===0&&c===1){if(!canPath(k2))return {err:TRK[k2].some(e=>e.lo<3)?'מסילה של רכבת הרים חוסמת את הדרך':elsAt(k2).some(([l])=>l===1)?'גשר נמוך מעל המשבצת — אין מקום לשביל':'השטח תפוס — אי אפשר לסלול כאן'};return {...base,kind:'path',cost:pathCost(k2)};}
  const err=elErr(k2,lv,c);return err?{err}:{...base,kind:'el',cost:elCost(lv)};}
+const pbInMount=()=>PB.h>0&&PB.n>=0&&elBuried(PB.k,nLv(PB.n),pcode(PB.n));
+// while building a bridge through a mountain, see through it; switch back once the bridge comes out
+function pbMountView(){if((TOOL.item||'').split(':')[0]!=='bridge')return;const m=pbInMount();if(m&&!S.under){setUnder(true);PB.autoUnder=true;}else if(!m&&PB.h>=0&&PB.autoUnder&&S.under){setUnder(false);PB.autoUnder=false;}}
 function pbDo(act){if(!PB.on)return;const p=pbPlan(act);if(p.err){sfx('err');PB.msg=p.err;renderPB();return;}
  if(!p.join&&!canAfford(p.cost)){noMoney();return;}
  const k=p.k2,rec={prev:{k:PB.k,n:PB.n,h:PB.h,d:PB.d},kind:p.join?'move':p.kind,n:p.n2,k,cost:p.cost,ptype:G.type[k],pscen:G.scen[k],prot:G.rot[k],padd:G.add[k]};
  if(rec.kind==='path'&&!setPath(k)){sfx('err');return;}
  if(rec.kind==='el'){const e=placeEl(k,p.lv,p.c);if(e){sfx('err');PB.msg=e;renderPB();return;}}
  PB.hist.push(rec);PB.k=k;PB.n=p.n2;PB.h=p.h2;PB.msg=p.join?'התחברתם לדרך קיימת ✓':'';sfx(p.join?'click':'build');
- if(PB.h<0&&!S.under){setUnder(true);PB.autoUnder=true;}
+ if(PB.h<0&&!S.under){setUnder(true);PB.autoUnder=true;}pbMountView();
  pbView();renderPB();}
 function pbUndo(){if(!PB.on)return;const r=PB.hist.pop();if(!r){sfx('err');return;}const k=r.k,back=Math.round(r.cost*.75);
  if(r.kind==='el'&&PE[r.n]){removeEl(r.n,back);if(G.type[k]===TY.GRASS&&r.ptype!==TY.GRASS){G.type[k]=r.ptype;G.scen[k]=r.pscen;G.rot[k]=r.prot;G.add[k]=r.padd;}}
  else if(r.kind==='path'&&G.type[k]===TY.PATH){G.type[k]=r.ptype;G.wet[k]=0;G.scen[k]=r.pscen;G.rot[k]=r.prot;G.add[k]=0;G.litter[k]=0;earn(back,'build',true);S.dirtyPaths=S.dirtyScen=S.dirtyLitter=true;invalidateDF();}
- Object.assign(PB,r.prev);PB.msg='';sfx('bull');pbView();renderPB();}
+ Object.assign(PB,r.prev);PB.msg='';sfx('bull');pbMountView();pbView();renderPB();}
 function pbTurn(a){const c=PB.n>=0?pcode(PB.n):1;if(c>=2){sfx('err');return;}PB.d=(PB.d+(a==='L'?1:3))%4;PB.msg='';sfx('click');pbView();renderPB();}
 function pbExit(){if(!PB.on)return;PB.on=false;endMarker.visible=false;hl.visible=hl2.visible=false;$('builder').hidden=true;
  const kind=(TOOL.item||'').split(':')[0];if(PB.autoUnder&&kind!=='tunnel'){setUnder(false);PB.autoUnder=false;}
@@ -222,9 +225,9 @@ function pbView(){if(!PB.on)return;const i=PB.k%N,j=(PB.k/N)|0,d=PB.d,y=PB.h*LV;
 function renderPB(){if(!PB.on)return;const h=PB.h,slope=PB.n>=0&&pcode(PB.n)>=2,P={S:pbPlan('S'),U:pbPlan('U'),D:pbPlan('D')};
  const svg=v=>`<svg viewBox="0 0 30 21"><polyline points="${SLOPE_SVG[v]}" fill="none" stroke="#2a2140" stroke-width="3" stroke-linecap="round"/></svg>`;
  const btn=(a,label,v)=>{const p=P[a];return `<button class="pb" data-act="${a}"${p.err?' disabled':''}>${svg(v)}<span>${label}</span><small>${p.err?'—':p.join?'חיבור':fmt(p.cost)+' ₪'}</small></button>`;};
- const where=h>0?`גשר · ${h*LV} מ׳ מעל הקרקע`:h<0?`מנהרה · ${-h*LV} מ׳ מתחת לאדמה`:'בגובה הקרקע';
+ const inM=pbInMount(),where=h>0?(inM?`מנהרה בתוך ההר · ${h*LV} מ׳ מעל הקרקע`:`גשר · ${h*LV} מ׳ מעל הקרקע`):h<0?`מנהרה · ${-h*LV} מ׳ מתחת לאדמה`:'בגובה הקרקע';
  const lines=[];if(PB.msg)lines.push(PB.msg);if(slope)lines.push('כדי לפנות, בנו קודם חלק ישר');for(const [a,l] of [['U','למעלה'],['S','ישר'],['D','למטה']])if(P[a].err&&P[a].err!==PB.msg)lines.push(`${l}: ${P[a].err}`);
- $('builder').innerHTML=`<button class="x" data-act="exit" title="סיום">✕</button><h3 class="t"><span class="ti">${ICON[h<0?'tunnel':'bridge']}</span>בונה גשרים ומנהרות</h3>
+ $('builder').innerHTML=`<button class="x" data-act="exit" title="סיום">✕</button><h3 class="t"><span class="ti">${ICON[h<0||inM?'tunnel':'bridge']}</span>בונה גשרים ומנהרות</h3>
   <div class="sub">עכשיו: ${where}</div>
   <div class="lab2">בנייה קדימה</div><div class="bgrid g3">${btn('D','למטה','-1')}${btn('S','ישר','0')}${btn('U','למעלה','1')}</div>
   <div class="lab2">פנייה</div><div class="bgrid g2">${['L','R'].map(a=>`<button class="pb" data-act="${a}"${slope?' disabled':''}><span class="e">${ICON[a==='L'?'turnL':'turnR']}</span><span>${a==='L'?'שמאלה':'ימינה'}</span></button>`).join('')}</div>
@@ -395,4 +398,4 @@ async function boot(d){d=d||{};
  newPark(false);CAM.distT=CAM.dist=120;CAM.pitch=.75;S.mode='title';showTitle();}
 frame();
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
-if(location.search.includes("debug"))window.__lp={autoLift,pieceAt,simulate,trackFrom,genDesign,parseCode,pieceGen,pieceAllowed,checkPiece,DESIGNS,buildPark,PARKS,parkMap,PARK_K,setHill,stampHill,surfAt,MODE,CENV,HILLS,rideStage,rebuildHills,groundAt,RIDES,rideOK,tilesFree,checkPiece,setWater,PB,PE,pbStart,pbDo,pbUndo,pbTurn,pbExit,pbPlan,placeEl,removeEl,elErr,elsAt,nodeOf,nodeY,getDF,nbrs,setUnder,bulldozeTile,pickNode,showRiders,simPark,parkCounts,guestCap,canPath,nearPath,walk,neigh,S,OBJ,GUESTS,STAFF,TH,CAM,TOOL,B,G,placeRide,placeStall,buildDesign,setCat,pickItem,hire,setSpeed,applyAt,newPark,serialize,loadGame,enterBuilder,buildPiece,undoPiece,tryAddPiece,showInfo,setPath,startPlay,ti,tc};
+if(location.search.includes("debug"))window.__lp={elBuried,BTN,BTR,pbInMount,autoLift,pieceAt,simulate,trackFrom,genDesign,parseCode,pieceGen,pieceAllowed,checkPiece,DESIGNS,buildPark,PARKS,parkMap,PARK_K,setHill,stampHill,surfAt,MODE,CENV,HILLS,rideStage,rebuildHills,groundAt,RIDES,rideOK,tilesFree,checkPiece,setWater,PB,PE,pbStart,pbDo,pbUndo,pbTurn,pbExit,pbPlan,placeEl,removeEl,elErr,elsAt,nodeOf,nodeY,getDF,nbrs,setUnder,bulldozeTile,pickNode,showRiders,simPark,parkCounts,guestCap,canPath,nearPath,walk,neigh,S,OBJ,GUESTS,STAFF,TH,CAM,TOOL,B,G,placeRide,placeStall,buildDesign,setCat,pickItem,hire,setSpeed,applyAt,newPark,serialize,loadGame,enterBuilder,buildPiece,undoPiece,tryAddPiece,showInfo,setPath,startPlay,ti,tc};

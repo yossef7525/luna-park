@@ -43,8 +43,8 @@ function placeStall(type,i,j,rot,free){const d=STALLS[type];if(!free&&!canAfford
 const canPath=k=>{const t=G.type[k];return (t===TY.GRASS||t===TY.SCEN||t===TY.WATER)&&TRK[k].every(e=>e.lo>=3)&&!elsAt(k).some(([lv])=>lv===1);};
 const pathCost=k=>G.type[k]===TY.WATER?30:12;
 function setPath(k,free){if(!canPath(k))return false;const wet=G.type[k]===TY.WATER,c=pathCost(k);if(!free&&!canAfford(c))return false;if(!free)spend(c,'build');G.type[k]=TY.PATH;G.wet[k]=wet?1:0;G.scen[k]=0;G.own[k]=-1;S.dirtyPaths=S.dirtyScen=true;invalidateDF();return true;}
-const scenClear=(k,key)=>{const h=G.h[k];return TRK[k].every(e=>e.lo>=h+SCEN[key].clear||(h>0&&e.hi<h-.5));};
-const canScen=(k,key)=>G.type[k]===TY.GRASS&&scenClear(k,key)&&!elsAt(k).some(([lv])=>lv>0&&lv*LV<G.h[k]+SCEN[key].clear);
+const scenClear=(k,key)=>{const h=G.h[k];return TRK[k].every(e=>e.lo>=h+SCEN[key].clear||(h>0&&e.hi<h-.5))&&elsAt(k).every(([lv,c])=>lv<=0||lv*LV>=h+SCEN[key].clear||elBuried(k,lv,c));};
+const canScen=(k,key)=>G.type[k]===TY.GRASS&&scenClear(k,key);
 function setScen(k,key,free){if(!canScen(k,key)||(!free&&!canAfford(SCEN[key].cost)))return false;if(!free)spend(SCEN[key].cost,'build');G.type[k]=TY.SCEN;G.scen[k]=SCEN_KEYS.indexOf(key)+1;G.rot[k]=(Math.random()*4)|0;S.dirtyScen=true;return true;}
 const canAdd=k=>G.type[k]===TY.PATH&&!G.add[k]&&!G.wet[k];
 const canWater=k=>!G.h[k]&&(G.type[k]===TY.GRASS||G.type[k]===TY.SCEN)&&TRK[k].every(e=>e.lo>=1);
@@ -58,7 +58,6 @@ function elErr(k,lv,c){const tp=pTop(lv,c);
  if(PE[nodeOf(k,lv)])return 'כבר יש כאן חלק אחר';
  const t=G.type[k];
  if(G.h[k]&&touchesGround(lv,c))return 'אי אפשר להתחיל גשר או מנהרה על הר';
- if(lv>0&&G.h[k]>lv*LV)return 'ההר גבוה מדי כאן — הגשר צריך לעבור מעליו';
  if(touchesGround(lv,c)){if(t!==TY.GRASS&&t!==TY.SCEN&&!(t===TY.PATH&&!G.wet[k]))return t===TY.WATER?'אי אפשר לבנות שיפוע בתוך מים':'צריך שטח פנוי על הקרקע';}
  else if(lv>0){if(t===TY.RIDE||t===TY.STALL||t===TY.GATE||t===TY.PARK)return 'מבנה אחר חוסם את הדרך';if(t===TY.PATH&&lv<2)return 'נמוך מדי מעל שביל — צריך 4 מ׳ (שתי עליות)';}
  for(const [l2,c2] of elsAt(k)){const t2=pTop(l2,c2);if(lv<t2+headroom(t2)&&l2<tp+headroom(tp))return 'צפוף מדי ליד גשר או מנהרה אחרים — צריך עוד קומה ביניהם';}
@@ -67,7 +66,7 @@ function elErr(k,lv,c){const tp=pTop(lv,c);
 function placeEl(k,lv,c,free){const err=elErr(k,lv,c);if(err)return err;const cost=elCost(lv);if(!free&&!canAfford(cost))return 'אין מספיק כסף בקופה';if(!free)spend(cost,'build');
  PE[nodeOf(k,lv)]=c;
  if(touchesGround(lv,c)){G.type[k]=TY.DECK;G.own[k]=-1;G.add[k]=0;G.scen[k]=0;G.wet[k]=0;G.litter[k]=0;S.dirtyLitter=true;}
- else if(lv>0&&G.type[k]===TY.SCEN&&lv*LV<SCEN[SCEN_KEYS[G.scen[k]-1]].clear){G.scen[k]=0;G.type[k]=TY.GRASS;}
+ else if(lv>0&&G.type[k]===TY.SCEN&&!scenClear(k,SCEN_KEYS[G.scen[k]-1])){G.scen[k]=0;G.type[k]=TY.GRASS;}
  S.dirtyPaths=S.dirtyScen=true;invalidateDF();return '';}
 function removeEl(n,refund){const c=PE[n];if(!c)return false;const k=n%NN,lv=nLv(n);PE[n]=0;
  if(touchesGround(lv,c)&&G.type[k]===TY.DECK&&!elsAt(k).some(([l,cc])=>touchesGround(l,cc)))G.type[k]=TY.GRASS;

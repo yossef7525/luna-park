@@ -16,6 +16,13 @@ const isWalkT=t=>t===TY.PATH||t===TY.GATE||t===TY.STALL||t===TY.PARK;
 // can guests or trains pass from tunnel tile a into tile b?
 function hOpen(a,b){const ta=G.type[a],tb=G.type[b];if(isWalkT(ta)||isWalkT(tb))return isWalkT(ta)&&isWalkT(tb)&&!G.wet[b];
  if(ta===TY.TRACK&&tb===TY.TRACK)return TRK[a].some(e=>e.lo<3&&TRK[b].some(f=>f.lo<3&&f.cid===e.cid));return false;}
+// a bridge piece inside a mountain taller than its head-room: the walkway runs through it as a tunnel
+const BT_CLEAR=3.2,BT_ROCK=1;
+function elBuried(k,lv,c){return lv>0&&G.h[k]>=pTop(lv,c)*LV+BT_CLEAR+BT_ROCK;}
+const BTN=new Int32Array(NN).fill(-1),BTF=new Float32Array(NN),BTR=new Float32Array(NN);
+// the level at which the buried bridge on tile k leaves towards d, or -99 when it does not
+function btLink(k,d){const n=BTN[k];if(n<0)return -99;const c=PE[n],lv=nLv(n),h=exitH(c,lv,d);if(h<-90)return -99;const i=k%N,j=(k/N)|0,a=i+DIRV[d][0],b=j+DIRV[d][1];
+ if(!inB(a,b)||linkAt(ti(a,b),h,(d+2)%4)<0)return -99;return h;}
 
 /* ---------- noise ---------- */
 function vnoise(x,z){const i=Math.floor(x),j=Math.floor(z),a=x-i,b=z-j,u=a*a*(3-2*a),v=b*b*(3-2*b),h=(p,q)=>hash(p*157+q*311+17);
@@ -38,10 +45,14 @@ function hClassify(){
  // a tunnel needs mountain on every side it does not open to; otherwise it is a pass cut through the hill
  for(let k=0;k<NN;k++){if(MODE[k]!==2)continue;const i=k%N,j=(k/N)|0;
   for(let d=0;d<4;d++){const a=i+DIRV[d][0],b=j+DIRV[d][1],kk=inB(a,b)?ti(a,b):-1;if(kk>=0&&hOpen(k,kk))continue;if(kk<0||G.h[kk]<2){MODE[k]=0;ROOF[k]=0;break;}}}
+ // bridges running through a mountain
+ BTN.fill(-1);
+ for(let k=0;k<NN;k++){if(MODE[k]!==1)continue;for(const [lv,c] of elsAt(k)){if(!elBuried(k,lv,c))continue;BTN[k]=nodeOf(k,lv);BTF[k]=lv*LV;BTR[k]=pTop(lv,c)*LV+BT_CLEAR;break;}}
  const ringed=k=>{const i=k%N,j=(k/N)|0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const a=i+di,b=j+dj;if(!inB(a,b)||!MODE[ti(a,b)])return false;}return true;};
  for(let k=0;k<NN;k++){if(!MODE[k])continue;const h=G.h[k];if(MODE[k]===2)TLB[k]=ROOF[k]+1.3;
   if(G.type[k]===TY.RIDE){const o=OBJ.get(G.own[k]);if(o&&o.stage)TUB[k]=o.stage-.35;}
-  for(const [lv] of elsAt(k))if(lv>0)TUB[k]=Math.min(TUB[k],lv*LV-.5);
+  if(BTN[k]>=0)TLB[k]=Math.max(TLB[k],BTR[k]+BT_ROCK);
+  for(const [lv] of elsAt(k))if(lv>0&&nodeOf(k,lv)!==BTN[k])TUB[k]=Math.min(TUB[k],lv*LV-.5);
   // track higher up: inside the mountain when the mountain is taller than it all round, otherwise the ground dips under it
   for(const e of TRK[k]){if(e.lo<3)continue;if(h>=e.lo+1&&e.hi+2.2<=h+3&&ringed(k))TLB[k]=Math.max(TLB[k],e.hi+2.2);else TUB[k]=Math.min(TUB[k],e.lo-.8);}
   if(TUB[k]<.05){MODE[k]=0;continue;}TGT[k]=Math.min(Math.max(h,TLB[k]),TUB[k]);}}
@@ -86,7 +97,7 @@ function rebuildHills(){S.dirtyHills=false;let any=0;for(let k=0;k<NN;k++)if(G.h
   const c=[pt(-w2,-d2,y),pt(w2,-d2,y),pt(w2,d2,y),pt(-w2,d2,y),pt(-w2,-d2,y+h),pt(w2,-d2,y+h),pt(w2,d2,y+h),pt(-w2,d2,y+h)];
   wq(c[4],c[5],c[6],c[7],col);wq(c[0],c[1],c[5],c[4],col);wq(c[1],c[2],c[6],c[5],col);wq(c[2],c[3],c[7],c[6],col);wq(c[3],c[0],c[4],c[7],col);};
  HILLS.max=0;TOPV.fill(0);CENV.fill(0);
- if(any){hClassify();hField();
+ if(any){hClassify();hField();const POPEN=new Map();
   for(let k=0;k<NN;k++){if(!MODE[k])continue;const i=k%N,j=(k/N)|0,a0=i*HR,b0=j*HR;let top=0;
    for(let b=b0;b<=b0+HR;b++)for(let a=a0;a<=a0+HR;a++)top=Math.max(top,hView(b*FN+a,k));TOPV[k]=top;CENV[k]=hView((b0+HR/2)*FN+a0+HR/2,k);HILLS.max=Math.max(HILLS.max,top);
    // the surface, two triangles per metre
@@ -104,18 +115,32 @@ function rebuildHills(){S.dirtyHills=false;let any=0;for(let k=0;k<NN;k++)if(G.h
      const ang=Math.atan2(dx,dz),ox=ex+dx*.25,oz=ez+dz*.25;
      for(const s of [-1,1])obox(ox+px*s*(T/2-.35),0,oz+pz*s*(T/2-.35),.7,r+.2,.8,ang,H_PSTONE);
      obox(ox,r-.45,oz,T+.5,.9,.9,ang,H_PSTONE2);obox(ox,r+.45,oz,T+.9,.35,1.0,ang,H_PSTONE);obox(ox,r-.75,oz,.7,1.05,.95,ang,H_PKEY);
-     for(const s of [-1,1])obox(ox+px*s*(T/2-.95),r-1.1,oz+pz*s*(T/2-.95),.55,.55,.85,ang+s*.0,H_PSTONE2);}}}
+     for(const s of [-1,1])obox(ox+px*s*(T/2-.95),r-1.1,oz+pz*s*(T/2-.95),.55,.55,.85,ang+s*.0,H_PSTONE2);}}
+   // a bridge tunnel: dark ceiling and walls along the walkway, a stone portal where it comes out of the mountain
+   if(BTN[k]>=0){const r=BTR[k],f0=BTF[k]-.3,x0=tc(i)-T/2,x1=tc(i)+T/2,z0=tc(j)-T/2,z1=tc(j)+T/2;wq([x0,r,z0],[x1,r,z0],[x1,r,z1],[x0,r,z1],H_TDARK);
+    for(let d=0;d<4;d++){const [dx,dz]=DIRV[d],ni=i+dx,nj=j+dz,kk=inB(ni,nj)?ti(ni,nj):-1,ex=tc(i)+dx*T/2,ez=tc(j)+dz*T/2,px=-dz,pz=dx;
+     const A=[ex+px*T/2,0,ez+pz*T/2],Bq=[ex-px*T/2,0,ez-pz*T/2],at=(q,y)=>[q[0],y,q[2]],h=btLink(k,d);
+     if(h<-90){wq(at(A,f0),at(Bq,f0),at(Bq,r),at(A,r),H_TWALL);continue;}
+     if(kk>=0&&BTN[kk]>=0){const r2=BTR[kk];if(r2<r)wq(at(A,r2),at(Bq,r2),at(Bq,r),at(A,r),H_TWALL);continue;}
+     const ye=h*LV;POPEN.set(k*4+d,[ye-.35,r]);if(kk>=0)POPEN.set(kk*4+(d+2)%4,[ye-.35,r]);
+     const ang=Math.atan2(dx,dz),ox=ex+dx*.25,oz=ez+dz*.25;
+     for(const s of [-1,1])obox(ox+px*s*(T/2-.35),ye-.3,oz+pz*s*(T/2-.35),.7,r-ye+.5,.8,ang,H_PSTONE);
+     obox(ox,r-.45,oz,T+.5,.9,.9,ang,H_PSTONE2);obox(ox,r+.45,oz,T+.9,.35,1.0,ang,H_PSTONE);obox(ox,r-.75,oz,.7,1.05,.95,ang,H_PKEY);}}}
   // cliffs where neighbouring tiles do not meet: tunnel portals, and ground cut steeply around rides and track
-  const wall=(k,kk,a1,b1,a2,b2)=>{const p1=b1*FN+a1,p2=b2*FN+a2,A1=hView(p1,k),A2=hView(p2,k),B1=kk<0?0:hView(p1,kk),B2=kk<0?0:hView(p2,kk);
+  const wall=(k,kk,d,a1,b1,a2,b2)=>{const p1=b1*FN+a1,p2=b2*FN+a2,A1=hView(p1,k),A2=hView(p2,k),B1=kk<0?0:hView(p1,kk),B2=kk<0?0:hView(p2,kk);
    if(Math.max(Math.abs(A1-B1),Math.abs(A2-B2))<.03)return;const hi=A1+A2>B1+B2?k:kk;let lo1=Math.min(A1,B1),lo2=Math.min(A2,B2);const t1=Math.max(A1,B1),t2=Math.max(A2,B2);
    if(hi>=0&&MODE[hi]===2&&kk>=0&&hOpen(hi,hi===k?kk:k)){lo1=Math.max(lo1,ROOF[hi]);lo2=Math.max(lo2,ROOF[hi]);}
-   const x1=fx(a1),z1=fx(b1),x2=fx(a2),z2=fx(b2);let y1=lo1,y2=lo2;
-   while(y1<t1-.01||y2<t2-.01){const n1=Math.min(t1,Math.floor(y1)+1),n2=Math.min(t2,Math.floor(y2)+1);
+   const x1=fx(a1),z1=fx(b1),x2=fx(a2),z2=fx(b2);
+   const band=(l1,l2,u1,u2)=>{let y1=l1,y2=l2;while(y1<u1-.01||y2<u2-.01){const n1=Math.min(u1,Math.floor(y1)+1),n2=Math.min(u2,Math.floor(y2)+1);
     wq([x1,y1,z1],[x2,y2,z2],[x2,Math.max(y2,n2),z2],[x1,Math.max(y1,n1),z1],H_ROCKS[(Math.floor(y1)+((hash(p1)*6)|0))%H_ROCKS.length]);y1=Math.max(y1,n1);y2=Math.max(y2,n2);}};
+   // leave the mouth of a bridge tunnel open
+   const op=POPEN.get(k*4+d);
+   if(op){band(lo1,lo2,Math.max(lo1,Math.min(t1,op[0])),Math.max(lo2,Math.min(t2,op[0])));band(Math.min(t1,Math.max(lo1,op[1])),Math.min(t2,Math.max(lo2,op[1])),t1,t2);}
+   else band(lo1,lo2,t1,t2);};
   for(let k=0;k<NN;k++){const i=k%N,j=(k/N)|0;
    for(let d=0;d<4;d++){const ni=i+DIRV[d][0],nj=j+DIRV[d][1],inb=inB(ni,nj);if(inb&&d>1)continue;const kk=inb?ti(ni,nj):-1;if(!MODE[k]&&(kk<0||!MODE[kk]))continue;
-    for(let s=0;s<HR;s++){if(d===0)wall(k,kk,i*HR+s,(j+1)*HR,i*HR+s+1,(j+1)*HR);else if(d===1)wall(k,kk,(i+1)*HR,j*HR+s,(i+1)*HR,j*HR+s+1);
-     else if(d===2)wall(k,kk,i*HR+s,j*HR,i*HR+s+1,j*HR);else wall(k,kk,i*HR,j*HR+s,i*HR,j*HR+s+1);}}}
+    for(let s=0;s<HR;s++){if(d===0)wall(k,kk,d,i*HR+s,(j+1)*HR,i*HR+s+1,(j+1)*HR);else if(d===1)wall(k,kk,d,(i+1)*HR,j*HR+s,(i+1)*HR,j*HR+s+1);
+     else if(d===2)wall(k,kk,d,i*HR+s,j*HR,i*HR+s+1,j*HR);else wall(k,kk,d,i*HR,j*HR+s,i*HR,j*HR+s+1);}}}
   // a stone frame where coaster track high up runs into the mountain
   const rings=[];for(const o of OBJ.values()){if(o.kind!=='coaster'||!o.pieces.length)continue;const tr=o.tr||trackFrom(o.pieces,false),Pt=tr.P,n=Pt.length/3;let prev=null;
    for(let q=0;q<n;q++){const x=Pt[q*3],y=Pt[q*3+1],z=Pt[q*3+2],inside=y>2.5&&surfAt(x,z)>y+1.6;
@@ -143,12 +168,11 @@ function hillErr(k,nh){const t=G.type[k];
  if(t===TY.PARK)return 'זה שער הכניסה לפארק';
  if(t===TY.DECK||holeAt(k))return 'יש כאן כניסה לגשר או למנהרה';
  if(t===TY.PATH&&G.wet[k])return 'אי אפשר להרים שביל עץ שעל המים';
- for(const [lv] of elsAt(k))if(lv>0&&lv*LV<nh)return 'גשר עובר כאן נמוך מדי';
  return '';}
 function setHill(k,nh,free){nh=clamp(Math.round(nh),0,HMAX);const old=G.h[k];if(nh===old)return '';const err=hillErr(k,nh);if(err)return err;
  const cost=nh>old?(nh-old)*HILLC.raise:(old-nh)*HILLC.lower;if(!free&&!canAfford(cost))return 'אין מספיק כסף בקופה';if(!free)spend(cost,'build');
  G.h[k]=nh;if(G.type[k]===TY.SCEN&&!scenClear(k,SCEN_KEYS[G.scen[k]-1])){G.type[k]=TY.GRASS;G.scen[k]=0;}
- S.dirtyHills=S.dirtyScen=true;return '';}
+ S.dirtyHills=S.dirtyScen=true;if(elsAt(k).length)S.dirtyPaths=true;return '';}
 // a mountain: steep near the top, spreading out at the foot, with spurs and ridges around it
 function hillShape(ci,cj,r,peak,seed=ci*7+cj*13){const out=[],ph=hash(seed)*6.28,ph2=hash(seed+3)*6.28,R=Math.ceil((r+.5)*1.35);
  for(let j=cj-R;j<=cj+R;j++)for(let i=ci-R;i<=ci+R;i++){if(!inB(i,j))continue;const dx=i-ci,dz=j-cj,an=Math.atan2(dz,dx),wob=1+.2*Math.sin(3*an+ph)+.12*Math.sin(5*an+ph2);

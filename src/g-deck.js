@@ -8,7 +8,7 @@ function slab(L,a,b,w,t,col,az){if(az?b[2]<a[2]:b[0]<a[0])[a,b]=[b,a];const dx=b
 // a box lying along tile edge d (d%2: edge runs along z)
 function edgeBox(L,x,z,d,y0,h,w,col,len=T){const o=DIRV[d];L.push([d%2?box(w,h,len):box(len,h,w),col,Mx(x+o[0]*(T/2-w/2),y0+h/2,z+o[1]*(T/2-w/2))]);}
 function rail(L,x,z,d,y){edgeBox(L,x,z,d,y+.9,.1,.1,RAIL);edgeBox(L,x,z,d,y+.42,.07,.07,RAIL);const o=DIRV[d],p=DIRV[(d+1)%4];for(const s of [-1.9,0,1.9])L.push([box(.12,1,.12),RAIL,Mx(x+o[0]*(T/2-.06)+p[0]*s,y+.5,z+o[1]*(T/2-.06)+p[1]*s)]);}
-function pillar(L,k,lv,x,z,top){const t=G.type[k];if(top<.4||(t!==TY.GRASS&&t!==TY.SCEN&&t!==TY.WATER))return;if(elsAt(k).some(([l,c])=>l<lv&&pTop(l,c)>=0))return;
+function pillar(L,k,lv,x,z,top){const t=G.type[k];if(G.h[k]>0&&G.h[k]>=top-.5)return;if(top<.4||(t!==TY.GRASS&&t!==TY.SCEN&&t!==TY.WATER))return;if(elsAt(k).some(([l,c])=>l<lv&&pTop(l,c)>=0))return;
  L.push([box(.6,top,.6),STONE,Mx(x,top/2,z)],[box(1.1,.25,1.1),STONE2,Mx(x,.12,z)]);}
 // wooden boardwalk over a pond: a centre deck with an arm toward every path it meets
 function boardwalk(L,k){const i=k%N,j=(k/N)|0,x=tc(i),z=tc(j),h=.5;

@@ -1058,7 +1058,7 @@ function slab(L,a,b,w,t,col,az){if(az?b[2]<a[2]:b[0]<a[0])[a,b]=[b,a];const dx=b
 // a box lying along tile edge d (d%2: edge runs along z)
 function edgeBox(L,x,z,d,y0,h,w,col,len=T){const o=DIRV[d];L.push([d%2?box(w,h,len):box(len,h,w),col,Mx(x+o[0]*(T/2-w/2),y0+h/2,z+o[1]*(T/2-w/2))]);}
 function rail(L,x,z,d,y){edgeBox(L,x,z,d,y+.9,.1,.1,RAIL);edgeBox(L,x,z,d,y+.42,.07,.07,RAIL);const o=DIRV[d],p=DIRV[(d+1)%4];for(const s of [-1.9,0,1.9])L.push([box(.12,1,.12),RAIL,Mx(x+o[0]*(T/2-.06)+p[0]*s,y+.5,z+o[1]*(T/2-.06)+p[1]*s)]);}
-function pillar(L,k,lv,x,z,top){const t=G.type[k];if(top<.4||(t!==TY.GRASS&&t!==TY.SCEN&&t!==TY.WATER))return;if(elsAt(k).some(([l,c])=>l<lv&&pTop(l,c)>=0))return;
+function pillar(L,k,lv,x,z,top){const t=G.type[k];if(G.h[k]>0&&G.h[k]>=top-.5)return;if(top<.4||(t!==TY.GRASS&&t!==TY.SCEN&&t!==TY.WATER))return;if(elsAt(k).some(([l,c])=>l<lv&&pTop(l,c)>=0))return;
  L.push([box(.6,top,.6),STONE,Mx(x,top/2,z)],[box(1.1,.25,1.1),STONE2,Mx(x,.12,z)]);}
 // wooden boardwalk over a pond: a centre deck with an arm toward every path it meets
 function boardwalk(L,k){const i=k%N,j=(k/N)|0,x=tc(i),z=tc(j),h=.5;
@@ -1133,6 +1133,13 @@ const isWalkT=t=>t===TY.PATH||t===TY.GATE||t===TY.STALL||t===TY.PARK;
 // can guests or trains pass from tunnel tile a into tile b?
 function hOpen(a,b){const ta=G.type[a],tb=G.type[b];if(isWalkT(ta)||isWalkT(tb))return isWalkT(ta)&&isWalkT(tb)&&!G.wet[b];
  if(ta===TY.TRACK&&tb===TY.TRACK)return TRK[a].some(e=>e.lo<3&&TRK[b].some(f=>f.lo<3&&f.cid===e.cid));return false;}
+// a bridge piece inside a mountain taller than its head-room: the walkway runs through it as a tunnel
+const BT_CLEAR=3.2,BT_ROCK=1;
+function elBuried(k,lv,c){return lv>0&&G.h[k]>=pTop(lv,c)*LV+BT_CLEAR+BT_ROCK;}
+const BTN=new Int32Array(NN).fill(-1),BTF=new Float32Array(NN),BTR=new Float32Array(NN);
+// the level at which the buried bridge on tile k leaves towards d, or -99 when it does not
+function btLink(k,d){const n=BTN[k];if(n<0)return -99;const c=PE[n],lv=nLv(n),h=exitH(c,lv,d);if(h<-90)return -99;const i=k%N,j=(k/N)|0,a=i+DIRV[d][0],b=j+DIRV[d][1];
+ if(!inB(a,b)||linkAt(ti(a,b),h,(d+2)%4)<0)return -99;return h;}
 
 /* ---------- noise ---------- */
 function vnoise(x,z){const i=Math.floor(x),j=Math.floor(z),a=x-i,b=z-j,u=a*a*(3-2*a),v=b*b*(3-2*b),h=(p,q)=>hash(p*157+q*311+17);
@@ -1155,10 +1162,14 @@ function hClassify(){
  // a tunnel needs mountain on every side it does not open to; otherwise it is a pass cut through the hill
  for(let k=0;k<NN;k++){if(MODE[k]!==2)continue;const i=k%N,j=(k/N)|0;
   for(let d=0;d<4;d++){const a=i+DIRV[d][0],b=j+DIRV[d][1],kk=inB(a,b)?ti(a,b):-1;if(kk>=0&&hOpen(k,kk))continue;if(kk<0||G.h[kk]<2){MODE[k]=0;ROOF[k]=0;break;}}}
+ // bridges running through a mountain
+ BTN.fill(-1);
+ for(let k=0;k<NN;k++){if(MODE[k]!==1)continue;for(const [lv,c] of elsAt(k)){if(!elBuried(k,lv,c))continue;BTN[k]=nodeOf(k,lv);BTF[k]=lv*LV;BTR[k]=pTop(lv,c)*LV+BT_CLEAR;break;}}
  const ringed=k=>{const i=k%N,j=(k/N)|0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const a=i+di,b=j+dj;if(!inB(a,b)||!MODE[ti(a,b)])return false;}return true;};
  for(let k=0;k<NN;k++){if(!MODE[k])continue;const h=G.h[k];if(MODE[k]===2)TLB[k]=ROOF[k]+1.3;
   if(G.type[k]===TY.RIDE){const o=OBJ.get(G.own[k]);if(o&&o.stage)TUB[k]=o.stage-.35;}
-  for(const [lv] of elsAt(k))if(lv>0)TUB[k]=Math.min(TUB[k],lv*LV-.5);
+  if(BTN[k]>=0)TLB[k]=Math.max(TLB[k],BTR[k]+BT_ROCK);
+  for(const [lv] of elsAt(k))if(lv>0&&nodeOf(k,lv)!==BTN[k])TUB[k]=Math.min(TUB[k],lv*LV-.5);
   // track higher up: inside the mountain when the mountain is taller than it all round, otherwise the ground dips under it
   for(const e of TRK[k]){if(e.lo<3)continue;if(h>=e.lo+1&&e.hi+2.2<=h+3&&ringed(k))TLB[k]=Math.max(TLB[k],e.hi+2.2);else TUB[k]=Math.min(TUB[k],e.lo-.8);}
   if(TUB[k]<.05){MODE[k]=0;continue;}TGT[k]=Math.min(Math.max(h,TLB[k]),TUB[k]);}}
@@ -1203,7 +1214,7 @@ function rebuildHills(){S.dirtyHills=false;let any=0;for(let k=0;k<NN;k++)if(G.h
   const c=[pt(-w2,-d2,y),pt(w2,-d2,y),pt(w2,d2,y),pt(-w2,d2,y),pt(-w2,-d2,y+h),pt(w2,-d2,y+h),pt(w2,d2,y+h),pt(-w2,d2,y+h)];
   wq(c[4],c[5],c[6],c[7],col);wq(c[0],c[1],c[5],c[4],col);wq(c[1],c[2],c[6],c[5],col);wq(c[2],c[3],c[7],c[6],col);wq(c[3],c[0],c[4],c[7],col);};
  HILLS.max=0;TOPV.fill(0);CENV.fill(0);
- if(any){hClassify();hField();
+ if(any){hClassify();hField();const POPEN=new Map();
   for(let k=0;k<NN;k++){if(!MODE[k])continue;const i=k%N,j=(k/N)|0,a0=i*HR,b0=j*HR;let top=0;
    for(let b=b0;b<=b0+HR;b++)for(let a=a0;a<=a0+HR;a++)top=Math.max(top,hView(b*FN+a,k));TOPV[k]=top;CENV[k]=hView((b0+HR/2)*FN+a0+HR/2,k);HILLS.max=Math.max(HILLS.max,top);
    // the surface, two triangles per metre
@@ -1221,18 +1232,32 @@ function rebuildHills(){S.dirtyHills=false;let any=0;for(let k=0;k<NN;k++)if(G.h
      const ang=Math.atan2(dx,dz),ox=ex+dx*.25,oz=ez+dz*.25;
      for(const s of [-1,1])obox(ox+px*s*(T/2-.35),0,oz+pz*s*(T/2-.35),.7,r+.2,.8,ang,H_PSTONE);
      obox(ox,r-.45,oz,T+.5,.9,.9,ang,H_PSTONE2);obox(ox,r+.45,oz,T+.9,.35,1.0,ang,H_PSTONE);obox(ox,r-.75,oz,.7,1.05,.95,ang,H_PKEY);
-     for(const s of [-1,1])obox(ox+px*s*(T/2-.95),r-1.1,oz+pz*s*(T/2-.95),.55,.55,.85,ang+s*.0,H_PSTONE2);}}}
+     for(const s of [-1,1])obox(ox+px*s*(T/2-.95),r-1.1,oz+pz*s*(T/2-.95),.55,.55,.85,ang+s*.0,H_PSTONE2);}}
+   // a bridge tunnel: dark ceiling and walls along the walkway, a stone portal where it comes out of the mountain
+   if(BTN[k]>=0){const r=BTR[k],f0=BTF[k]-.3,x0=tc(i)-T/2,x1=tc(i)+T/2,z0=tc(j)-T/2,z1=tc(j)+T/2;wq([x0,r,z0],[x1,r,z0],[x1,r,z1],[x0,r,z1],H_TDARK);
+    for(let d=0;d<4;d++){const [dx,dz]=DIRV[d],ni=i+dx,nj=j+dz,kk=inB(ni,nj)?ti(ni,nj):-1,ex=tc(i)+dx*T/2,ez=tc(j)+dz*T/2,px=-dz,pz=dx;
+     const A=[ex+px*T/2,0,ez+pz*T/2],Bq=[ex-px*T/2,0,ez-pz*T/2],at=(q,y)=>[q[0],y,q[2]],h=btLink(k,d);
+     if(h<-90){wq(at(A,f0),at(Bq,f0),at(Bq,r),at(A,r),H_TWALL);continue;}
+     if(kk>=0&&BTN[kk]>=0){const r2=BTR[kk];if(r2<r)wq(at(A,r2),at(Bq,r2),at(Bq,r),at(A,r),H_TWALL);continue;}
+     const ye=h*LV;POPEN.set(k*4+d,[ye-.35,r]);if(kk>=0)POPEN.set(kk*4+(d+2)%4,[ye-.35,r]);
+     const ang=Math.atan2(dx,dz),ox=ex+dx*.25,oz=ez+dz*.25;
+     for(const s of [-1,1])obox(ox+px*s*(T/2-.35),ye-.3,oz+pz*s*(T/2-.35),.7,r-ye+.5,.8,ang,H_PSTONE);
+     obox(ox,r-.45,oz,T+.5,.9,.9,ang,H_PSTONE2);obox(ox,r+.45,oz,T+.9,.35,1.0,ang,H_PSTONE);obox(ox,r-.75,oz,.7,1.05,.95,ang,H_PKEY);}}}
   // cliffs where neighbouring tiles do not meet: tunnel portals, and ground cut steeply around rides and track
-  const wall=(k,kk,a1,b1,a2,b2)=>{const p1=b1*FN+a1,p2=b2*FN+a2,A1=hView(p1,k),A2=hView(p2,k),B1=kk<0?0:hView(p1,kk),B2=kk<0?0:hView(p2,kk);
+  const wall=(k,kk,d,a1,b1,a2,b2)=>{const p1=b1*FN+a1,p2=b2*FN+a2,A1=hView(p1,k),A2=hView(p2,k),B1=kk<0?0:hView(p1,kk),B2=kk<0?0:hView(p2,kk);
    if(Math.max(Math.abs(A1-B1),Math.abs(A2-B2))<.03)return;const hi=A1+A2>B1+B2?k:kk;let lo1=Math.min(A1,B1),lo2=Math.min(A2,B2);const t1=Math.max(A1,B1),t2=Math.max(A2,B2);
    if(hi>=0&&MODE[hi]===2&&kk>=0&&hOpen(hi,hi===k?kk:k)){lo1=Math.max(lo1,ROOF[hi]);lo2=Math.max(lo2,ROOF[hi]);}
-   const x1=fx(a1),z1=fx(b1),x2=fx(a2),z2=fx(b2);let y1=lo1,y2=lo2;
-   while(y1<t1-.01||y2<t2-.01){const n1=Math.min(t1,Math.floor(y1)+1),n2=Math.min(t2,Math.floor(y2)+1);
+   const x1=fx(a1),z1=fx(b1),x2=fx(a2),z2=fx(b2);
+   const band=(l1,l2,u1,u2)=>{let y1=l1,y2=l2;while(y1<u1-.01||y2<u2-.01){const n1=Math.min(u1,Math.floor(y1)+1),n2=Math.min(u2,Math.floor(y2)+1);
     wq([x1,y1,z1],[x2,y2,z2],[x2,Math.max(y2,n2),z2],[x1,Math.max(y1,n1),z1],H_ROCKS[(Math.floor(y1)+((hash(p1)*6)|0))%H_ROCKS.length]);y1=Math.max(y1,n1);y2=Math.max(y2,n2);}};
+   // leave the mouth of a bridge tunnel open
+   const op=POPEN.get(k*4+d);
+   if(op){band(lo1,lo2,Math.max(lo1,Math.min(t1,op[0])),Math.max(lo2,Math.min(t2,op[0])));band(Math.min(t1,Math.max(lo1,op[1])),Math.min(t2,Math.max(lo2,op[1])),t1,t2);}
+   else band(lo1,lo2,t1,t2);};
   for(let k=0;k<NN;k++){const i=k%N,j=(k/N)|0;
    for(let d=0;d<4;d++){const ni=i+DIRV[d][0],nj=j+DIRV[d][1],inb=inB(ni,nj);if(inb&&d>1)continue;const kk=inb?ti(ni,nj):-1;if(!MODE[k]&&(kk<0||!MODE[kk]))continue;
-    for(let s=0;s<HR;s++){if(d===0)wall(k,kk,i*HR+s,(j+1)*HR,i*HR+s+1,(j+1)*HR);else if(d===1)wall(k,kk,(i+1)*HR,j*HR+s,(i+1)*HR,j*HR+s+1);
-     else if(d===2)wall(k,kk,i*HR+s,j*HR,i*HR+s+1,j*HR);else wall(k,kk,i*HR,j*HR+s,i*HR,j*HR+s+1);}}}
+    for(let s=0;s<HR;s++){if(d===0)wall(k,kk,d,i*HR+s,(j+1)*HR,i*HR+s+1,(j+1)*HR);else if(d===1)wall(k,kk,d,(i+1)*HR,j*HR+s,(i+1)*HR,j*HR+s+1);
+     else if(d===2)wall(k,kk,d,i*HR+s,j*HR,i*HR+s+1,j*HR);else wall(k,kk,d,i*HR,j*HR+s,i*HR,j*HR+s+1);}}}
   // a stone frame where coaster track high up runs into the mountain
   const rings=[];for(const o of OBJ.values()){if(o.kind!=='coaster'||!o.pieces.length)continue;const tr=o.tr||trackFrom(o.pieces,false),Pt=tr.P,n=Pt.length/3;let prev=null;
    for(let q=0;q<n;q++){const x=Pt[q*3],y=Pt[q*3+1],z=Pt[q*3+2],inside=y>2.5&&surfAt(x,z)>y+1.6;
@@ -1260,12 +1285,11 @@ function hillErr(k,nh){const t=G.type[k];
  if(t===TY.PARK)return 'זה שער הכניסה לפארק';
  if(t===TY.DECK||holeAt(k))return 'יש כאן כניסה לגשר או למנהרה';
  if(t===TY.PATH&&G.wet[k])return 'אי אפשר להרים שביל עץ שעל המים';
- for(const [lv] of elsAt(k))if(lv>0&&lv*LV<nh)return 'גשר עובר כאן נמוך מדי';
  return '';}
 function setHill(k,nh,free){nh=clamp(Math.round(nh),0,HMAX);const old=G.h[k];if(nh===old)return '';const err=hillErr(k,nh);if(err)return err;
  const cost=nh>old?(nh-old)*HILLC.raise:(old-nh)*HILLC.lower;if(!free&&!canAfford(cost))return 'אין מספיק כסף בקופה';if(!free)spend(cost,'build');
  G.h[k]=nh;if(G.type[k]===TY.SCEN&&!scenClear(k,SCEN_KEYS[G.scen[k]-1])){G.type[k]=TY.GRASS;G.scen[k]=0;}
- S.dirtyHills=S.dirtyScen=true;return '';}
+ S.dirtyHills=S.dirtyScen=true;if(elsAt(k).length)S.dirtyPaths=true;return '';}
 // a mountain: steep near the top, spreading out at the foot, with spurs and ridges around it
 function hillShape(ci,cj,r,peak,seed=ci*7+cj*13){const out=[],ph=hash(seed)*6.28,ph2=hash(seed+3)*6.28,R=Math.ceil((r+.5)*1.35);
  for(let j=cj-R;j<=cj+R;j++)for(let i=ci-R;i<=ci+R;i++){if(!inB(i,j))continue;const dx=i-ci,dz=j-cj,an=Math.atan2(dz,dx),wob=1+.2*Math.sin(3*an+ph)+.12*Math.sin(5*an+ph2);
@@ -1537,8 +1561,8 @@ function placeStall(type,i,j,rot,free){const d=STALLS[type];if(!free&&!canAfford
 const canPath=k=>{const t=G.type[k];return (t===TY.GRASS||t===TY.SCEN||t===TY.WATER)&&TRK[k].every(e=>e.lo>=3)&&!elsAt(k).some(([lv])=>lv===1);};
 const pathCost=k=>G.type[k]===TY.WATER?30:12;
 function setPath(k,free){if(!canPath(k))return false;const wet=G.type[k]===TY.WATER,c=pathCost(k);if(!free&&!canAfford(c))return false;if(!free)spend(c,'build');G.type[k]=TY.PATH;G.wet[k]=wet?1:0;G.scen[k]=0;G.own[k]=-1;S.dirtyPaths=S.dirtyScen=true;invalidateDF();return true;}
-const scenClear=(k,key)=>{const h=G.h[k];return TRK[k].every(e=>e.lo>=h+SCEN[key].clear||(h>0&&e.hi<h-.5));};
-const canScen=(k,key)=>G.type[k]===TY.GRASS&&scenClear(k,key)&&!elsAt(k).some(([lv])=>lv>0&&lv*LV<G.h[k]+SCEN[key].clear);
+const scenClear=(k,key)=>{const h=G.h[k];return TRK[k].every(e=>e.lo>=h+SCEN[key].clear||(h>0&&e.hi<h-.5))&&elsAt(k).every(([lv,c])=>lv<=0||lv*LV>=h+SCEN[key].clear||elBuried(k,lv,c));};
+const canScen=(k,key)=>G.type[k]===TY.GRASS&&scenClear(k,key);
 function setScen(k,key,free){if(!canScen(k,key)||(!free&&!canAfford(SCEN[key].cost)))return false;if(!free)spend(SCEN[key].cost,'build');G.type[k]=TY.SCEN;G.scen[k]=SCEN_KEYS.indexOf(key)+1;G.rot[k]=(Math.random()*4)|0;S.dirtyScen=true;return true;}
 const canAdd=k=>G.type[k]===TY.PATH&&!G.add[k]&&!G.wet[k];
 const canWater=k=>!G.h[k]&&(G.type[k]===TY.GRASS||G.type[k]===TY.SCEN)&&TRK[k].every(e=>e.lo>=1);
@@ -1552,7 +1576,6 @@ function elErr(k,lv,c){const tp=pTop(lv,c);
  if(PE[nodeOf(k,lv)])return 'כבר יש כאן חלק אחר';
  const t=G.type[k];
  if(G.h[k]&&touchesGround(lv,c))return 'אי אפשר להתחיל גשר או מנהרה על הר';
- if(lv>0&&G.h[k]>lv*LV)return 'ההר גבוה מדי כאן — הגשר צריך לעבור מעליו';
  if(touchesGround(lv,c)){if(t!==TY.GRASS&&t!==TY.SCEN&&!(t===TY.PATH&&!G.wet[k]))return t===TY.WATER?'אי אפשר לבנות שיפוע בתוך מים':'צריך שטח פנוי על הקרקע';}
  else if(lv>0){if(t===TY.RIDE||t===TY.STALL||t===TY.GATE||t===TY.PARK)return 'מבנה אחר חוסם את הדרך';if(t===TY.PATH&&lv<2)return 'נמוך מדי מעל שביל — צריך 4 מ׳ (שתי עליות)';}
  for(const [l2,c2] of elsAt(k)){const t2=pTop(l2,c2);if(lv<t2+headroom(t2)&&l2<tp+headroom(tp))return 'צפוף מדי ליד גשר או מנהרה אחרים — צריך עוד קומה ביניהם';}
@@ -1561,7 +1584,7 @@ function elErr(k,lv,c){const tp=pTop(lv,c);
 function placeEl(k,lv,c,free){const err=elErr(k,lv,c);if(err)return err;const cost=elCost(lv);if(!free&&!canAfford(cost))return 'אין מספיק כסף בקופה';if(!free)spend(cost,'build');
  PE[nodeOf(k,lv)]=c;
  if(touchesGround(lv,c)){G.type[k]=TY.DECK;G.own[k]=-1;G.add[k]=0;G.scen[k]=0;G.wet[k]=0;G.litter[k]=0;S.dirtyLitter=true;}
- else if(lv>0&&G.type[k]===TY.SCEN&&lv*LV<SCEN[SCEN_KEYS[G.scen[k]-1]].clear){G.scen[k]=0;G.type[k]=TY.GRASS;}
+ else if(lv>0&&G.type[k]===TY.SCEN&&!scenClear(k,SCEN_KEYS[G.scen[k]-1])){G.scen[k]=0;G.type[k]=TY.GRASS;}
  S.dirtyPaths=S.dirtyScen=true;invalidateDF();return '';}
 function removeEl(n,refund){const c=PE[n];if(!c)return false;const k=n%NN,lv=nLv(n);PE[n]=0;
  if(touchesGround(lv,c)&&G.type[k]===TY.DECK&&!elsAt(k).some(([l,cc])=>touchesGround(l,cc)))G.type[k]=TY.GRASS;
@@ -1986,7 +2009,7 @@ function setHint(t){$('hint').textContent=t;$('hint').hidden=!t;}
 /* ================= tools & palette ================= */
 const TOOL={cat:'select',item:null,rot:0,manual:false,ghost:null,ghostTrack:null,hover:null,place:null,painting:false,lastK:-1,lastKey:''};
 const CATS={path:'שבילים, גשרים ומנהרות',hills:'קרקע והרים',rides:'מתקנים',coaster:'רכבות הרים',water:'מים ומתקני מים',zoo:'גן החיות',stalls:'דוכנים ושירותים',scen:'נוי וצמחייה'};const CATI={path:'path',hills:'mountain',rides:'rides',coaster:'coaster',water:'water',zoo:'zoo',stalls:'stalls',scen:'scen'};
-const HINTS={hill:'לחצו או גררו על הקרקע · שביל שעובר בהר הופך למנהרה · מתקן שמציבים על הר עומד על במה',pond:'לחצו וגררו כדי לחפור בריכת נוי — רכבות הרים יכולות לעבור מעליה',bridge:'לחצו על קצה של שביל (או של גשר קיים) כדי להתחיל לבנות גשר',tunnel:'לחצו על קצה של שביל כדי להתחיל לחפור מנהרה מתחת לאדמה',path:'לחצו וגררו כדי לסלול שביל · על מים נבנה שביל עץ · לחיצה ימנית לביטול',add:'לחצו על שביל קיים כדי להוסיף',scen:'לחצו או גררו לשתילה על דשא',ride:'R לסיבוב · המשבצת הצהובה היא הכניסה — היא צריכה לגעת בשביל',stall:'R לסיבוב · המשבצת הצהובה היא הצד של הקופה — שימו שם שביל',station:'מקמו את התחנה (3 משבצות) · R לסיבוב · הכניסה במשבצת הצהובה',design:'R לסיבוב · מקמו על שטח פנוי, ואז חברו שביל לכניסה'};
+const HINTS={hill:'לחצו או גררו על הקרקע · שביל שעובר בהר הופך למנהרה · מתקן שמציבים על הר עומד על במה',pond:'לחצו וגררו כדי לחפור בריכת נוי — רכבות הרים יכולות לעבור מעליה',bridge:'לחצו על קצה של שביל (או של גשר קיים) כדי להתחיל לבנות גשר · גשר שנכנס להר הופך למנהרה',tunnel:'לחצו על קצה של שביל כדי להתחיל לחפור מנהרה מתחת לאדמה',path:'לחצו וגררו כדי לסלול שביל · על מים נבנה שביל עץ · לחיצה ימנית לביטול',add:'לחצו על שביל קיים כדי להוסיף',scen:'לחצו או גררו לשתילה על דשא',ride:'R לסיבוב · המשבצת הצהובה היא הכניסה — היא צריכה לגעת בשביל',stall:'R לסיבוב · המשבצת הצהובה היא הצד של הקופה — שימו שם שביל',station:'מקמו את התחנה (3 משבצות) · R לסיבוב · הכניסה במשבצת הצהובה',design:'R לסיבוב · מקמו על שטח פנוי, ואז חברו שביל לכניסה'};
 let DESIGN_RT={};
 function clearGhost(){if(TOOL.ghost){scene.remove(TOOL.ghost);TOOL.ghost=null;}if(TOOL.ghostTrack){scene.remove(TOOL.ghostTrack);TOOL.ghostTrack=null;}hl.visible=hl2.visible=false;TOOL.place=null;TOOL.lastKey='';}
 function closePal(){$('pal').hidden=true;}
@@ -2123,7 +2146,7 @@ function pbStart(n){if(n===undefined||n<0)return;const k=n%NN,i=k%N,j=(k/N)|0,tu
  if(!best&&cands.length){const m=cands[0],c=pcode(m),lv=nLv(m);for(const d of order){const h=exitH(c,lv,d);if(h>-90){best={n:m,d,h};break;}}}
  if(!best){if(G.type[k]!==TY.GRASS&&G.type[k]!==TY.SCEN){sfx('err');toast('התחילו מקצה של שביל, גשר או מנהרה — או ממשטח דשא','bad');return;}best={n:-1,d:cd,h:0};}
  closePal();closeInfo();Object.assign(PB,{on:true,k,n:best.n,d:best.d,h:best.h,hist:[],msg:best.n<0?'התחלתם מהדשא — זכרו לחבר את הדרך לשביל':''});gridLines.visible=true;CAM.x=tc(i);CAM.z=tc(j);CAM.follow=null;CAM.distT=Math.min(CAM.distT,70);
- if(PB.h<0&&!S.under){setUnder(true);PB.autoUnder=true;}
+ if(PB.h<0&&!S.under){setUnder(true);PB.autoUnder=true;}pbMountView();
  setHint('בונים חלק אחרי חלק · Backspace מחיקה · Esc סיום');sfx('click');pbView();renderPB();$('builder').hidden=false;}
 function pbPlan(act){const i=PB.k%N,j=(PB.k/N)|0,d=PB.d,a=i+DIRV[d][0],b=j+DIRV[d][1];if(!inB(a,b))return {err:'כאן נגמר הפארק'};
  const k2=b*N+a,h=PB.h,lv=act==='D'?h-1:h,c=act==='S'?1:act==='U'?2+d:2+(d+2)%4,h2=act==='S'?h:act==='U'?h+1:h-1;
@@ -2133,18 +2156,21 @@ function pbPlan(act){const i=PB.k%N,j=(PB.k/N)|0,d=PB.d,a=i+DIRV[d][0],b=j+DIRV[
  if(cur)return {err:'יש שם כבר חלק אחר'};
  if(lv===0&&c===1){if(!canPath(k2))return {err:TRK[k2].some(e=>e.lo<3)?'מסילה של רכבת הרים חוסמת את הדרך':elsAt(k2).some(([l])=>l===1)?'גשר נמוך מעל המשבצת — אין מקום לשביל':'השטח תפוס — אי אפשר לסלול כאן'};return {...base,kind:'path',cost:pathCost(k2)};}
  const err=elErr(k2,lv,c);return err?{err}:{...base,kind:'el',cost:elCost(lv)};}
+const pbInMount=()=>PB.h>0&&PB.n>=0&&elBuried(PB.k,nLv(PB.n),pcode(PB.n));
+// while building a bridge through a mountain, see through it; switch back once the bridge comes out
+function pbMountView(){if((TOOL.item||'').split(':')[0]!=='bridge')return;const m=pbInMount();if(m&&!S.under){setUnder(true);PB.autoUnder=true;}else if(!m&&PB.h>=0&&PB.autoUnder&&S.under){setUnder(false);PB.autoUnder=false;}}
 function pbDo(act){if(!PB.on)return;const p=pbPlan(act);if(p.err){sfx('err');PB.msg=p.err;renderPB();return;}
  if(!p.join&&!canAfford(p.cost)){noMoney();return;}
  const k=p.k2,rec={prev:{k:PB.k,n:PB.n,h:PB.h,d:PB.d},kind:p.join?'move':p.kind,n:p.n2,k,cost:p.cost,ptype:G.type[k],pscen:G.scen[k],prot:G.rot[k],padd:G.add[k]};
  if(rec.kind==='path'&&!setPath(k)){sfx('err');return;}
  if(rec.kind==='el'){const e=placeEl(k,p.lv,p.c);if(e){sfx('err');PB.msg=e;renderPB();return;}}
  PB.hist.push(rec);PB.k=k;PB.n=p.n2;PB.h=p.h2;PB.msg=p.join?'התחברתם לדרך קיימת ✓':'';sfx(p.join?'click':'build');
- if(PB.h<0&&!S.under){setUnder(true);PB.autoUnder=true;}
+ if(PB.h<0&&!S.under){setUnder(true);PB.autoUnder=true;}pbMountView();
  pbView();renderPB();}
 function pbUndo(){if(!PB.on)return;const r=PB.hist.pop();if(!r){sfx('err');return;}const k=r.k,back=Math.round(r.cost*.75);
  if(r.kind==='el'&&PE[r.n]){removeEl(r.n,back);if(G.type[k]===TY.GRASS&&r.ptype!==TY.GRASS){G.type[k]=r.ptype;G.scen[k]=r.pscen;G.rot[k]=r.prot;G.add[k]=r.padd;}}
  else if(r.kind==='path'&&G.type[k]===TY.PATH){G.type[k]=r.ptype;G.wet[k]=0;G.scen[k]=r.pscen;G.rot[k]=r.prot;G.add[k]=0;G.litter[k]=0;earn(back,'build',true);S.dirtyPaths=S.dirtyScen=S.dirtyLitter=true;invalidateDF();}
- Object.assign(PB,r.prev);PB.msg='';sfx('bull');pbView();renderPB();}
+ Object.assign(PB,r.prev);PB.msg='';sfx('bull');pbMountView();pbView();renderPB();}
 function pbTurn(a){const c=PB.n>=0?pcode(PB.n):1;if(c>=2){sfx('err');return;}PB.d=(PB.d+(a==='L'?1:3))%4;PB.msg='';sfx('click');pbView();renderPB();}
 function pbExit(){if(!PB.on)return;PB.on=false;endMarker.visible=false;hl.visible=hl2.visible=false;$('builder').hidden=true;
  const kind=(TOOL.item||'').split(':')[0];if(PB.autoUnder&&kind!=='tunnel'){setUnder(false);PB.autoUnder=false;}
@@ -2156,9 +2182,9 @@ function pbView(){if(!PB.on)return;const i=PB.k%N,j=(PB.k/N)|0,d=PB.d,y=PB.h*LV;
 function renderPB(){if(!PB.on)return;const h=PB.h,slope=PB.n>=0&&pcode(PB.n)>=2,P={S:pbPlan('S'),U:pbPlan('U'),D:pbPlan('D')};
  const svg=v=>`<svg viewBox="0 0 30 21"><polyline points="${SLOPE_SVG[v]}" fill="none" stroke="#2a2140" stroke-width="3" stroke-linecap="round"/></svg>`;
  const btn=(a,label,v)=>{const p=P[a];return `<button class="pb" data-act="${a}"${p.err?' disabled':''}>${svg(v)}<span>${label}</span><small>${p.err?'—':p.join?'חיבור':fmt(p.cost)+' ₪'}</small></button>`;};
- const where=h>0?`גשר · ${h*LV} מ׳ מעל הקרקע`:h<0?`מנהרה · ${-h*LV} מ׳ מתחת לאדמה`:'בגובה הקרקע';
+ const inM=pbInMount(),where=h>0?(inM?`מנהרה בתוך ההר · ${h*LV} מ׳ מעל הקרקע`:`גשר · ${h*LV} מ׳ מעל הקרקע`):h<0?`מנהרה · ${-h*LV} מ׳ מתחת לאדמה`:'בגובה הקרקע';
  const lines=[];if(PB.msg)lines.push(PB.msg);if(slope)lines.push('כדי לפנות, בנו קודם חלק ישר');for(const [a,l] of [['U','למעלה'],['S','ישר'],['D','למטה']])if(P[a].err&&P[a].err!==PB.msg)lines.push(`${l}: ${P[a].err}`);
- $('builder').innerHTML=`<button class="x" data-act="exit" title="סיום">✕</button><h3 class="t"><span class="ti">${ICON[h<0?'tunnel':'bridge']}</span>בונה גשרים ומנהרות</h3>
+ $('builder').innerHTML=`<button class="x" data-act="exit" title="סיום">✕</button><h3 class="t"><span class="ti">${ICON[h<0||inM?'tunnel':'bridge']}</span>בונה גשרים ומנהרות</h3>
   <div class="sub">עכשיו: ${where}</div>
   <div class="lab2">בנייה קדימה</div><div class="bgrid g3">${btn('D','למטה','-1')}${btn('S','ישר','0')}${btn('U','למעלה','1')}</div>
   <div class="lab2">פנייה</div><div class="bgrid g2">${['L','R'].map(a=>`<button class="pb" data-act="${a}"${slope?' disabled':''}><span class="e">${ICON[a==='L'?'turnL':'turnR']}</span><span>${a==='L'?'שמאלה':'ימינה'}</span></button>`).join('')}</div>
@@ -2329,7 +2355,7 @@ async function boot(d){d=d||{};
  newPark(false);CAM.distT=CAM.dist=120;CAM.pitch=.75;S.mode='title';showTitle();}
 frame();
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
-if(location.search.includes("debug"))window.__lp={autoLift,pieceAt,simulate,trackFrom,genDesign,parseCode,pieceGen,pieceAllowed,checkPiece,DESIGNS,buildPark,PARKS,parkMap,PARK_K,setHill,stampHill,surfAt,MODE,CENV,HILLS,rideStage,rebuildHills,groundAt,RIDES,rideOK,tilesFree,checkPiece,setWater,PB,PE,pbStart,pbDo,pbUndo,pbTurn,pbExit,pbPlan,placeEl,removeEl,elErr,elsAt,nodeOf,nodeY,getDF,nbrs,setUnder,bulldozeTile,pickNode,showRiders,simPark,parkCounts,guestCap,canPath,nearPath,walk,neigh,S,OBJ,GUESTS,STAFF,TH,CAM,TOOL,B,G,placeRide,placeStall,buildDesign,setCat,pickItem,hire,setSpeed,applyAt,newPark,serialize,loadGame,enterBuilder,buildPiece,undoPiece,tryAddPiece,showInfo,setPath,startPlay,ti,tc};
+if(location.search.includes("debug"))window.__lp={elBuried,BTN,BTR,pbInMount,autoLift,pieceAt,simulate,trackFrom,genDesign,parseCode,pieceGen,pieceAllowed,checkPiece,DESIGNS,buildPark,PARKS,parkMap,PARK_K,setHill,stampHill,surfAt,MODE,CENV,HILLS,rideStage,rebuildHills,groundAt,RIDES,rideOK,tilesFree,checkPiece,setWater,PB,PE,pbStart,pbDo,pbUndo,pbTurn,pbExit,pbPlan,placeEl,removeEl,elErr,elsAt,nodeOf,nodeY,getDF,nbrs,setUnder,bulldozeTile,pickNode,showRiders,simPark,parkCounts,guestCap,canPath,nearPath,walk,neigh,S,OBJ,GUESTS,STAFF,TH,CAM,TOOL,B,G,placeRide,placeStall,buildDesign,setCat,pickItem,hire,setSpeed,applyAt,newPark,serialize,loadGame,enterBuilder,buildPiece,undoPiece,tryAddPiece,showInfo,setPath,startPlay,ti,tc};
 
 </script>
 </body>
