@@ -64,4 +64,4 @@ function thumbOf(key,mk){if(THUMB[key])return THUMB[key];try{
  TR.c.position.copy(bs.center).addScaledVector(new THREE.Vector3(.75,.62,1).normalize(),dist);TR.c.lookAt(bs.center);TR.c.near=dist*.05;TR.c.far=dist*3;TR.c.updateProjectionMatrix();
  TR.r.render(TR.s,TR.c);THUMB[key]=TR.r.domElement.toDataURL();TR.s.remove(o);return THUMB[key];}catch(e){console.warn('thumb',e);return null;}}
 function fillThumbs(root){const els=[...root.querySelectorAll('[data-th]')].filter(e=>!e.dataset.done);let i=0;
- const step=()=>{if(i>=els.length)return;const el=els[i++];const [kind,key]=el.dataset.th.split(':');const url=kind==='ride'&&RIDES[key]?thumbOf(el.dataset.th,RIDES[key].mk):null;if(url){el.innerHTML=`<img src="${url}" alt="">`;el.dataset.done='1';}setTimeout(step,0);};step();}
+ const step=()=>{if(i>=els.length)return;const el=els[i++];const [kind,key]=el.dataset.th.split(':');const url=kind==='ride'&&RIDES[key]?thumbOf(el.dataset.th,RIDES[key].mk):kind==='scen'&&DECOR[key]?thumbOf(el.dataset.th,()=>mkDecor(key,true)):null;if(url){el.innerHTML=`<img src="${url}" alt="">`;el.dataset.done='1';}setTimeout(step,0);};step();}

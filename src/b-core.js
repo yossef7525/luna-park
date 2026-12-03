@@ -228,12 +228,13 @@ function rebuildPaths(){const sl=[],cb=[],bn=[],bi=[],lp=[];
  INS.slab.set(sl);INS.curb.set(cb);INS.bench.set(bn);INS.bin.set(bi);INS.lamp.set(lp);INS.lampHead.set(lp);rebuildDecks();S.dirtyPaths=false;}
 function rebuildScenery(){const L={oak:[],pine:[],palm:[],flowers:[],hedge:[]};BEAUTY.fill(0);let tot=0;
  for(let k=0;k<N*N;k++){const s=G.scen[k];if(!s)continue;const key=SCEN_KEYS[s-1],i=k%N,j=(k/N)|0;
-  if(key==='fountain'){if(!FOUNT.has(k)){const f=mkFountain();scene.add(f);FOUNT.set(k,f);}FOUNT.get(k).position.set(tc(i),CENV[k],tc(j));}
+  if(DECOR[key])decorPut(key,k,i,j);
+  else if(key==='fountain'){if(!FOUNT.has(k)){const f=mkFountain();scene.add(f);FOUNT.set(k,f);}FOUNT.get(k).position.set(tc(i),CENV[k],tc(j));}
   else{const h=hash(k),sc=key==='flowers'||key==='hedge'?1:.85+h*.35;L[key].push(Mx(tc(i)+(key==='flowers'||key==='hedge'?0:(h-.5)*.8),CENV[k]-.15,tc(j)+(key==='flowers'||key==='hedge'?0:(hash(k+9)-.5)*.8),G.rot[k]*Math.PI/2+(key==='flowers'||key==='hedge'?0:h*1.5),sc));}
   const b=SCEN[key].b;tot+=b;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){if(Math.abs(di)+Math.abs(dj)>3||!inB(i+di,j+dj))continue;BEAUTY[(j+dj)*N+i+di]+=b/(1+Math.abs(di)+Math.abs(dj));}}
  for(let k=0;k<N*N;k++){if(G.type[k]!==TY.WATER)continue;tot+=1.5;const i=k%N,j=(k/N)|0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++)if(inB(i+di,j+dj))BEAUTY[(j+dj)*N+i+di]+=.8;}
  for(const [k,f] of FOUNT)if(SCEN_KEYS[G.scen[k]-1]!=='fountain'){scene.remove(f);FOUNT.delete(k);}
- for(const key in L)INS[key].set(L[key]);S.beautyTotal=tot;S.dirtyScen=false;}
+ for(const key in L)INS[key].set(L[key]);decorFlush();S.beautyTotal=tot;S.dirtyScen=false;}
 const LITC=[0xffffff,0xe8433f,0xffc23d,0x9ad0ff].map(c=>new THREE.Color(c));
 function rebuildLitter(){const L=[],C=[];for(let k=0;k<N*N;k++){const v=G.litter[k];if(v<.3)continue;const n=Math.min(6,Math.ceil(v)),x=tc(k%N),z=tc((k/N)|0);for(let q=0;q<n;q++){const h=hash(k*13+q),h2=hash(k*7+q*3);L.push(Mx(x+(h-.5)*3.2,0,z+(h2-.5)*3.2,h*6));C.push(LITC[(q+k)%4]);}}INS.litter.set(L,C);S.dirtyLitter=false;}
 
