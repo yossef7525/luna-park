@@ -156,8 +156,23 @@ function placeTrain(o){const tr=o.tr;if(!tr)return;
   _ty.set(lerp(tr.Up[i*3],tr.Up[j*3],f),lerp(tr.Up[i*3+1],tr.Up[j*3+1],f),lerp(tr.Up[i*3+2],tr.Up[j*3+2],f));_ty.addScaledVector(_tz,-_ty.dot(_tz)).normalize();_tx.crossVectors(_ty,_tz);
   _tm.makeBasis(_tx,_ty,_tz);c.g.quaternion.setFromRotationMatrix(_tm);c.g.position.set(lerp(P[i*3],P[j*3],f),lerp(P[i*3+1],P[j*3+1],f)+BASEY,lerp(P[i*3+2],P[j*3+2],f));});}
 function setSeats(o){let n=o.riders.length;for(const c of o.cars)for(const s of c.seats){s.visible=n>0;n--;}}
-function finishCircuit(o){o.complete=true;o.tr=trackFrom(o.pieces,true);const sim=simulate(o.tr);
- if(!sim.ok){o.err=sim.why==='stall'?'הרכבת נתקעת באמצע — הוסיפו שרשרת מעלית או הנמיכו את העלייה':'המסלול איטי מדי';o.stats=null;o.rt=null;o.status='build';o.failS=sim.s;rebuildCoaster(o);return false;}
+// the piece the train is on at distance s along the closed track
+function pieceAt(o,s){let acc=0;for(let i=0;i<o.pieces.length;i++){const p=o.pieces[i].gen.pts;let l=0;for(let k=1;k<p.length;k++)l+=Math.hypot(p[k][0]-p[k-1][0],p[k][1]-p[k-1][1],p[k][2]-p[k-1][2]);if(s<acc+l)return i;acc+=l;}return o.pieces.length-1;}
+// when the train stalls, put a chain lift on the climb (or level stretch) where it stopped and try again
+function autoLift(o){const added=new Set();let why='stall',at=-1;
+ for(let it=0;it<40;it++){const tr=trackFrom(o.pieces,true),sim=simulate(tr);if(sim.ok)return {ok:true,tr,sim,added:added.size};
+  // a train that rolls back onto a chain rocks to and fro instead of stopping: that comes back as 'slow'
+  if(sim.why!=='stall'&&sim.why!=='slow')return {ok:false,why:sim.why,at,added:added.size};why=sim.why;
+  const i=pieceAt(o,((sim.s-3)%tr.L+tr.L)%tr.L);at=i;let changed=false;
+  if(o.pieces[i].t==='O')return {ok:false,why:'loop',at:i,added:added.size};
+  for(let q=i;q>=3;q--){const pc=o.pieces[q];if(pc.t==='O'||pc.brake)break;const down=pc.st.p<0||pc.gen.end.p<0;if(down&&q<i)break;if(down)continue;if(!pc.chain){pc.chain=true;added.add(q);changed=true;}}
+  if(!changed)return {ok:false,why,at:i,added:added.size};}
+ return {ok:false,why:'stall',at,added:added.size};}
+function finishCircuit(o){o.complete=true;o.tr=trackFrom(o.pieces,true);let sim=simulate(o.tr);o.autoChain=0;
+ if(!sim.ok){const before=o.pieces.map(p=>p.chain);const fx=autoLift(o);
+  if(fx.ok){o.tr=fx.tr;sim=fx.sim;o.autoChain=fx.added;const c=fx.added*40;if(c){spend(c,'build');o.cost+=c;}}
+  else{o.pieces.forEach((p,q)=>p.chain=before[q]);o.tr=trackFrom(o.pieces,true);sim={ok:false,why:fx.why==='loop'?'loop':sim.why,s:sim.s};}}
+ if(!sim.ok){o.err=sim.why==='loop'?'הרכבת לא מספיקה לעבור את הלולאה — בנו ירידה גבוהה יותר לפניה':sim.why==='stall'?'הרכבת נתקעת באמצע — הוסיפו שרשרת מעלית או הנמיכו את העלייה':'המסלול איטי מדי';o.stats=null;o.rt=null;o.status='build';o.failS=sim.s;rebuildCoaster(o);return false;}
  o.err='';o.stats=sim;o.rt=rateCoaster(sim);o.status='open';o.price=Math.max(3,Math.floor(1.5+o.rt.ex*1.5)-1);o.phase='load';o.waitT=0;o.trainS=S_LOAD;
  rebuildCoaster(o);mkTrain(o);placeTrain(o);return true;}
 function tryAddPiece(o,pc){if(o.complete)return 'המסלול כבר סגור';if(!pieceAllowed(o.end,pc))return 'החלק הזה לא מתחבר לשיפוע הנוכחי';

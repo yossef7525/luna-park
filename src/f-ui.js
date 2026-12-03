@@ -132,7 +132,7 @@ function enterBuilder(o){closePal();clearGhost();closeInfo();B.o=o;B.curve='S';B
  CAM.x=o.end.x;CAM.z=o.end.z;CAM.distT=Math.min(CAM.distT,85);setHint('בנו חלק אחרי חלק וסגרו את המעגל בחזרה אל התחנה · Enter בנייה · Backspace מחיקה');updBuildGhost();renderBuilder();$('builder').hidden=false;}
 function exitBuilder(silent){const o=B.o;B.o=null;if(B.ghost){scene.remove(B.ghost);B.ghost=null;}endMarker.visible=false;$('builder').hidden=true;
  if(!silent){TOOL.cat='select';for(const b of document.querySelectorAll('.tb'))b.classList.toggle('on',b.dataset.cat==='select');gridLines.visible=false;setHint('');if(o&&OBJ.has(o.id))showInfo({type:'obj',id:o.id});}}
-function curPiece(){const p=B.o.end.p;if(B.loop)return {t:'O',p1:0,side:B.curve==='L'?-1:1};if(B.curve!=='S')return {t:B.curve,p1:p};return {t:'S',p1:B.p1,chain:B.chain&&B.p1>=0&&p>=0,brake:B.brake&&B.p1===0&&p===0};}
+function curPiece(){const p=B.o.end.p;if(B.loop)return {t:'O',p1:0,side:B.curve==='L'?-1:1};if(B.curve!=='S')return {t:B.curve,p1:p,chain:B.chain&&p>=0};return {t:'S',p1:B.p1,chain:B.chain&&B.p1>=0&&p>=0,brake:B.brake&&B.p1===0&&p===0};}
 function updBuildGhost(){const o=B.o;if(!o)return;if(B.ghost){scene.remove(B.ghost);B.ghost=null;}
  if(o.complete){endMarker.visible=false;B.err='';return;}
  const pc=curPiece();let err='';let gen=null;if(!pieceAllowed(o.end,pc))err='החלק הזה לא מתחבר לשיפוע הנוכחי';else{gen=pieceGen(o.end,pc);err=checkPiece(o,gen);if(!err&&!canAfford(pieceCost(pc)))err='אין מספיק כסף בקופה';}
@@ -151,23 +151,23 @@ function renderBuilder(){const o=B.o;if(!o)return;const el=$('builder'),p=o.end.
   h+=`<div class="sub">${o.pieces.length-3} חלקים · גובה ${(e.h*QH).toFixed(1)} מ׳ · ${['תלול למטה','בירידה','מישורי','בעלייה','תלול למעלה'][p+2]}</div>
   <div class="lab2">כיוון</div><div class="bgrid g3">${pb('curve','L','שמאלה',`<span class="e">${ICON.turnL}</span>`,B.curve==='L',Math.abs(p)>1)}${pb('curve','S','ישר',`<span class="e">${ICON.straight}</span>`,B.curve==='S',false)}${pb('curve','R','ימינה',`<span class="e">${ICON.turnR}</span>`,B.curve==='R',Math.abs(p)>1)}</div>
   <div class="lab2">שיפוע בסוף החלק</div><div class="bgrid g5">${[-2,-1,0,1,2].map(v=>pb('slope',v,['צלילה','ירידה','מישור','עלייה','טיפוס'][v+2],svg(v),B.loop?v===0:B.curve!=='S'?v===p:v===B.p1,B.loop||B.curve!=='S'||Math.abs(v-p)>1)).join('')}</div>
-  <div class="lab2">מיוחד</div><div class="bgrid g3">${pb('loop',1,'לולאה',`<span class="e">${ICON.loop}</span>`,B.loop,p!==0)}${pb('chain',1,'שרשרת מעלית',`<span class="e">${ICON.chain}</span>`,B.chain&&!B.loop&&B.curve==='S',B.loop||B.curve!=='S'||B.p1<0||p<0)}${pb('brake',1,'בלמים',`<span class="e">${ICON.brake}</span>`,B.brake&&!B.loop&&B.curve==='S',B.loop||B.curve!=='S'||B.p1!==0||p!==0)}</div>
+  <div class="lab2">מיוחד</div><div class="bgrid g3">${pb('loop',1,'לולאה',`<span class="e">${ICON.loop}</span>`,B.loop,p!==0)}${pb('chain',1,'שרשרת מעלית',`<span class="e">${ICON.chain}</span>`,B.chain&&!B.loop,B.loop||p<0||(B.curve==='S'&&B.p1<0))}${pb('brake',1,'בלמים',`<span class="e">${ICON.brake}</span>`,B.brake&&!B.loop&&B.curve==='S',B.loop||B.curve!=='S'||B.p1!==0||p!==0)}</div>
   <div id="bMsg" class="${B.err?'err':''}">${B.err||'החלק מוכן לבנייה'}</div>
   <div class="btns"><button class="btn pri" data-act="build"${B.err?' disabled':''}>✓ בנה חלק · ${fmt(cost)} ₪</button><button class="btn" data-act="undo"${o.pieces.length<=3?' disabled':''}>⌫ מחק אחרון</button></div>
   <div class="sec"><div class="h">הדרך חזרה לתחנה</div><div class="sub" style="margin:0">${navText(o)}</div></div>
-  <div class="sub" style="margin-top:8px">טיפ: בעליות שימו שרשרת מעלית; לפני התחנה כדאי בלמים כדי שהפניות האחרונות לא יהיו חזקות מדי.</div>`;}
+  <div class="sub" style="margin-top:8px">טיפ: בעלייה השרשרת נדלקת לבד, ואם הרכבת עדיין נתקעת כשהמסלול נסגר, תתווסף שרשרת אוטומטית במקום הבעייתי. לפני התחנה כדאי בלמים כדי שהפניות האחרונות לא יהיו חזקות מדי.</div>`;}
  el.innerHTML=h;$('bName').textContent=o.name;}
 function navText(o){const e=o.end,s=o.start,f=DIRV[e.d],r=[-f[1],f[0]],dx=s.x-e.x,dz=s.z-e.z,fw=Math.round((dx*f[0]+dz*f[1])/T*2)/2,rt=Math.round((dx*r[0]+dz*r[1])/T*2)/2,dh=-e.h*QH,rel=(s.d-e.d+4)%4;
  const a=[];a.push(fw>0?`${fw} קדימה`:fw<0?`${-fw} אחורה`:'אותו עומק');a.push(rt>0?`${rt} ימינה`:rt<0?`${-rt} שמאלה`:'באותו קו');a.push(dh<0?`↓ ${(-dh).toFixed(1)} מ׳`:'בגובה הקרקע');
  a.push(['כיוון התחנה ✓','צריך לפנות שמאלה','צריך להסתובב','צריך לפנות ימינה'][rel]);return a.join(' · ');}
 function buildPiece(){if(!B.o)return;const o=B.o,err=tryAddPiece(o,curPiece());if(err){sfx('err');B.err=err;renderBuilder();return;}
- sfx('build');if(o.complete){if(o.err){sfx('bad');}else{sfx('done');toast(`🎢 ${o.name} מוכנה! ריגוש ${o.rt.ex.toFixed(1)}`,'good',o);if(!nearPath(o.gate))toast(`חברו שביל לכניסה של ${o.name}`,'bad',o);}}
+ sfx('build');if(o.complete){if(o.err){sfx('bad');}else{sfx('done');toast(`🎢 ${o.name} מוכנה! ריגוש ${o.rt.ex.toFixed(1)}`,'good',o);if(o.autoChain)toast(`🔗 הוספתי שרשרת מעלית ל-${o.autoChain} חלקים בעלייה, כדי שהרכבת לא תיתקע`,'good',o);if(!nearPath(o.gate))toast(`חברו שביל לכניסה של ${o.name}`,'bad',o);}}
  const p=o.end.p;if(Math.abs(B.p1-p)>1)B.p1=p;if(B.curve!=='S'&&Math.abs(p)>1)B.curve='S';if(B.loop&&p!==0)B.loop=false;if(B.p1<0||p<0)B.chain=false;
  updBuildGhost();renderBuilder();}
 function undoPiece(){if(!B.o)return;if(removeLastPiece(B.o)){sfx('bull');B.p1=B.o.end.p;}else sfx('err');updBuildGhost();renderBuilder();}
 $('builder').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled||!B.o)return;const a=b.dataset.act,v=b.dataset.v;sfx('click');
  if(a==='exit'){exitBuilder();return;}if(a==='build'){buildPiece();return;}if(a==='undo'){undoPiece();return;}
- if(a==='curve'){B.curve=v;if(v!=='S'){B.chain=false;B.brake=false;}}else if(a==='slope'){B.p1=+v;}else if(a==='loop'){B.loop=!B.loop;}else if(a==='chain'){B.chain=!B.chain;if(B.chain)B.brake=false;}else if(a==='brake'){B.brake=!B.brake;if(B.brake)B.chain=false;}
+ if(a==='curve'){B.curve=v;if(v!=='S')B.brake=false;}else if(a==='slope'){B.p1=+v;if(+v>0){B.chain=true;B.brake=false;}}else if(a==='loop'){B.loop=!B.loop;}else if(a==='chain'){B.chain=!B.chain;if(B.chain)B.brake=false;}else if(a==='brake'){B.brake=!B.brake;if(B.brake)B.chain=false;}
  updBuildGhost();renderBuilder();});
 
 /* ================= bridge & tunnel builder ================= */
@@ -395,4 +395,4 @@ async function boot(d){d=d||{};
  newPark(false);CAM.distT=CAM.dist=120;CAM.pitch=.75;S.mode='title';showTitle();}
 frame();
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
-if(location.search.includes("debug"))window.__lp={buildPark,PARKS,parkMap,PARK_K,setHill,stampHill,surfAt,MODE,CENV,HILLS,rideStage,rebuildHills,groundAt,RIDES,rideOK,tilesFree,checkPiece,setWater,PB,PE,pbStart,pbDo,pbUndo,pbTurn,pbExit,pbPlan,placeEl,removeEl,elErr,elsAt,nodeOf,nodeY,getDF,nbrs,setUnder,bulldozeTile,pickNode,showRiders,simPark,parkCounts,guestCap,canPath,nearPath,walk,neigh,S,OBJ,GUESTS,STAFF,TH,CAM,TOOL,B,G,placeRide,placeStall,buildDesign,setCat,pickItem,hire,setSpeed,applyAt,newPark,serialize,loadGame,enterBuilder,buildPiece,undoPiece,tryAddPiece,showInfo,setPath,startPlay,ti,tc};
+if(location.search.includes("debug"))window.__lp={autoLift,pieceAt,simulate,trackFrom,genDesign,parseCode,pieceGen,pieceAllowed,checkPiece,DESIGNS,buildPark,PARKS,parkMap,PARK_K,setHill,stampHill,surfAt,MODE,CENV,HILLS,rideStage,rebuildHills,groundAt,RIDES,rideOK,tilesFree,checkPiece,setWater,PB,PE,pbStart,pbDo,pbUndo,pbTurn,pbExit,pbPlan,placeEl,removeEl,elErr,elsAt,nodeOf,nodeY,getDF,nbrs,setUnder,bulldozeTile,pickNode,showRiders,simPark,parkCounts,guestCap,canPath,nearPath,walk,neigh,S,OBJ,GUESTS,STAFF,TH,CAM,TOOL,B,G,placeRide,placeStall,buildDesign,setCat,pickItem,hire,setSpeed,applyAt,newPark,serialize,loadGame,enterBuilder,buildPiece,undoPiece,tryAddPiece,showInfo,setPath,startPlay,ti,tc};
