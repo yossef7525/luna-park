@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /* ================= constants & helpers ================= */
 const $=id=>document.getElementById(id);
-const N=40, T=4, HALF=N*T/2, GI=20, MONTH=80;
+const N=72, T=4, HALF=N*T/2, GI=N/2, MONTH=80;   // the world; the park you start with is the 40×40 tiles by the gate (see g-land.js)
 const DIRV=[[0,1],[1,0],[0,-1],[-1,0]];
 const tc=i=>-HALF+T/2+i*T;
 const toTile=v=>Math.floor((v+HALF)/T);
@@ -65,7 +65,7 @@ renderer.setSize(innerWidth,innerHeight,false);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
 const scene=new THREE.Scene();
-scene.fog=new THREE.Fog(0xd6edfc,280,700);
+scene.fog=new THREE.Fog(0xd6edfc,360,980);
 const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,1,1600);
 scene.add(new THREE.HemisphereLight(0xe8f4ff,0x6b8a45,1.1));
 const sun=new THREE.DirectionalLight(0xfff0d8,2.5);
@@ -193,9 +193,9 @@ const parkGate=(()=>{const g=new THREE.Group(),x=tc(GI),z=HALF;g.position.set(x,
 function setParkSign(){parkGate.userData.sign.map=signTex(S.name,'#ffc23d','#2a2140');parkGate.userData.sign.needsUpdate=true;}
 // trees and hills around the park
 (()=>{const r=seeded(42),oak=[],pine=[],hill=[];
- for(let k=0;k<520;k++){const x=(r()-.5)*760,z=(r()-.5)*760;if(Math.abs(x)<HALF+8&&Math.abs(z)<HALF+8)continue;if(z>HALF-2&&z<HALF+18)continue;const s=.8+r()*.7,m=Mx(x,0,z,r()*6,s,s*(.85+r()*.4),s);(r()<.5?oak:pine).push(m);}
+ for(let k=0;k<760;k++){const x=(r()-.5)*940,z=(r()-.5)*940;if(Math.abs(x)<HALF+8&&Math.abs(z)<HALF+8)continue;if(z>HALF-2&&z<HALF+18)continue;const s=.8+r()*.7,m=Mx(x,0,z,r()*6,s,s*(.85+r()*.4),s);(r()<.5?oak:pine).push(m);}
  new TreeInst('oak',oak.length).set(oak);new TreeInst('pine',pine.length).set(pine);
- const hg=new THREE.IcosahedronGeometry(1,1);for(let k=0;k<26;k++){const a=k/26*Math.PI*2+r()*.2,d=470+r()*170;hill.push(Mx(Math.cos(a)*d,-10,Math.sin(a)*d,r()*6,60+r()*70,22+r()*40,60+r()*70));}
+ const hg=new THREE.IcosahedronGeometry(1,1);for(let k=0;k<26;k++){const a=k/26*Math.PI*2+r()*.2,d=600+r()*170;hill.push(Mx(Math.cos(a)*d,-10,Math.sin(a)*d,r()*6,60+r()*70,22+r()*40,60+r()*70));}
  const hm=new Inst(hg,new THREE.MeshStandardMaterial({color:0x6aa055,flatShading:true,roughness:1}),hill.length,false);hm.set(hill);})();
 
 /* ================= instanced layers inside the park ================= */
@@ -239,7 +239,7 @@ function ghostState(o,ok){if(o)o.traverse(m=>{if(!m.isMesh)return;if(m.userData.
 function setHL(i0,j0,w,h,ok,y){if(y===undefined){let m=0;for(let j=j0;j<j0+h;j++)for(let i=i0;i<i0+w;i++)if(inB(i,j))m=Math.max(m,CENV[ti(i,j)]);y=.25+m;}hl.visible=true;hl.position.y=y;hl.scale.set(w*T,h*T,1);hl.position.x=tc(i0)+(w-1)*T/2;hl.position.z=tc(j0)+(h-1)*T/2;hl.material.color.setHex(ok?0x44ff88:0xff4d4d);}
 
 /* ================= camera ================= */
-const CAM={x:tc(GI),z:tc(29),yaw:0,yawT:0,pitch:.9,dist:100,distT:100,follow:null};
+const CAM={x:tc(GI),z:tc(N-11),yaw:0,yawT:0,pitch:.9,dist:100,distT:100,follow:null};
 function camPan(dx,dy){const s=CAM.dist*.0017,sy=Math.sin(CAM.yaw),cy=Math.cos(CAM.yaw);CAM.x-=(cy*dx)*s;CAM.z-=(-sy*dx)*s;CAM.x+=(-sy*dy)*s;CAM.z+=(-cy*dy)*s;CAM.follow=null;}
 function camUpdate(rdt){const k=1-Math.exp(-rdt*8);CAM.yaw+=(CAM.yawT-CAM.yaw)*k;CAM.dist+=(CAM.distT-CAM.dist)*k;
  let px=0,py=0;if(KEYS.has('KeyA')||KEYS.has('ArrowLeft'))px-=1;if(KEYS.has('KeyD')||KEYS.has('ArrowRight'))px+=1;if(KEYS.has('KeyW')||KEYS.has('ArrowUp'))py-=1;if(KEYS.has('KeyS')||KEYS.has('ArrowDown'))py+=1;

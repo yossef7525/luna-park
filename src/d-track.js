@@ -86,7 +86,7 @@ const COLS=[[0xe8433f,0xfff3dc],[0x3a86ff,0xdfe9fb],[0x25a866,0x2a2140],[0x8f5cf
 const CNAMES=['הדרקון','הברק','הסערה','הנץ','הלהבה','הכוכב','הנשר','הרעם','החץ','השביט'];
 function pieceCost(pc){let c={S:70,L:140,R:140,O:650}[pc.t];if(pc.t==='S'&&Math.abs(pc.p1)===2)c+=30;if(pc.chain)c+=40;if(pc.brake)c+=60;return c;}
 function stationInfo(i,j,d){const f=DIRV[d],r=[-f[1],f[0]];return {tiles:[0,1,2].map(k=>[i+f[0]*k,j+f[1]*k]),gate:[i+f[0]+r[0],j+f[1]+r[1]],st:{x:tc(i)-f[0]*T/2,z:tc(j)-f[1]*T/2,d,h:0,p:0}};}
-function stationOK(info){for(const [i,j] of [...info.tiles,info.gate]){if(!inB(i,j))return false;const k=ti(i,j),t=G.type[k];if((t!==TY.GRASS&&t!==TY.SCEN)||TRK[k].length||aboveEl(k))return false;}return true;}
+function stationOK(info){for(const [i,j] of [...info.tiles,info.gate]){if(!inB(i,j))return false;const k=ti(i,j),t=G.type[k];if(!G.land[k]||(t!==TY.GRASS&&t!==TY.SCEN)||TRK[k].length||aboveEl(k))return false;}return true;}
 function occupy(o,gen,pi){for(const [i,j] of gen.tiles){const k=ti(i,j);TRK[k].push({cid:o.id,lo:gen.lo,hi:gen.hi,pi});
  if(G.scen[k]&&gen.lo<SCEN[SCEN_KEYS[G.scen[k]-1]].clear){G.scen[k]=0;if(G.type[k]===TY.SCEN)G.type[k]=TY.GRASS;S.dirtyScen=true;}
  if(gen.lo<3&&(G.type[k]===TY.GRASS||G.type[k]===TY.TRACK)){G.type[k]=TY.TRACK;G.own[k]=o.id;}if(G.h[k])S.dirtyHills=true;}}

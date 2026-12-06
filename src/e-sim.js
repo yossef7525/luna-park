@@ -7,8 +7,8 @@ const canAfford=c=>S.sandbox||S.money>=c;
 /* ================= path-finding (distance fields) ================= */
 const DFC=new Map();
 function invalidateDF(){DFC.clear();}
-const _nb=[];
-function getDF(target){let d=DFC.get(target);if(d)return d;if(DFC.size>200)DFC.clear();d=new Int16Array(NL*NN).fill(-1);const q=new Int32Array(NL*NN);let h=0,t=0;d[target]=0;q[t++]=target;
+const _nb=[],DFQ=new Int32Array(NL*NN);
+function getDF(target){let d=DFC.get(target);if(d)return d;if(DFC.size>200)DFC.clear();d=new Int16Array(NL*NN).fill(-1);const q=DFQ;let h=0,t=0;d[target]=0;q[t++]=target;
  while(h<t){const k=q[h++];for(const nk of nbrs(k,k===target,_nb)){if(d[nk]>=0)continue;d[nk]=d[k]+1;q[t++]=nk;}}
  DFC.set(target,d);return d;}
 // neighbours of node n, plus the (non-walkable) target tile itself when n opens onto it at ground level
@@ -23,15 +23,20 @@ function nextTile(e,target){const k=e.k0;
 
 /* ================= placement ================= */
 function tilesFree(i0,j0,w,h){for(let j=j0;j<j0+h;j++)for(let i=i0;i<i0+w;i++){if(!inB(i,j))return false;const k=ti(i,j),t=G.type[k];if(!G.land[k]||(t!==TY.GRASS&&t!==TY.SCEN)||TRK[k].length||aboveEl(k))return false;}return true;}
-function rideGateTile(i0,j0,s,rot){const m=Math.floor(s/2);return [[i0+m,j0+s],[i0+s,j0+m],[i0+m,j0-1],[i0-1,j0+m]][rot];}
-function rideOK(type,i0,j0,rot){const s=RIDES[type].s;if(!tilesFree(i0,j0,s,s))return false;const [gi,gj]=rideGateTile(i0,j0,s,rot);return tilesFree(gi,gj,1,1);}
+// a ride's footprint: s×s, or w×l for a long ride (w across, l along its length; the gate is at the end of its length)
+const rideWH=(d,rot)=>{const w=d.w||d.s,l=d.l||d.s;return rot%2?[l,w]:[w,l];};
+function rideGateTile(i0,j0,s,rot,h=s){const m=Math.floor(s/2),mh=Math.floor(h/2);return [[i0+m,j0+h],[i0+s,j0+mh],[i0+m,j0-1],[i0-1,j0+mh]][rot];}
+const rideGate=(type,i0,j0,rot)=>{const [w,h]=rideWH(RIDES[type],rot);return rideGateTile(i0,j0,w,rot,h);};
+// the top-left tile of a ride centred on the tile under the cursor
+const rideAnchor=(type,i,j,rot)=>{const [w,h]=rideWH(RIDES[type],rot);return [i-Math.floor((w-1)/2),j-Math.floor((h-1)/2),w,h];};
+function rideOK(type,i0,j0,rot){const [w,h]=rideWH(RIDES[type],rot);if(!tilesFree(i0,j0,w,h))return false;const [gi,gj]=rideGateTile(i0,j0,w,rot,h);return tilesFree(gi,gj,1,1);}
 const nearPath=k=>neigh(k).some(walk);
 function placeRide(type,i0,j0,rot,free){const d=RIDES[type];if(!free&&!canAfford(d.cost))return null;
- const [gi,gj]=rideGateTile(i0,j0,d.s,rot),cnt=[...OBJ.values()].filter(o=>o.type===type).length+1;
- const o={id:NID++,kind:'ride',type,def:d,name:d.n+(cnt>1?' '+cnt:''),i0,j0,s:d.s,rot,gate:ti(gi,gj),status:'open',phase:'load',waitT:0,runT:0,queue:[],riders:[],price:d.price,income:0,mIncome:0,lastIncome:0,ridersTotal:0,rel:.98,age:0,mech:null};
- for(let j=j0;j<j0+d.s;j++)for(let i=i0;i<i0+d.s;i++){const k=ti(i,j);G.type[k]=TY.RIDE;G.own[k]=o.id;G.scen[k]=0;}
+ const [w,h]=rideWH(d,rot),[gi,gj]=rideGateTile(i0,j0,w,rot,h),cnt=[...OBJ.values()].filter(o=>o.type===type).length+1;
+ const o={id:NID++,kind:'ride',type,def:d,name:d.n+(cnt>1?' '+cnt:''),i0,j0,s:d.s,w,h,rot,gate:ti(gi,gj),status:'open',phase:'load',waitT:0,runT:0,queue:[],riders:[],price:d.price,income:0,mIncome:0,lastIncome:0,ridersTotal:0,rel:.98,age:0,mech:null};
+ for(let j=j0;j<j0+h;j++)for(let i=i0;i<i0+w;i++){const k=ti(i,j);G.type[k]=TY.RIDE;G.own[k]=o.id;G.scen[k]=0;}
  G.type[o.gate]=TY.GATE;G.own[o.gate]=o.id;G.scen[o.gate]=0;
- o.stage=rideStage(i0,j0,d.s);SEATS=[];o.grp=d.mk();o.grp.userData.seats=shuffleArr(SEATS);SEATS=[];o.grp.position.set(tc(i0)+(d.s-1)*T/2,o.stage,tc(j0)+(d.s-1)*T/2);if(o.stage>0){o.stageGrp=mkStage(o);scene.add(o.stageGrp);}o.grp.rotation.y=rot*Math.PI/2;scene.add(o.grp);
+ o.stage=rideStage(i0,j0,w,h);SEATS=[];o.grp=d.mk();o.grp.userData.seats=shuffleArr(SEATS);SEATS=[];o.grp.position.set(tc(i0)+(w-1)*T/2,o.stage,tc(j0)+(h-1)*T/2);if(o.stage>0){o.stageGrp=mkStage(o);scene.add(o.stageGrp);}o.grp.rotation.y=rot*Math.PI/2;scene.add(o.grp);
  o.gateGrp=mkRideGate(o.name,[0xe8433f,0x3a86ff,0x8f5cf7,0x25a866,0xff8a1f][o.id%5]);o.gateGrp.position.set(tc(gi),0,tc(gj));o.gateGrp.rotation.y=rot*Math.PI/2;scene.add(o.gateGrp);
  o.grp.traverse(m=>m.userData.oid=o.id);o.gateGrp.traverse(m=>m.userData.oid=o.id);
  if(!free)spend(d.cost,'build');OBJ.set(o.id,o);S.dirtyPaths=S.dirtyScen=true;invalidateDF();return o;}
@@ -90,7 +95,7 @@ function bulldozeTile(k){if(!G.land[k])return null;const t=G.type[k],els=elsAt(k
 function releaseRiders(o){for(const g of [...o.queue,...o.riders]){g.state='walk';g.k0=g.k1=o.gate;g.t=1;g.target=null;g.rideId=0;}o.queue=[];o.riders=[];if(o.cars)setSeats(o);}
 function destroyObj(o){if(o.grp)scene.remove(o.grp);if(o.stageGrp)scene.remove(o.stageGrp);if(o.gateGrp&&o.kind==='ride')scene.remove(o.gateGrp);}
 function removeObj(o){releaseRiders(o);
- if(o.kind==='ride'){for(let j=o.j0;j<o.j0+o.s;j++)for(let i=o.i0;i<o.i0+o.s;i++){const k=ti(i,j);G.type[k]=TY.GRASS;G.own[k]=-1;}G.type[o.gate]=TY.GRASS;G.own[o.gate]=-1;earn(Math.round(o.def.cost*.5),'build',true);}
+ if(o.kind==='ride'){for(let j=o.j0;j<o.j0+o.h;j++)for(let i=o.i0;i<o.i0+o.w;i++){const k=ti(i,j);G.type[k]=TY.GRASS;G.own[k]=-1;}G.type[o.gate]=TY.GRASS;G.own[o.gate]=-1;earn(Math.round(o.def.cost*.5),'build',true);}
  else if(o.kind==='stall'){const k=ti(o.i,o.j);G.type[k]=TY.GRASS;G.own[k]=-1;earn(Math.round(o.def.cost*.5),'build',true);}
  else{o.pieces.forEach((pc,i)=>unoccupy(o,pc.gen,i));G.type[o.gate]=TY.GRASS;G.own[o.gate]=-1;earn(Math.round(o.cost*.5),'build',true);}
  destroyObj(o);OBJ.delete(o.id);for(const s of STAFF)if(s.fix===o.id){s.fix=null;s.target=-1;}
@@ -261,13 +266,19 @@ function serialize(){const objs=[];for(const o of OBJ.values()){
  else{const f=DIRV[o.start.d];objs.push({k:'coaster',name:o.name,col:o.col,i:toTile(o.start.x+f[0]*T/2),j:toTile(o.start.z+f[1]*T/2),d:o.start.d,pcs:o.pieces.slice(3).map(p=>[p.t,p.p1,p.side||0,p.chain?1:0,p.brake?1:0]),price:o.price,status:o.status==='broken'||o.status==='test'?'open':o.status,income:o.income,rt:o.ridersTotal,rel:o.rel});}}
  const paths=[],adds=[],scen=[],water=[],wet=[],els=[],hills=[];for(let k=0;k<N*N;k++){if(G.h[k])hills.push([k,G.h[k]]);if(G.type[k]===TY.WATER)water.push(k);if(G.type[k]===TY.PATH){paths.push(k);if(G.wet[k])wet.push(k);}if(G.add[k])adds.push([k,G.add[k]]);if(G.scen[k]&&G.type[k]===TY.SCEN)scen.push([k,G.scen[k],G.rot[k]]);}
  for(let n=0;n<PE.length;n++)if(PE[n])els.push([n,PE[n]]);
- return {v:2,water,wet,els,hills,S:{money:S.money,sandbox:S.sandbox,time:S.time,month:S.month,year:S.year,monthT:S.monthT,rating:S.rating,entry:S.entry,parkOpen:S.parkOpen,name:S.name,won:S.won,lost:S.lost,guestsTotal:S.guestsTotal,fin:S.fin,last:S.last,earned:S.earned,tier:S.tier},land:landStr(),paths,adds,scen,objs,staff:STAFF.map(s=>s.role),guests:GUESTS.length,cam:{x:CAM.x,z:CAM.z,yaw:CAM.yawT,dist:CAM.distT}};}
+ return {v:3,n:N,water,wet,els,hills,S:{money:S.money,sandbox:S.sandbox,time:S.time,month:S.month,year:S.year,monthT:S.monthT,rating:S.rating,entry:S.entry,parkOpen:S.parkOpen,name:S.name,won:S.won,lost:S.lost,guestsTotal:S.guestsTotal,fin:S.fin,last:S.last,earned:S.earned,tier:S.tier},land:landStr(),paths,adds,scen,objs,staff:STAFF.map(s=>s.role),guests:GUESTS.length,cam:{x:CAM.x,z:CAM.z,yaw:CAM.yawT,dist:CAM.distT}};}
 function lsGet(){try{return localStorage.getItem(SAVE_KEY);}catch(e){return null;}}
 function lsSet(v){try{localStorage.setItem(SAVE_KEY,v);return true;}catch(e){return false;}}
 function saveGame(quiet){if(S.mode!=='play')return;const ok=lsSet(JSON.stringify(serialize()));if(!quiet)toast(ok?'💾 הפארק נשמר':'לא הצלחתי לשמור בדפדפן הזה',ok?'good':'bad');}
 function resetWorld(){for(const o of OBJ.values())destroyObj(o);OBJ.clear();GUESTS.length=0;STAFF.length=0;G.type.fill(0);G.own.fill(-1);G.add.fill(0);G.scen.fill(0);G.rot.fill(0);G.litter.fill(0);G.bin.fill(0);G.wet.fill(0);G.h.fill(0);PE.fill(0);for(const a of TRK)a.length=0;
  for(const f of FOUNT.values())scene.remove(f);FOUNT.clear();invalidateDF();G.type[PARK_K]=TY.PARK;G.land.fill(1);S.earned=0;S.tier=0;S.fresh=[];S.dirtyPaths=S.dirtyScen=S.dirtyLitter=S.dirtyHills=S.dirtyLand=true;for(const k in TH)delete TH[k];spawnAcc=0;}
-function loadGame(d){resetWorld();Object.assign(S,d.S);S.fin=d.S.fin||mkFin();landLoad(d.land);
+// a park saved on the old 40×40 grid moves, tile for tile, into the original park by the gate
+function remapSave(d){if((d.n||OLD_N)===N)return d;const K=oldK,nd=n=>((n/(OLD_N*OLD_N))|0)*NN+K(n%(OLD_N*OLD_N));
+ const r={...d,n:N,hills:(d.hills||[]).map(([k,h])=>[K(k),h]),water:(d.water||[]).map(K),decks:(d.decks||[]).map(([k,...a])=>[K(k),...a]),paths:(d.paths||[]).map(K),wet:(d.wet||[]).map(K),
+  els:(d.els||[]).map(([n,c])=>[nd(n),c]),adds:(d.adds||[]).map(([k,a])=>[K(k),a]),scen:(d.scen||[]).map(([k,...a])=>[K(k),...a]),
+  objs:(d.objs||[]).map(q=>q.k==='ride'?{...q,i0:q.i0+OI,j0:q.j0+OJ}:{...q,i:q.i+OI,j:q.j+OJ})};
+ if(d.cam)r.cam={...d.cam,x:d.cam.x+OI*T-(HALF-OLD_N*T/2),z:d.cam.z+OJ*T-(HALF-OLD_N*T/2)};return r;}
+function loadGame(d){d=remapSave(d);resetWorld();Object.assign(S,d.S);S.fin=d.S.fin||mkFin();landLoad(d.land);
  if(d.S.earned===undefined){S.earned=UNLOCK[UNLOCK.length-1];S.tier=UNLOCK.length-1;} // parks saved before unlocks: everything stays open
  S.fresh=[];
  for(const [k,h] of d.hills||[])G.h[k]=h;

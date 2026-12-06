@@ -76,7 +76,7 @@ function pickItem(id){if(isLocked(id)){sfx('err');toast(lockMsg(id),'bad');retur
  if(TOOL.ghost){TOOL.ghost.visible=false;scene.add(TOOL.ghost);}
  setHint(HINTS[kind]||'');if(innerWidth<760)closePal();}
 function placeGhost(g,x,z,rot,ok,y=0){if(!g)return;g.visible=true;g.position.set(x,y,z);g.rotation.y=rot*Math.PI/2;ghostState(g,ok);}
-function autoRotRide(key,i0,j0,cur){const s=RIDES[key].s;for(let q=0;q<4;q++){const r=(cur+q)%4;if(rideOK(key,i0,j0,r)&&nearPath(ti(...rideGateTile(i0,j0,s,r))))return r;}return cur;}
+function autoRotRide(key,i,j,cur){for(let q=0;q<4;q++){const r=(cur+q)%4,[i0,j0]=rideAnchor(key,i,j,r);if(rideOK(key,i0,j0,r)&&nearPath(ti(...rideGate(key,i0,j0,r))))return r;}return cur;}
 function autoRotStall(i,j,cur){for(let q=0;q<4;q++){const r=(cur+q)%4,a=i+DIRV[r][0],b=j+DIRV[r][1];if(inB(a,b)&&walk(ti(a,b)))return r;}return cur;}
 function hoverAt(cx,cy){const p=groundAt(cx,cy);if(!p){hl.visible=hl2.visible=false;return null;}TOOL.hover={i:toTile(p.x),j:toTile(p.z)};updateGhost();return TOOL.hover;}
 function showHL2(i,j){if(!inB(i,j))return;hl2.visible=true;hl2.position.set(tc(i),.27+CENV[ti(i,j)],tc(j));}
@@ -93,7 +93,7 @@ function updateGhost(force){const h=TOOL.hover;if(!h||B.o||PB.on)return;const {i
  if(kind==='add'){setHL(i,j,1,1,canAdd(k));return;}
  if(kind==='scen'){const ok=canScen(k,key);setHL(i,j,1,1,ok);placeGhost(TOOL.ghost,tc(i),tc(j),DECOR[key]?TOOL.rot:0,ok,CENV[k]);return;}
  if(kind==='stall'){if(!TOOL.manual)TOOL.rot=autoRotStall(i,j,TOOL.rot);const ok=tilesFree(i,j,1,1);setHL(i,j,1,1,ok);placeGhost(TOOL.ghost,tc(i),tc(j),TOOL.rot,ok);showHL2(i+DIRV[TOOL.rot][0],j+DIRV[TOOL.rot][1]);return;}
- if(kind==='ride'){const s=RIDES[key].s,i0=i-Math.floor((s-1)/2),j0=j-Math.floor((s-1)/2);if(!TOOL.manual)TOOL.rot=autoRotRide(key,i0,j0,TOOL.rot);const ok=rideOK(key,i0,j0,TOOL.rot);setHL(i0,j0,s,s,ok);placeGhost(TOOL.ghost,tc(i0)+(s-1)*T/2,tc(j0)+(s-1)*T/2,TOOL.rot,ok,inB(i0,j0)&&inB(i0+s-1,j0+s-1)?rideStage(i0,j0,s):0);showHL2(...rideGateTile(i0,j0,s,TOOL.rot));TOOL.place={i0,j0,ok};return;}
+ if(kind==='ride'){if(!TOOL.manual)TOOL.rot=autoRotRide(key,i,j,TOOL.rot);const [i0,j0,w,h]=rideAnchor(key,i,j,TOOL.rot),ok=rideOK(key,i0,j0,TOOL.rot);setHL(i0,j0,w,h,ok);placeGhost(TOOL.ghost,tc(i0)+(w-1)*T/2,tc(j0)+(h-1)*T/2,TOOL.rot,ok,inB(i0,j0)&&inB(i0+w-1,j0+h-1)?rideStage(i0,j0,w,h):0);showHL2(...rideGate(key,i0,j0,TOOL.rot));TOOL.place={i0,j0,w,h,ok};return;}
  if(kind==='station'||kind==='design'){const d=TOOL.rot,f=DIRV[d],si=i-f[0],sj=j-f[1];let gens,ok;
   if(kind==='station'){const info=stationInfo(si,sj,d);ok=stationOK(info);let st=info.st;gens=[];for(let q=0;q<3;q++){const g=pieceGen(st,{t:'S',p1:0});gens.push({gen:g});st=g.end;}showHL2(...info.gate);}
   else{const D=genDesign(si,sj,d,DESIGNS[key].code);ok=designOK(D)&&canAfford(designCost(key));gens=D?D.gens:[];if(D)showHL2(...D.info.gate);}
@@ -117,7 +117,7 @@ function applyAt(i,j,drag){if(!inB(i,j))return;const k=ti(i,j),id=TOOL.item||'',
  if(kind==='scen'){if(setScen(k,key,false,DECOR[key]?TOOL.rot:undefined))sfx('build');else if(!drag)sfx('err');TOOL.lastKey='';return;}
  if(drag)return;updateGhost(true);
  if(kind==='stall'){if(!tilesFree(i,j,1,1)){sfx('err');return;}if(!canAfford(STALLS[key].cost))return noMoney();const o=placeStall(key,i,j,TOOL.rot);sfx('build');if(o.front<0||!walk(o.front))toast(`${o.name} לא פונה לשביל — המבקרים לא יגיעו אליו`,'bad',o);TOOL.lastKey='';return;}
- if(kind==='ride'){const pl=TOOL.place;if(!pl||!pl.ok){sfx('err');if(pl&&!landFree(pl.i0,pl.j0,RIDES[key].s,RIDES[key].s))toast(LAND_ERR,'bad');return;}if(!canAfford(RIDES[key].cost))return noMoney();const o=placeRide(key,pl.i0,pl.j0,TOOL.rot);sfx('build');
+ if(kind==='ride'){const pl=TOOL.place;if(!pl||!pl.ok){sfx('err');if(pl&&!landFree(pl.i0,pl.j0,pl.w,pl.h))toast(LAND_ERR,'bad');return;}if(!canAfford(RIDES[key].cost))return noMoney();const o=placeRide(key,pl.i0,pl.j0,TOOL.rot);sfx('build');
   if(nearPath(o.gate))toast(`🎉 ${o.name} נפתח למבקרים!`,'good',o);else toast(`חברו שביל לכניסה של ${o.name} (המשבצת עם השער)`,'bad',o);TOOL.lastKey='';return;}
  if(kind==='station'){const pl=TOOL.place;if(!pl||!pl.ok){sfx('err');return;}if(!canAfford(500))return noMoney();spend(500,'build');const o=newCoaster(pl.si,pl.sj,TOOL.rot);o.cost=500;sfx('build');enterBuilder(o);return;}
  if(kind==='design'){const pl=TOOL.place;if(!pl||!pl.ok){sfx('err');if(!canAfford(designCost(key)))noMoney();return;}const o=buildDesign(key,pl.si,pl.sj,TOOL.rot);if(!o){sfx('err');return;}sfx('done');
@@ -332,7 +332,7 @@ cv.addEventListener('pointerdown',e=>{if(S.mode!=='play')return;cv.setPointerCap
  gest={m:'maybe',sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY};});
 cv.addEventListener('pointermove',e=>{const p=PT.get(e.pointerId);if(p){p.x=e.clientX;p.y=e.clientY;}if(S.mode!=='play')return;
  if(gest&&gest.m==='pinch'){if(PT.size<2)return;const [a,b]=[...PT.values()],d=Math.hypot(a.x-b.x,a.y-b.y)||1,cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,ang=Math.atan2(b.y-a.y,b.x-a.x);
-  CAM.distT=CAM.dist=clamp(CAM.distT*gest.d/d,22,240);camPan(cx-gest.cx,cy-gest.cy);let da=ang-gest.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;CAM.yawT-=da;CAM.yaw=CAM.yawT;Object.assign(gest,{d,cx,cy,ang});return;}
+  CAM.distT=CAM.dist=clamp(CAM.distT*gest.d/d,22,300);camPan(cx-gest.cx,cy-gest.cy);let da=ang-gest.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;CAM.yawT-=da;CAM.yaw=CAM.yawT;Object.assign(gest,{d,cx,cy,ang});return;}
  if(gest&&gest.m==='pan'){camPan(e.clientX-gest.x,e.clientY-gest.y);gest.x=e.clientX;gest.y=e.clientY;return;}
  if(gest&&gest.m==='orbit'){CAM.yawT-=(e.clientX-gest.x)*.006;CAM.pitch=clamp(CAM.pitch-(e.clientY-gest.y)*.004,.42,1.38);gest.x=e.clientX;gest.y=e.clientY;return;}
  if(gest&&gest.m==='maybe'&&Math.hypot(e.clientX-gest.sx,e.clientY-gest.sy)>9){gest={m:'pan',x:e.clientX,y:e.clientY,sx:gest.sx,sy:gest.sy};return;}
@@ -346,7 +346,7 @@ function endPtr(e){PT.delete(e.pointerId);if(S.mode!=='play'){gest=null;return;}
  TOOL.painting=false;if(!PT.size)gest=null;}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('pointerleave',()=>{if(!PT.size){hl.visible=false;hl2.visible=false;if(TOOL.ghost)TOOL.ghost.visible=false;TOOL.lastKey='';pbView();}});
-cv.addEventListener('wheel',e=>{e.preventDefault();if(S.mode!=='play')return;CAM.distT=clamp(CAM.distT*Math.pow(1.0013,e.deltaY),22,240);},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();if(S.mode!=='play')return;CAM.distT=clamp(CAM.distT*Math.pow(1.0013,e.deltaY),22,300);},{passive:false});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||S.mode!=='play')return;KEYS.add(e.code);
  if(e.code==='Escape'){if(!$('modal').hidden){$('modal').hidden=true;return;}if(B.o){exitBuilder();return;}if(PB.on){pbExit();return;}if(TOOL.cat!=='select'){setCat('select');return;}closeInfo();return;}
  if(B.o){if(e.code==='Enter'){buildPiece();e.preventDefault();return;}if(e.code==='Backspace'||e.code==='Delete'){undoPiece();e.preventDefault();return;}}
@@ -397,4 +397,4 @@ async function boot(d){d=d||{};
  newPark(false);CAM.distT=CAM.dist=120;CAM.pitch=.75;S.mode='title';showTitle();}
 frame();
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
-if(location.search.includes("debug"))window.__lp={DECOR,mkDecor,DMOVE,SCEN,setScen,elBuried,BTN,BTR,pbInMount,autoLift,pieceAt,simulate,trackFrom,genDesign,parseCode,pieceGen,pieceAllowed,checkPiece,DESIGNS,buildPark,PARKS,parkMap,PARK_K,setHill,stampHill,surfAt,MODE,CENV,HILLS,rideStage,rebuildHills,groundAt,RIDES,rideOK,tilesFree,checkPiece,setWater,PB,PE,pbStart,pbDo,pbUndo,pbTurn,pbExit,pbPlan,placeEl,removeEl,elErr,elsAt,nodeOf,nodeY,getDF,nbrs,setUnder,bulldozeTile,pickNode,showRiders,simPark,parkCounts,guestCap,canPath,nearPath,walk,neigh,S,OBJ,GUESTS,STAFF,TH,CAM,TOOL,B,G,placeRide,placeStall,buildDesign,setCat,pickItem,hire,setSpeed,applyAt,newPark,serialize,loadGame,enterBuilder,buildPiece,undoPiece,tryAddPiece,showInfo,setPath,startPlay,ti,tc,plotOf,plotOwned,plotBuyable,plotPrice,buyPlot,landStr,landFull,curTier,isLocked,itemTier,UNLOCK,checkUnlocks,earn,rebuildLand,LANDG,openPal,newPark,simPark};
+if(location.search.includes("debug"))window.__lp={DECOR,mkDecor,DMOVE,SCEN,setScen,elBuried,BTN,BTR,pbInMount,autoLift,pieceAt,simulate,trackFrom,genDesign,parseCode,pieceGen,pieceAllowed,checkPiece,DESIGNS,buildPark,PARKS,parkMap,PARK_K,setHill,stampHill,surfAt,MODE,CENV,HILLS,rideStage,rebuildHills,groundAt,RIDES,rideOK,tilesFree,checkPiece,setWater,PB,PE,pbStart,pbDo,pbUndo,pbTurn,pbExit,pbPlan,placeEl,removeEl,elErr,elsAt,nodeOf,nodeY,getDF,nbrs,setUnder,bulldozeTile,pickNode,showRiders,simPark,parkCounts,guestCap,canPath,nearPath,walk,neigh,S,OBJ,GUESTS,STAFF,TH,CAM,TOOL,B,G,placeRide,placeStall,buildDesign,setCat,pickItem,hire,setSpeed,applyAt,newPark,serialize,loadGame,enterBuilder,buildPiece,undoPiece,tryAddPiece,showInfo,setPath,startPlay,ti,tc,plotOf,plotOwned,plotBuyable,plotPrice,buyPlot,landStr,landFull,curTier,isLocked,itemTier,UNLOCK,checkUnlocks,earn,rebuildLand,LANDG,openPal,newPark,simPark,N,OI,OJ,OLD_N,inOrig,START_PLOTS,NPLOTS,ownedPlots,rideWH,rideAnchor,rideGate,remapSave,CCLOOP,updateGhost,camera,renderer,scene,TY,removeObj};

@@ -162,7 +162,7 @@ function rebuildHills(){S.dirtyHills=false;let any=0;for(let k=0;k<NN;k++)if(G.h
 
 /* ---------- shaping the ground ---------- */
 function hillErr(k,nh){const t=G.type[k];
- if(!G.land[k])return LAND_ERR;
+ if(!G.land[k]&&!LAND_BUILD)return LAND_ERR;
  if(t===TY.WATER)return 'אי אפשר להרים קרקע בתוך בריכה';
  if(t===TY.RIDE||t===TY.GATE)return 'יש כאן מתקן — הרסו אותו קודם';
  if(t===TY.STALL)return 'יש כאן דוכן — הרסו אותו קודם';
@@ -179,7 +179,7 @@ function hillShape(ci,cj,r,peak,seed=ci*7+cj*13){const out=[],ph=hash(seed)*6.28
  for(let j=cj-R;j<=cj+R;j++)for(let i=ci-R;i<=ci+R;i++){if(!inB(i,j))continue;const dx=i-ci,dz=j-cj,an=Math.atan2(dz,dx),wob=1+.2*Math.sin(3*an+ph)+.12*Math.sin(5*an+ph2);
   const d=Math.hypot(dx,dz)/((r+.5)*wob);if(d>=1)continue;const f=.55*Math.pow(1-d,1.6)+.45*(.5+.5*Math.cos(Math.PI*d));
   const v=Math.round(peak*f*(.9+.2*hash(i*31+j*17+seed)));if(v>0)out.push([ti(i,j),Math.min(HMAX,v)]);}return out;}
-function stampHill(ci,cj,r,peak,free,cap){let n=0,err='';for(const [k,v0] of hillShape(ci,cj,r,peak)){const v=cap?Math.min(v0,cap(k)):v0;if(v<=G.h[k])continue;const e=setHill(k,v,free);if(e)err=err||e;else n++;}return {n,err};}
+function stampHill(ci,cj,r,peak,free,cap,seed){let n=0,err='';for(const [k,v0] of hillShape(ci,cj,r,peak,seed)){const v=cap?Math.min(v0,cap(k)):v0;if(v<=G.h[k])continue;const e=setHill(k,v,free);if(e)err=err||e;else n++;}return {n,err};}
 const HILL_ITEMS={up:{n:'הרמת קרקע',s:'גררו להרמה · מטר בכל פעם',p:HILLC.raise},down:{n:'הנמכת קרקע',s:'גררו להנמכה · מטר בכל פעם',p:HILLC.lower},
  flat:{n:'יישור',s:'מחזיר את הקרקע לגובה הדשא',p:HILLC.lower},hill:{n:'גבעה',s:'גבעה ירוקה של 6 מ׳',p:0,r:2,peak:6},mount:{n:'הר',s:'הר סלעי של 13 מ׳ — חצבו בו מנהרות',p:0,r:4,peak:13},
  peak:{n:'פסגה מושלגת',s:'הר ענק של 22 מ׳ עם שלג בפסגה',p:0,r:6,peak:22}};
@@ -187,15 +187,15 @@ function stampCost(r,peak){return hillShape(GI,GI,r,peak).reduce((s,[,v])=>s+v,0
 for(const it of Object.values(HILL_ITEMS))if(it.r)it.p=stampCost(it.r,it.peak);
 
 /* ---------- stages: rides on a hill stand on a deck at their highest tile ---------- */
-function rideStage(i0,j0,s){let m=0;for(let j=j0;j<j0+s;j++)for(let i=i0;i<i0+s;i++)if(inB(i,j))m=Math.max(m,G.h[ti(i,j)]);return m;}
+function rideStage(i0,j0,s,h=s){let m=0;for(let j=j0;j<j0+h;j++)for(let i=i0;i<i0+s;i++)if(inB(i,j))m=Math.max(m,G.h[ti(i,j)]);return m;}
 const STG={deck:0x9a7048,trim:0x6e4c30,leg:0x8a8478,foot:0x6f6a60,lift:0xe8433f,glass:0xbfe3ff};
-function mkStage(o){const y=o.stage,s=o.s,cx=tc(o.i0)+(s-1)*T/2,cz=tc(o.j0)+(s-1)*T/2,W=s*T,L=[];
- L.push([new THREE.BoxGeometry(W+.3,.45,W+.3),STG.deck,Mx(cx,y-.22,cz)],[new THREE.BoxGeometry(W+.5,.2,W+.5),STG.trim,Mx(cx,y-.55,cz)]);
- for(let j=o.j0;j<o.j0+s;j++)for(let i=o.i0;i<o.i0+s;i++){const hgt=y-.6;if(hgt<.2)continue;
+function mkStage(o){const y=o.stage,s=o.w||o.s,sh=o.h||o.s,cx=tc(o.i0)+(s-1)*T/2,cz=tc(o.j0)+(sh-1)*T/2,W=s*T,D=sh*T,L=[];
+ L.push([new THREE.BoxGeometry(W+.3,.45,D+.3),STG.deck,Mx(cx,y-.22,cz)],[new THREE.BoxGeometry(W+.5,.2,D+.5),STG.trim,Mx(cx,y-.55,cz)]);
+ for(let j=o.j0;j<o.j0+sh;j++)for(let i=o.i0;i<o.i0+s;i++){const hgt=y-.6;if(hgt<.2)continue;
   for(const [ox,oz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const x=tc(i)+ox*(T/2-.55),z=tc(j)+oz*(T/2-.55);L.push([new THREE.BoxGeometry(.42,hgt,.42),STG.leg,Mx(x,hgt/2,z)]);}
   L.push([new THREE.BoxGeometry(T-.8,.22,.22),STG.trim,Mx(tc(i),hgt*.5,tc(j)-(T/2-.55))],[new THREE.BoxGeometry(T-.8,.22,.22),STG.trim,Mx(tc(i),hgt*.5,tc(j)+(T/2-.55))]);}
  // a lift beside the gate brings the riders up
- const [gx,gz]=DIRV[o.rot],lx=tc(o.i0)+(s-1)*T/2+gx*(W/2-.2),lz=tc(o.j0)+(s-1)*T/2+gz*(W/2-.2),px=-gz,pz=gx,ofs=1.25;
+ const [gx,gz]=DIRV[o.rot],lx=cx+gx*(W/2-.2),lz=cz+gz*(D/2-.2),px=-gz,pz=gx,ofs=1.25;
  const bx=lx+px*ofs,bz=lz+pz*ofs,top=y+2.6;
  for(const [ax,az] of [[-.6,-.6],[.6,-.6],[-.6,.6],[.6,.6]])L.push([new THREE.BoxGeometry(.16,top,.16),STG.lift,Mx(bx+ax,top/2,bz+az)]);
  L.push([new THREE.BoxGeometry(1.5,.25,1.5),STG.lift,Mx(bx,top,bz)],[new THREE.BoxGeometry(1.0,1.9,1.0),STG.glass,Mx(bx,y+.95,bz)],[new THREE.BoxGeometry(1.4,.3,1.4),STG.foot,Mx(bx,.15,bz)]);

@@ -5,7 +5,10 @@
 // Roller coasters are fitted next, each with a mountain raised over part of its track so the train
 // dives through tunnels, then rides, stalls, gardens and forests. Every park opens in free-build mode
 // (unlimited money) with staff hired and guests already walking around.
-function mkBuilder(seed){const r=seeded(seed),B={r,log:[],keepK:new Set([PARK_K]),cap:null};
+// Recipes use the coordinates of the original 40×40 park; the builder moves them to where that park lies in the
+// world (OI,OJ), and works only inside it, so every park comes out as it was designed.
+function mkBuilder(seed){const r=seeded(seed),B={r,log:[],keepK:new Set([PARK_K]),cap:null,K:[]};
+ const inO=(i,j)=>i>=0&&j>=0&&i<OLD_N&&j<OLD_N;for(let j=OJ;j<N;j++)for(let i=OI;i<OI+OLD_N;i++)B.K.push(ti(i,j));
  for(let j=N-9;j<N;j++)B.keepK.add(ti(GI,j));
  const shuffleBy=a=>{a.sort((x,y)=>x[0]-y[0]);return a;};
  // tiles to keep flat (the entrance, coaster stations): mountains slope down around them
@@ -13,24 +16,24 @@ function mkBuilder(seed){const r=seeded(seed),B={r,log:[],keepK:new Set([PARK_K]
  B.capF=()=>{if(B.cap)return B.cap;const d=new Int16Array(NN).fill(999),q=[];for(const k of B.keepK){d[k]=0;q.push(k);}
   for(let h=0;h<q.length;h++){const k=q[h],i=k%N,j=(k/N)|0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const a=i+di,b=j+dj;if(!inB(a,b))continue;const n=ti(a,b);if(d[n]>d[k]+1){d[n]=d[k]+1;q.push(n);}}}
   B.cap=new Float32Array(NN);for(let k=0;k<NN;k++)B.cap[k]=Math.max(0,d[k]-1)*4.5;return B.cap;};
- B.hill=(ci,cj,rad,peak)=>{const c=B.capF();return stampHill(ci,cj,rad,peak,true,k=>c[k]);};
- B.p=(i,j)=>{if(inB(i,j)&&G.type[ti(i,j)]!==TY.PATH)setPath(ti(i,j),true);};
+ B.hill=(ci,cj,rad,peak)=>{const c=B.capF();return stampHill(ci+OI,cj+OJ,rad,peak,true,k=>c[k],ci*7+cj*13);};
+ B.p=(i,j)=>{i+=OI;j+=OJ;if(inB(i,j)&&G.type[ti(i,j)]!==TY.PATH)setPath(ti(i,j),true);};
  // an orthogonal segment: along i first, then along j
  B.line=(i0,j0,i1,j1)=>{let i=i0,j=j0;B.p(i,j);while(i!==i1){i+=Math.sign(i1-i0);B.p(i,j);}while(j!==j1){j+=Math.sign(j1-j0);B.p(i,j);}};
  B.poly=pts=>{for(let n=1;n<pts.length;n++)B.line(...pts[n-1],...pts[n]);};
  B.ring=(i0,j0,i1,j1)=>B.poly([[i0,j0],[i1,j0],[i1,j1],[i0,j1],[i0,j0]]);
  B.plaza=(i0,j0,i1,j1)=>{for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)B.p(i,j);};
  const ellipse=(i0,j0,i1,j1,f)=>{const ci=(i0+i1)/2,cj=(j0+j1)/2,ri=(i1-i0)/2+.5,rj=(j1-j0)/2+.5;
-  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){if(!inB(i,j))continue;const d=((i-ci)/ri)**2+((j-cj)/rj)**2;if(d<=1+(hash(i*13+j*7+seed)-.5)*.3)f(ti(i,j));}};
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){if(!inO(i,j))continue;const d=((i-ci)/ri)**2+((j-cj)/rj)**2;if(d<=1+(hash(i*13+j*7+seed)-.5)*.3)f(ti(i+OI,j+OJ));}};
  B.pond=(i0,j0,i1,j1)=>ellipse(i0,j0,i1,j1,k=>setWater(k,true));
  B.island=(i0,j0,i1,j1)=>ellipse(i0,j0,i1,j1,k=>{if(G.type[k]===TY.WATER)G.type[k]=TY.GRASS;});
  // a river w tiles wide along an orthogonal polyline
  B.river=(pts,w=2)=>{for(let n=1;n<pts.length;n++){const [i0,j0]=pts[n-1],[i1,j1]=pts[n];
-  for(let j=Math.min(j0,j1);j<=Math.max(j0,j1)+(i0===i1?0:w-1);j++)for(let i=Math.min(i0,i1);i<=Math.max(i0,i1)+(i0===i1?w-1:0);i++)if(inB(i,j))setWater(ti(i,j),true);}};
+  for(let j=Math.min(j0,j1);j<=Math.max(j0,j1)+(i0===i1?0:w-1);j++)for(let i=Math.min(i0,i1);i<=Math.max(i0,i1)+(i0===i1?w-1:0);i++)if(inO(i,j))setWater(ti(i+OI,j+OJ),true);}};
  // an arched footbridge 4 m up: from path tile (i,j) towards d, over `span` tiles, landing on a path
  B.bridge=(i,j,d,span)=>{const [dx,dz]=DIRV[d],at=s=>[i+dx*s,j+dz*s],placed=[],back=2+(d+2)%4;
   const plan=[[1,0,2+d],[2,1,2+d]];for(let s=0;s<span;s++)plan.push([3+s,2,1]);plan.push([3+span,1,back],[4+span,0,back]);
-  for(const [s,lv,c] of plan){const [a,b]=at(s),e=inB(a,b)?placeEl(ti(a,b),lv,c,true):'edge';if(e){for(const n of placed)removeEl(n,0);B.log.push('bridge at '+i+','+j+': '+e);B.line(i,j,...at(5+span));return false;}placed.push(nodeOf(ti(a,b),lv));}
+  for(const [s,lv,c] of plan){const [a,b]=at(s),e=inO(a,b)?placeEl(ti(a+OI,b+OJ),lv,c,true):'edge';if(e){for(const n of placed)removeEl(n,0);B.log.push('bridge at '+i+','+j+': '+e);B.line(i,j,...at(5+span));return false;}placed.push(nodeOf(ti(a+OI,b+OJ),lv));}
   B.p(...at(5+span));return true;};
  // a path from tile k (a ride or coaster gate) to the nearest existing walkway
  B.connect=k=>{if(nearPath(k))return true;const prev=new Int32Array(NN).fill(-2),q=[];for(const n of neigh(k))if(canPath(n)){prev[n]=-1;q.push(n);}
@@ -39,7 +42,7 @@ function mkBuilder(seed){const r=seeded(seed),B={r,log:[],keepK:new Set([PARK_K]
  // a ready-made coaster near (ci,cj), station on level ground; then a mountain over part of its track
  // a ready-made coaster near (ci,cj), station on level ground, placed where most of its track crosses dry
  // open ground away from the station; then a ridge is raised over part of the track
- B.coaster=(key,ci,cj,rad=14,frac=.5,maxH=HMAX)=>{const c=[];for(let j=cj-rad;j<=cj+rad;j++)for(let i=ci-rad;i<=ci+rad;i++)if(inB(i,j))for(let d=0;d<4;d++)c.push([Math.hypot(i-ci,j-cj)+r()*1.5,i,j,d]);shuffleBy(c);
+ B.coaster=(key,ci,cj,rad=14,frac=.5,maxH=HMAX)=>{const c=[];for(let j=cj-rad;j<=cj+rad;j++)for(let i=ci-rad;i<=ci+rad;i++)if(inO(i,j))for(let d=0;d<4;d++)c.push([Math.hypot(i-ci,j-cj)+r()*1.5,i+OI,j+OJ,d]);shuffleBy(c);
   const buryable=(D,st)=>{const cap=B.capF();let n=0;D.gens.forEach(({gen},gi)=>{if(gi<3)return;for(const [i,j] of gen.tiles){if(!inB(i,j))continue;const k=ti(i,j),t=G.type[k];
     if((t===TY.GRASS||t===TY.SCEN||t===TY.PATH&&!G.wet[k])&&cap[k]>=6&&st.every(s=>Math.max(Math.abs(s%N-i),Math.abs(((s/N)|0)-j))>=4))n++;}});return n;};
   for(const flat of [true,false]){let best=null,bs=-1e9,seen=0;
@@ -58,35 +61,35 @@ function mkBuilder(seed){const r=seeded(seed),B={r,log:[],keepK:new Set([PARK_K]
   if(cn){const ci=Math.round(cx/cn),cj=Math.round(cz/cn),c2=B.capF();stampHill(ci,cj,3,Math.min(maxH,top+4),true,k=>Math.min(c2[k],maxH));}};
  // a ride whose gate touches a path; near (ci,cj) when given, otherwise anywhere; on a stage no higher than maxSt
  B.ride=(type,ci,cj,maxSt=6)=>{if(!RIDES[type]){B.log.push('unknown ride '+type);return null;}const s=RIDES[type].s,c=[];
-  for(let j0=0;j0<=N-s;j0++)for(let i0=0;i0<=N-s;i0++)for(let rot=0;rot<4;rot++)c.push([ci===undefined?r():Math.hypot(i0+s/2-ci,j0+s/2-cj)+r()*.8,i0,j0,rot]);
+  for(let j0=0;j0<=OLD_N-s;j0++)for(let i0=0;i0<=OLD_N-s;i0++)for(let rot=0;rot<4;rot++)c.push([ci===undefined?r():Math.hypot(i0+s/2-ci,j0+s/2-cj)+r()*.8,i0+OI,j0+OJ,rot]);
   for(const [,i0,j0,rot] of shuffleBy(c)){if(!rideOK(type,i0,j0,rot)||rideStage(i0,j0,s)>maxSt)continue;const [gi,gj]=rideGateTile(i0,j0,s,rot);if(!inB(gi,gj)||!nearPath(ti(gi,gj)))continue;return placeRide(type,i0,j0,rot,true);}
   B.log.push('ride '+type);return null;};
  B.rides=list=>{for(const t of list)B.ride(t);};
- B.stall=type=>{const c=[];for(let k=0;k<NN;k++){const t=G.type[k];if(t!==TY.GRASS&&t!==TY.SCEN)continue;const i=k%N,j=(k/N)|0;
+ B.stall=type=>{const c=[];for(const k of B.K){const t=G.type[k];if(t!==TY.GRASS&&t!==TY.SCEN)continue;const i=k%N,j=(k/N)|0;
    for(let rot=0;rot<4;rot++){const a=i+DIRV[rot][0],b=j+DIRV[rot][1];if(inB(a,b)&&G.type[ti(a,b)]===TY.PATH&&!G.wet[ti(a,b)])c.push([r()+G.h[k]*.2,i,j,rot]);}}
   for(const [,i,j,rot] of shuffleBy(c)){if(!tilesFree(i,j,1,1))continue;if([...OBJ.values()].some(o=>o.kind==='stall'&&Math.abs(o.i-i)+Math.abs(o.j-j)<(o.type===type?10:3)))continue;return placeStall(type,i,j,rot,true);}
   B.log.push('stall '+type);return null;};
  B.stalls=list=>{for(const t of list)B.stall(t);};
  // benches, bins and lamps along the walkways
- B.adds=(every=4,mix=[1,2,3])=>{let n=0;for(let k=0;k<NN;k++){if(!canAdd(k))continue;const i=k%N,j=(k/N)|0;if((i*7+j*13)%every)continue;G.add[k]=mix[n++%mix.length];}};
+ B.adds=(every=4,mix=[1,2,3])=>{let n=0;for(const k of B.K){if(!canAdd(k))continue;const i=k%N-OI,j=((k/N)|0)-OJ;if((i*7+j*13)%every)continue;G.add[k]=mix[n++%mix.length];}};
  // forests: denser on the mountains, none above the snow line
- B.trees=(dens,kinds,hillKind)=>{for(let k=0;k<NN;k++){if(G.type[k]!==TY.GRASS||G.h[k]>=15||r()>dens*(G.h[k]?1.8:1))continue;setScen(k,G.h[k]&&hillKind?hillKind:kinds[(r()*kinds.length)|0],true);}};
+ B.trees=(dens,kinds,hillKind)=>{for(const k of B.K){if(G.type[k]!==TY.GRASS||G.h[k]>=15||r()>dens*(G.h[k]?1.8:1))continue;setScen(k,G.h[k]&&hillKind?hillKind:kinds[(r()*kinds.length)|0],true);}};
  // flower beds and hedges beside the walkways
- B.garden=(dens,kinds=['flowers','hedge'])=>{for(let k=0;k<NN;k++){if(G.type[k]!==TY.GRASS||G.h[k]||!neigh(k).some(walk)||r()>dens)continue;setScen(k,kinds[(r()*kinds.length)|0],true);}};
+ B.garden=(dens,kinds=['flowers','hedge'])=>{for(const k of B.K){if(G.type[k]!==TY.GRASS||G.h[k]||!neigh(k).some(walk)||r()>dens)continue;setScen(k,kinds[(r()*kinds.length)|0],true);}};
  // decorations beside the walkways, facing them, spread apart; the lighthouse and the garden bridge by the water
  B.decor=list=>{const placed=[];for(const key of list){if(!DECOR[key])continue;const wantWet=key==='lighthouse'||key==='fbridge';let done=false;
   for(const wet of wantWet?[true,false]:[false]){const c=[];
-   for(let k=0;k<NN;k++){if(G.type[k]!==TY.GRASS||G.h[k]||!canScen(k,key))continue;const i=k%N,j=(k/N)|0;let pd=-1;
+   for(const k of B.K){if(G.type[k]!==TY.GRASS||G.h[k]||!canScen(k,key))continue;const i=k%N,j=(k/N)|0;let pd=-1;
     for(let d=0;d<4;d++){const a=i+DIRV[d][0],b=j+DIRV[d][1];if(inB(a,b)&&walk(ti(a,b))&&!G.wet[ti(a,b)]){pd=d;break;}}if(pd<0)continue;
     let w=0;if(wet)for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){const a=i+di,b=j+dj;if(inB(a,b)&&G.type[ti(a,b)]===TY.WATER)w++;}if(wet&&!w)continue;
     const far=placed.reduce((m,p)=>Math.min(m,Math.abs(p%N-i)+Math.abs(((p/N)|0)-j)),99);if(far<4)continue;c.push([r()-w*.15-Math.min(far,14)*.04,k,pd]);}
    if(!c.length)continue;const [,k,pd]=shuffleBy(c)[0];setScen(k,key,true,pd);placed.push(k);done=true;break;}
   if(!done)B.log.push('decor '+key);}};
- B.fountains=n=>{const c=[];for(let k=0;k<NN;k++)if(G.type[k]===TY.GRASS&&!G.h[k]&&neigh(k).filter(walk).length>=2)c.push([r(),k]);for(const [,k] of shuffleBy(c).slice(0,n))setScen(k,'fountain',true);};
+ B.fountains=n=>{const c=[];for(const k of B.K)if(G.type[k]===TY.GRASS&&!G.h[k]&&neigh(k).filter(walk).length>=2)c.push([r(),k]);for(const [,k] of shuffleBy(c).slice(0,n))setScen(k,'fountain',true);};
  // the entrance boulevard: fountains and flowers on both sides of the main path
  B.entrance=()=>{for(let j=N-8;j<=N-3;j+=2){for(const di of [-1,1])setScen(ti(GI+di,j),j%4?'flowers':'fountain',true);}for(const di of [-2,2])for(let j=N-8;j<=N-2;j++)setScen(ti(GI+di,j),'hedge',true);};
  B.staff=(mech,clean)=>{for(let q=0;q<mech;q++)hire('mech',true);for(let q=0;q<clean;q++)hire('clean',true);};
- B.guests=n=>{const ws=[];for(let k=0;k<NN;k++)if(G.type[k]===TY.PATH&&!G.wet[k])ws.push(k);
+ B.guests=n=>{const ws=[];for(const k of B.K)if(G.type[k]===TY.PATH&&!G.wet[k])ws.push(k);
   for(let q=0;q<n&&ws.length;q++){const g=spawnGuest();g.k0=g.k1=ws[(r()*ws.length)|0];g.state='walk';g.t=1;g.timeIn=rnd(0,240);posG(g);}};
  return B;}
 
@@ -143,8 +146,11 @@ const PARKS=[
 function buildPark(def){resetWorld();
  Object.assign(S,{money:1e7,sandbox:true,time:0,month:0,year:1,monthT:0,rating:760,entry:0,parkOpen:true,won:false,lost:false,guestsTotal:0,fin:mkFin(),last:null,name:def.n});
  for(let j=N-2;j>=N-9;j--)G.type[ti(GI,j)]=TY.PATH;invalidateDF();
- const B=mkBuilder(def.seed);def.build(B);B.guests(160);
- CAM.x=tc(GI);CAM.z=tc(21);CAM.yaw=CAM.yawT=0;CAM.dist=CAM.distT=150;setParkSign();
+ // built inside the original park (mountains may spill over its edge), then all the land is yours, with wild woods around
+ const B=mkBuilder(def.seed);landStart();LAND_BUILD=true;try{def.build(B);}finally{LAND_BUILD=false;}landAll();
+ const rw=seeded(def.seed+7);for(let k=0;k<NN;k++){const i=k%N,j=(k/N)|0;if(inOrig(i,j)||G.type[k]!==TY.GRASS||G.h[k]>=15||rw()>(G.h[k]?.16:.06))continue;setScen(k,G.h[k]||rw()<.4?'pine':'oak',true);}
+ B.guests(160);
+ CAM.x=tc(GI);CAM.z=tc(21+OJ);CAM.yaw=CAM.yawT=0;CAM.dist=CAM.distT=150;setParkSign();
  S.dirtyPaths=S.dirtyScen=S.dirtyHills=true;return B.log;}
 // a text map of the park, for checking layouts while designing them
 function parkMap(){const ch={[TY.GRASS]:'.',[TY.PATH]:'#',[TY.RIDE]:'R',[TY.STALL]:'S',[TY.GATE]:'G',[TY.SCEN]:'t',[TY.PARK]:'P',[TY.TRACK]:'T',[TY.WATER]:'~',[TY.DECK]:'D'},hc='0123456789abcdefghijklmno';let s='';

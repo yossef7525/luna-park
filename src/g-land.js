@@ -1,12 +1,16 @@
 /* ================= land you can buy, and rides that unlock as the park earns ================= */
-// The park is cut into 5×5 plots of 8×8 tiles (32×32 m). A new scenario park owns the six plots around the
-// entrance; the rest is wild meadow you buy plot by plot, next to land you already own. Free build and the
-// ready-made parks own everything.
+// The world is N×N tiles. The park itself is the original 40×40 tiles by the main gate; around it, to the
+// left, the right and behind, lies meadow you can buy plot by plot (8×8 tiles, 32×32 m), next to land you
+// already own. Free build and the ready-made parks own everything.
 const PLOT=8,NPL=N/PLOT,NPLOTS=NPL*NPL;
-const START_PLOTS=[16,17,18,21,22,23];   // plot columns 1–3, the two rows by the entrance
+const OLD_N=40,OI=GI-OLD_N/2,OJ=N-OLD_N;                 // the original park: tiles OI..OI+39 across, OJ..N-1 deep
+const inOrig=(i,j)=>i>=OI&&i<OI+OLD_N&&j>=OJ&&j<N;
+const oldK=k=>ti(k%OLD_N+OI,((k/OLD_N)|0)+OJ);          // a tile of a park saved on the old 40×40 grid
 G.land=new Uint8Array(NN).fill(1);S.dirtyLand=true;
+let LAND_BUILD=false;                                    // a ready-made park being built: its mountains may spill over the edge
 const plotOf=k=>((((k/N)|0)/PLOT)|0)*NPL+(((k%N)/PLOT)|0);
 const plotI0=p=>(p%NPL)*PLOT,plotJ0=p=>((p/NPL)|0)*PLOT;
+const START_PLOTS=[];for(let p=0;p<NPLOTS;p++)if(inOrig(plotI0(p),plotJ0(p))&&inOrig(plotI0(p)+PLOT-1,plotJ0(p)+PLOT-1))START_PLOTS.push(p);
 const plotOwned=p=>G.land[ti(plotI0(p),plotJ0(p))]===1;
 const ownedPlots=()=>{let n=0;for(let p=0;p<NPLOTS;p++)if(plotOwned(p))n++;return n;};
 const LAND_ERR='🏞️ השטח הזה עוד לא שלכם — קנו אותו בלשונית "קרקע" ← "קניית שטח"';
@@ -15,15 +19,15 @@ function landStart(){G.land.fill(0);for(const p of START_PLOTS)setPlot(p,1);S.di
 function landAll(){G.land.fill(1);S.dirtyLand=true;}
 const landFull=()=>ownedPlots()===NPLOTS;
 const plotsBought=()=>Math.max(0,ownedPlots()-START_PLOTS.length);
-const plotPrice=()=>2000+600*plotsBought();
+const plotPrice=()=>3000+500*plotsBought();
 function plotBuyable(p){if(plotOwned(p))return false;const px=p%NPL,py=(p/NPL)|0;
  return [[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>{const x=px+a,y=py+b;return x>=0&&y>=0&&x<NPL&&y<NPL&&plotOwned(y*NPL+x);});}
 function buyPlot(p){if(plotOwned(p))return 'החלקה הזאת כבר שלכם';if(!plotBuyable(p))return 'אפשר לקנות רק חלקה שצמודה לשטח שלכם';
  const c=plotPrice();if(!canAfford(c))return 'אין מספיק כסף בקופה';spend(c,'build');setPlot(p,1);return '';}
 function landFree(i0,j0,w,h){for(let j=j0;j<j0+h;j++)for(let i=i0;i<i0+w;i++)if(inB(i,j)&&!G.land[ti(i,j)])return false;return true;}
-// saved as a 25-character string of 0/1, one per plot
+// saved as a string of 0/1, one per plot (an old or missing one: the original park is yours)
 const landStr=()=>{let s='';for(let p=0;p<NPLOTS;p++)s+=plotOwned(p)?'1':'0';return s;};
-function landLoad(s){if(typeof s!=='string'||s.length!==NPLOTS){landAll();return;}G.land.fill(0);for(let p=0;p<NPLOTS;p++)if(s[p]==='1')setPlot(p,1);S.dirtyLand=true;}
+function landLoad(s){if(typeof s!=='string'||s.length!==NPLOTS){if(S.sandbox)landAll();else landStart();return;}G.land.fill(0);for(let p=0;p<NPLOTS;p++)if(s[p]==='1')setPlot(p,1);S.dirtyLand=true;}
 
 /* ---------- drawing: dim wild meadow, the fence around your land, "for sale" signs ---------- */
 const LANDG=new THREE.Group();scene.add(LANDG);
