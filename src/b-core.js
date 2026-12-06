@@ -21,7 +21,7 @@ const TY={GRASS:0,PATH:1,RIDE:2,STALL:3,GATE:4,SCEN:5,PARK:6,TRACK:7,WATER:8,DEC
 const MONTHS=['ניסן','אייר','סיוון','תמוז','אב','אלול','תשרי','חשוון','כסלו','טבת','שבט','אדר'];
 const PARK_K=ti(GI,N-1);
 
-const G={type:new Uint8Array(N*N),own:new Int32Array(N*N).fill(-1),add:new Uint8Array(N*N),scen:new Uint8Array(N*N),rot:new Uint8Array(N*N),litter:new Float32Array(N*N),bin:new Float32Array(N*N),wet:new Uint8Array(N*N),h:new Uint8Array(N*N)};
+const G={pv:new Uint8Array(N*N),type:new Uint8Array(N*N),own:new Int32Array(N*N).fill(-1),add:new Uint8Array(N*N),scen:new Uint8Array(N*N),rot:new Uint8Array(N*N),litter:new Float32Array(N*N),bin:new Float32Array(N*N),wet:new Uint8Array(N*N),h:new Uint8Array(N*N)};
 const BEAUTY=new Float32Array(N*N);
 const TRK=Array.from({length:N*N},()=>[]);
 const OBJ=new Map(); let NID=1;
@@ -84,7 +84,23 @@ function canvasTex(w,h,draw,rep){const c=document.createElement('canvas');c.widt
 function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
 const grassT=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#5fa944';x.fillRect(0,0,w,h);for(let k=0;k<3000;k++){x.fillStyle=`hsla(${92+Math.random()*28},${42+Math.random()*20}%,${28+Math.random()*22}%,.5)`;x.fillRect(Math.random()*w,Math.random()*h,1.5,2+Math.random()*3);}},[140,140]);
 const lawnT=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#78c454';x.fillRect(0,0,w,h);x.fillStyle='#6cb84a';x.fillRect(0,0,w/2,h);for(let k=0;k<2600;k++){x.fillStyle=`hsla(${90+Math.random()*28},${48+Math.random()*16}%,${34+Math.random()*18}%,.42)`;x.fillRect(Math.random()*w,Math.random()*h,1.5,2+Math.random()*2.5);}},[N/2,N/2]);
-const paveT=canvasTex(128,128,(x,w,h)=>{x.fillStyle='#a8977a';x.fillRect(0,0,w,h);for(let r=0;r<4;r++)for(let c=-1;c<5;c++){const x0=c*32+(r%2)*16;x.fillStyle=`hsl(${32+Math.random()*8},${26+Math.random()*12}%,${62+Math.random()*9}%)`;x.fillRect(x0+1.5,r*32+1.5,29,29);}});
+// walkway floors: seamless 128×128 tiles, one per path tile; kerb 0 stone, 1 dark stone, 2 timber
+const pvR=(a,b)=>a+Math.random()*(b-a);
+function pvBevel(x,x0,y0,w,h){x.fillStyle='rgba(255,255,255,.22)';x.fillRect(x0,y0,w,1.5);x.fillRect(x0,y0,1.5,h);x.fillStyle='rgba(0,0,0,.2)';x.fillRect(x0,y0+h-1.5,w,1.5);x.fillRect(x0+w-1.5,y0,1.5,h);}
+function pvDots(x,n,r0,r1,col){for(let k=0;k<n;k++){const px=Math.random()*128,py=Math.random()*128,r=pvR(r0,r1);x.fillStyle=col();for(const ox of [-128,0,128])for(const oy of [-128,0,128]){x.beginPath();x.arc(px+ox,py+oy,r,0,Math.PI*2);x.fill();}}}
+const PAVES=[
+ {k:'std',n:'אבן משתלבת',cost:12,curb:0,r:.9,draw(x){x.fillStyle='#9a8a70';x.fillRect(0,0,128,128);for(let r=0;r<4;r++)for(let c=-1;c<5;c++){const x0=c*32+(r%2)*16;x.fillStyle=`hsl(${pvR(30,40)},${pvR(22,34)}%,${pvR(60,71)}%)`;x.fillRect(x0+1.5,r*32+1.5,29,29);pvBevel(x,x0+1.5,r*32+1.5,29,29);}}},
+ {k:'brick',n:'לבנים אדומות',cost:16,curb:1,r:.85,draw(x){x.fillStyle='#cdbba6';x.fillRect(0,0,128,128);for(let r=0;r<8;r++)for(let c=-1;c<5;c++){const x0=c*32+(r%2)*16;x.fillStyle=`hsl(${pvR(6,18)},${pvR(42,58)}%,${pvR(38,49)}%)`;x.fillRect(x0+1.2,r*16+1.2,29.6,13.6);pvBevel(x,x0+1.2,r*16+1.2,29.6,13.6);}}},
+ {k:'tarmac',n:'אספלט',cost:10,curb:0,r:.95,draw(x){x.fillStyle='#5d5f66';x.fillRect(0,0,128,128);pvDots(x,420,.4,1.2,()=>Math.random()<.5?'rgba(255,255,255,.16)':'rgba(0,0,0,.22)');pvDots(x,30,1.5,3,()=>'rgba(0,0,0,.08)');}},
+ {k:'cobble',n:'אבני מרצפת',cost:18,curb:1,r:.85,draw(x){x.fillStyle='#6c665e';x.fillRect(0,0,128,128);for(let r=0;r<8;r++)for(let c=-1;c<9;c++){const cx=c*16+(r%2)*8+8+pvR(-1,1),cy=r*16+8+pvR(-1,1),l=pvR(50,66);x.fillStyle=`hsl(${pvR(25,40)},${pvR(4,12)}%,${l}%)`;x.beginPath();x.ellipse(cx,cy,pvR(6,7),pvR(5.6,6.6),pvR(0,3),0,Math.PI*2);x.fill();x.fillStyle='rgba(255,255,255,.18)';x.beginPath();x.ellipse(cx-1.5,cy-1.8,3,2,0,0,Math.PI*2);x.fill();}}},
+ {k:'gravel',n:'חצץ',cost:8,curb:2,r:1,draw(x){x.fillStyle='#c9b48d';x.fillRect(0,0,128,128);pvDots(x,700,.6,1.6,()=>`hsl(${pvR(28,42)},${pvR(15,35)}%,${pvR(48,82)}%)`);pvDots(x,60,1.6,2.6,()=>`hsl(${pvR(25,40)},${pvR(5,15)}%,${pvR(55,75)}%)`);}},
+ {k:'wood',n:'דק עץ',cost:20,curb:2,r:.8,draw(x){for(let c=0;c<8;c++){const x0=c*16,l=pvR(40,50);x.fillStyle=`hsl(${pvR(26,33)},${pvR(44,56)}%,${l}%)`;x.fillRect(x0,0,16,128);x.fillStyle='rgba(60,30,10,.18)';for(let g=0;g<4;g++){const gx=x0+pvR(2,14);x.fillRect(gx,0,.8,128);}
+   x.fillStyle='#4a2f1c';x.fillRect(x0,0,1.4,128);const jy=pvR(0,128);x.fillRect(x0,jy,16,1.4);x.fillStyle='rgba(30,15,5,.55)';for(const yy of [jy-5,jy+5])for(const xx of [x0+4,x0+12]){x.beginPath();x.arc(xx,(yy+128)%128,.9,0,Math.PI*2);x.fill();}}}},
+ {k:'tiles',n:'אריחים צבעוניים',cost:22,curb:0,r:.6,draw(x){const C=['#f3a6c2','#8fc8f2','#ffd774','#9be0b8'];x.fillStyle='#f6f1e7';x.fillRect(0,0,128,128);for(let r=0;r<4;r++)for(let c=0;c<4;c++){x.fillStyle=(r+c)%2?'#fbf6ec':C[(r+(c>>1)*2)%4];x.fillRect(c*32+1.5,r*32+1.5,29,29);pvBevel(x,c*32+1.5,r*32+1.5,29,29);if((r+c)%2){x.fillStyle=C[(r*2+c)%4];x.beginPath();x.arc(c*32+16,r*32+16,4.5,0,Math.PI*2);x.fill();}}}},
+];
+for(const p of PAVES){p.tex=canvasTex(128,128,(x)=>p.draw(x));p.mat=new THREE.MeshStandardMaterial({map:p.tex,roughness:p.r});}
+const paveT=PAVES[0].tex,paveIdx=key=>Math.max(0,PAVES.findIndex(p=>p.k===key));
+let PAVE_DEF=0;   // the floor new paths get when none is chosen (ready-made parks set their own)
 const stripeC={};
 function stripeTex(c1,c2,n){const k=c1+c2+n;return stripeC[k]||(stripeC[k]=canvasTex(256,32,x=>{for(let i=0;i<n;i++){x.fillStyle=i%2?c2:c1;x.fillRect(i*256/n,0,256/n+1,32);}}));}
 const signC={};
@@ -116,7 +132,7 @@ GEO.bin=vc([[cyl(.32,.27,.9,8),0x2f8f5b,Mx(0,.45,0)],[cyl(.36,.36,.1,8),0x22303a
 GEO.lamp=vc([[cyl(.07,.1,3.9,6),0x2a2140,Mx(0,1.95,0)],[cyl(.18,.18,.12,6),0x2a2140,Mx(0,3.95,0)]]);
 GEO.lampHead=vc([[sph(.3,8,6),0xffffff,Mx(0,4.25,0)]]);
 GEO.slab=box(T,.14,T);
-GEO.curb=vc([[box(T,.26,.22),0xd9d1c0,Mx(0,0,0)]]);
+GEO.curbs=[0xd9d1c0,0x8f8274,0x7a5532].map(c=>vc([[box(T,.26,.22),c,Mx(0,0,0)]]));
 GEO.litter=vc([[box(.32,.05,.24),0xffffff,Mx(0,.16,0)]]);
 
 
@@ -202,21 +218,24 @@ function setParkSign(){parkGate.userData.sign.map=signTex(S.name,'#ffc23d','#2a2
 const SCEN={oak:{n:'עץ רחב',e:'🌳',cost:30,b:2,clear:7},pine:{n:'אורן',e:'🌲',cost:30,b:2,clear:7},palm:{n:'דקל',e:'🌴',cost:45,b:3,clear:7},flowers:{n:'ערוגת פרחים',e:'🌷',cost:25,b:4,clear:3},hedge:{n:'שיח גזום',e:'🌿',cost:20,b:1,clear:3},fountain:{n:'מזרקה',e:'⛲',cost:320,b:9,clear:4}};
 const SCEN_KEYS=Object.keys(SCEN);
 const ADDS={bench:{n:'ספסל',e:'🪑',cost:40,i:1},bin:{n:'פח אשפה',e:'🗑️',cost:30,i:2},lamp:{n:'פנס רחוב',e:'💡',cost:35,i:3}};
-const INS={slab:new Inst(GEO.slab,new THREE.MeshStandardMaterial({map:paveT,roughness:.9}),N*N),curb:new Inst(GEO.curb,VCM,N*N*4),bench:new Inst(GEO.bench,VCM,N*N),bin:new Inst(GEO.bin,VCM,N*N),lamp:new Inst(GEO.lamp,VCM,N*N),lampHead:new Inst(GEO.lampHead,M(0xfff4cc,{e:0xffd77a,ei:.9}),N*N,false),litter:new Inst(GEO.litter,VCM,3000,false)};
+const INS={slabs:PAVES.map(p=>new Inst(GEO.slab,p.mat,N*N)),curbs:GEO.curbs.map(g=>new Inst(g,VCM,N*N*4)),bench:new Inst(GEO.bench,VCM,N*N),bin:new Inst(GEO.bin,VCM,N*N),lamp:new Inst(GEO.lamp,VCM,N*N),lampHead:new Inst(GEO.lampHead,M(0xfff4cc,{e:0xffd77a,ei:.9}),N*N,false),litter:new Inst(GEO.litter,VCM,3000,false)};
 for(const k of ['flowers','hedge'])INS[k]=new Inst(GEO[k],VCM,N*N);for(const k of ['oak','pine','palm'])INS[k]=new TreeInst(k,N*N);
 const FOUNT=new Map();
 function mkFountain(){const g=new THREE.Group();part([[cyl(1.75,1.9,.6,16),0xd9d2c3,Mx(0,.3,0)],[cyl(.24,.32,1.7,8),0xd9d2c3,Mx(0,1.1,0)],[cyl(.85,.3,.38,12),0xd9d2c3,Mx(0,1.95,0)]],g);
  mesh(cyl(1.55,1.55,.06,16),M(0x59b3ea,{r:.15,e:0x1d5f8a,ei:.25}),0,.58,0,g,false);
  const sp=mesh(new THREE.ConeGeometry(.55,1.5,10,1,true),M(0xbfe6ff,{r:.1,t:.55,ds:true}),0,2.85,0,g,false);sp.rotation.x=Math.PI;g.userData.spray=sp;return g;}
-function rebuildPaths(){const sl=[],cb=[],bn=[],bi=[],lp=[];
- for(let k=0;k<N*N;k++){const t=G.type[k];if(t!==TY.PATH&&t!==TY.PARK&&t!==TY.GATE)continue;const i=k%N,j=(k/N)|0,x=tc(i),z=tc(j);if(G.wet[k])continue;sl.push(Mx(x,.07,z));
-  if(t!==TY.PATH)continue;
-  let sd=-1;for(let d=0;d<4;d++){const a=i+DIRV[d][0],b=j+DIRV[d][1];const nt=inB(a,b)?G.type[b*N+a]:TY.GRASS;if(nt===TY.PATH||nt===TY.GATE||nt===TY.PARK||nt===TY.STALL||nt===TY.DECK)continue;if(sd<0)sd=d;cb.push(Mx(x+DIRV[d][0]*(T/2-.11),.13,z+DIRV[d][1]*(T/2-.11),d%2?Math.PI/2:0));}
+function rebuildPaths(){const sl=PAVES.map(()=>[]),cb=GEO.curbs.map(()=>[]),bn=[],bi=[],lp=[];
+ for(let k=0;k<N*N;k++){const t=G.type[k];if(t!==TY.PATH&&t!==TY.PARK&&t!==TY.GATE)continue;const i=k%N,j=(k/N)|0,x=tc(i),z=tc(j);if(G.wet[k])continue;
+  let pv=t===TY.PATH?G.pv[k]:0,ns=0,ew=0;
+  for(let d=0;d<4;d++){const a=i+DIRV[d][0],b=j+DIRV[d][1];if(!inB(a,b))continue;const n=b*N+a;if(G.type[n]===TY.PATH&&!G.wet[n]){if(d%2)ew++;else ns++;if(t!==TY.PATH)pv=G.pv[n];}else if(G.type[n]===TY.PARK||G.type[n]===TY.GATE){if(d%2)ew++;else ns++;}}
+  sl[pv].push(Mx(x,.07,z,ew>ns?Math.PI/2:0));
+  if(t!==TY.PATH)continue;const cs=PAVES[pv].curb;
+  let sd=-1;for(let d=0;d<4;d++){const a=i+DIRV[d][0],b=j+DIRV[d][1];const nt=inB(a,b)?G.type[b*N+a]:TY.GRASS;if(nt===TY.PATH||nt===TY.GATE||nt===TY.PARK||nt===TY.STALL||nt===TY.DECK)continue;if(sd<0)sd=d;cb[cs].push(Mx(x+DIRV[d][0]*(T/2-.11),.13,z+DIRV[d][1]*(T/2-.11),d%2?Math.PI/2:0));}
   const a=G.add[k];if(!a)continue;if(sd<0)sd=(k*7)%4;const dx=DIRV[sd][0],dz=DIRV[sd][1];
   if(a===1)bn.push(Mx(x+dx*1.5,0,z+dz*1.5,Math.atan2(-dx,-dz)));
   else if(a===2)bi.push(Mx(x+dx*1.55+dz*1.1,0,z+dz*1.55+dx*1.1));
   else lp.push(Mx(x+dx*1.6-dz*1.45,0,z+dz*1.6-dx*1.45));}
- INS.slab.set(sl);INS.curb.set(cb);INS.bench.set(bn);INS.bin.set(bi);INS.lamp.set(lp);INS.lampHead.set(lp);rebuildDecks();S.dirtyPaths=false;}
+ INS.slabs.forEach((m,q)=>m.set(sl[q]));INS.curbs.forEach((m,q)=>m.set(cb[q]));INS.bench.set(bn);INS.bin.set(bi);INS.lamp.set(lp);INS.lampHead.set(lp);rebuildDecks();S.dirtyPaths=false;}
 function rebuildScenery(){const L={oak:[],pine:[],palm:[],flowers:[],hedge:[]};BEAUTY.fill(0);let tot=0;
  for(let k=0;k<N*N;k++){const s=G.scen[k];if(!s)continue;const key=SCEN_KEYS[s-1],i=k%N,j=(k/N)|0;
   if(DECOR[key])decorPut(key,k,i,j);
@@ -232,6 +251,7 @@ function rebuildLitter(){const L=[],C=[];for(let k=0;k<N*N;k++){const v=G.litter
 /* ================= highlight & ghost ================= */
 const hl=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0x44ff88,transparent:true,opacity:.38,depthWrite:false}));hl.rotation.x=-Math.PI/2;hl.position.y=.25;hl.visible=false;hl.renderOrder=2;scene.add(hl);
 const hl2=new THREE.Mesh(new THREE.PlaneGeometry(T*.92,T*.92),new THREE.MeshBasicMaterial({color:0xffd23d,transparent:true,opacity:.55,depthWrite:false}));hl2.rotation.x=-Math.PI/2;hl2.position.y=.27;hl2.visible=false;hl2.renderOrder=2;scene.add(hl2);
+const hl3=new THREE.Mesh(new THREE.PlaneGeometry(T*.92,T*.92),new THREE.MeshBasicMaterial({color:0x2fd67a,transparent:true,opacity:.55,depthWrite:false}));hl3.rotation.x=-Math.PI/2;hl3.position.y=.27;hl3.visible=false;hl3.renderOrder=2;scene.add(hl3);   // where a ride's exit goes
 const ghostOK=new THREE.MeshBasicMaterial({color:0x5dff9a,transparent:true,opacity:.45,depthWrite:false});
 const ghostBad=new THREE.MeshBasicMaterial({color:0xff5a5a,transparent:true,opacity:.45,depthWrite:false});
 function makeGhost(o){o.traverse(m=>{if(m.isMesh){m.material=ghostOK;m.castShadow=false;m.receiveShadow=false;}});return o;}

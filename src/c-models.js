@@ -266,16 +266,35 @@ function mkTower(){const g=new THREE.Group(),HT=30,ST=0x5b6270,L=[],GL=[];
   if(t<9){const u=t/9;y=1.4+26*u*u*(3-2*u);}else if(t<11)y=27.4;else if(t<12.3){const f=t-11;y=27.4-4.9*f*f;}else if(t<15){const yb=27.4-4.9*1.69,u=(t-12.3)/2.7;y=yb+(1.4-yb)*u*u*(3-2*u);}
   car.position.y+=(y-car.position.y)*Math.min(1,dt*12);};
  return g;}
-function mkRideGate(name,col){const g=new THREE.Group(),L=[],GL=[],ST=0xb9bec6;
- for(const s of [-1,1]){L.push([cbox(.66,.42,.66,.06),0xd9d0bd,Mx(s*1.72,.21,0)],[cbox(.44,3.0,.44,.05),col,Mx(s*1.72,1.9,0)],[box(.5,.12,.5),GOLD,Mx(s*1.72,.62,0)],[cbox(.56,.16,.56,.04),GOLD,Mx(s*1.72,3.42,0)],[new THREE.ConeGeometry(.3,.5,4),col,Mx(s*1.72,3.75,0,Math.PI/4)],[sph(.08,6,4),GOLD,Mx(s*1.72,4.05,0)]);
-  railLine(L,[s*.62,0,-1.7],[s*.62,0,1.3],.95,ST,.8);}
- L.push([cbox(3.9,.34,.42,.05),INK,Mx(0,3.3,0)],[box(.1,1.0,.1),0x6b707a,Mx(0,.5,.3)],[cyl(.12,.12,.2,8),0x6b707a,Mx(0,1.0,.3)]);
- for(let k=0;k<3;k++){const a=k/3*Math.PI*2;L.push([box(.46,.05,.05),ST,Mx(Math.cos(a)*.24,1.0,.3+Math.sin(a)*.24,-a)]);}
- lightLine(GL,[-1.5,3.5,.22],[1.5,3.5,.22],7,.07);lightLine(GL,[-1.5,3.5,-.22],[1.5,3.5,-.22],7,.07);
+// ride entrance (local +z faces the path): striped pillars under an arch of bulbs, the ride's name inside the arch,
+// a queue lane between rails and a turnstile at the far end
+const GATE_PL={};const gatePlaque=(t,bg)=>GATE_PL[t]||(GATE_PL[t]=new THREE.MeshStandardMaterial({map:signTex(t,bg,'#ffffff'),roughness:.6}));
+function mkRideGate(name,col){const g=new THREE.Group(),L=[],GL=[],ST=0xb9bec6,dk=new THREE.Color(col).multiplyScalar(.6).getHex();
+ L.push([box(2.3,.03,3.5),0x3b3550,Mx(0,.155,-.1)],[box(2.0,.035,3.2),dk,Mx(0,.16,-.1)]);
+ for(const s of [-1,1]){const x=s*1.55;
+  L.push([cbox(.66,.4,.66,.06),0xd9d0bd,Mx(x,.2,0)],[box(.72,.08,.72),GOLD,Mx(x,.42,0)],[cyl(.2,.23,2.9,10),col,Mx(x,1.9,0)]);
+  for(const y of [1.0,1.8,2.6])L.push([cyl(.215,.215,.18,10),0xfff3dc,Mx(x,y,0)]);
+  L.push([cbox(.52,.18,.52,.04),GOLD,Mx(x,3.42,0)],[cyl(.08,.2,.36,8),col,Mx(x,3.68,0)],[sph(.13,8,6),GOLD,Mx(x,3.95,0)]);
+  railLine(L,[s*.6,.14,-1.8],[s*.6,.14,1.45],.92,ST,.8);}
+ L.push([new THREE.TorusGeometry(1.55,.14,6,18,Math.PI),col,Mx(0,3.42,0)],[new THREE.TorusGeometry(1.55,.05,4,18,Math.PI),GOLD,Mx(0,3.42,.15)]);
+ for(let k=1;k<10;k++){const a=k/10*Math.PI;GL.push([BULB,k%2?WARM:0xffb3de,Mx(Math.cos(a)*1.55,3.42+Math.sin(a)*1.55,.2,0,.08)],[BULB,WARM,Mx(Math.cos(a)*1.55,3.42+Math.sin(a)*1.55,-.2,0,.08)]);}
+ L.push([box(.1,1.0,.1),0x6b707a,Mx(0,.6,-1.3)],[cyl(.12,.12,.2,8),0x6b707a,Mx(0,1.1,-1.3)]);
+ for(let k=0;k<3;k++){const a=k/3*Math.PI*2;L.push([box(.46,.05,.05),ST,Mx(Math.cos(a)*.24,1.1,-1.3+Math.sin(a)*.24,-a)]);}
+ L.push([cbox(2.86,.86,.06,.02),INK,Mx(0,3.45,0)],[box(.05,.24,.05),INK,Mx(-1.0,3.98,0)],[box(.05,.24,.05),INK,Mx(1.0,3.98,0)]);
  part(L,g);glow(GL,g);
  const sm=new THREE.MeshStandardMaterial({map:signTex(name,css(col)),roughness:.6});
- mesh(new THREE.PlaneGeometry(3.3,.82),sm,0,4.05,.03,g,false);const b=mesh(new THREE.PlaneGeometry(3.3,.82),sm,0,4.05,-.03,g,false);b.rotation.y=Math.PI;
- part([[cbox(3.45,.94,.04,.015),INK,Mx(0,4.05,0)],[box(.07,.3,.07),INK,Mx(-1.2,3.6,0)],[box(.07,.3,.07),INK,Mx(1.2,3.6,0)]],g);
+ mesh(new THREE.PlaneGeometry(2.7,.68),sm,0,3.45,.04,g,false);const b=mesh(new THREE.PlaneGeometry(2.7,.68),sm,0,3.45,-.04,g,false);b.rotation.y=Math.PI;
+ mesh(new THREE.PlaneGeometry(.92,.28),gatePlaque('כניסה','#3a86ff'),1.55,1.4,.235,g,false);
+ return g;}
+// ride exit (local +z faces the path): a green "exit" header on two posts, one-way swing doors, short rails
+function mkRideExit(){const g=new THREE.Group(),L=[],GR=0x25a866,ST=0xb9bec6;
+ L.push([box(1.9,.03,3.3),0x2f3a33,Mx(0,.155,-.1)],[box(1.6,.035,3.0),0x1f7a4a,Mx(0,.16,-.1)]);
+ for(const s of [-1,1]){const x=s*1.25;L.push([cbox(.46,.3,.46,.05),0xd9d0bd,Mx(x,.15,.35)],[cyl(.11,.13,2.6,8),GR,Mx(x,1.6,.35)],[sph(.12,8,6),0xfff3dc,Mx(x,3.0,.35)]);
+  railLine(L,[s*.85,.14,-1.7],[s*.85,.14,-.05],.9,ST,.8);
+  L.push([cbox(.82,.78,.06,.03),RK.yellow,Mx(s*.42,.75,.25,s*.38)],[box(.84,.06,.08),0xe8433f,Mx(s*.42,.95,.25,s*.38)],[cyl(.035,.035,.9,6),0x6b707a,Mx(s*.82,.72,.32)]);}
+ L.push([cbox(2.9,.56,.26,.05),GR,Mx(0,2.72,.35)],[box(2.94,.06,.3),0xfff3dc,Mx(0,2.42,.35)]);
+ part(L,g);
+ const pm=gatePlaque('יציאה','#25a866');mesh(new THREE.PlaneGeometry(2.4,.48),pm,0,2.72,.49,g,false);const b=mesh(new THREE.PlaneGeometry(2.4,.48),pm,0,2.72,.21,g,false);b.rotation.y=Math.PI;
  return g;}
 
 /* ================= stalls ================= */

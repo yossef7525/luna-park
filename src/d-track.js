@@ -102,7 +102,7 @@ function checkPiece(o,gen){
   for(const e of TRK[k]){if(o&&e.cid===o.id&&e.pi===last)continue;if(gen.lo<e.hi+3.4&&gen.hi>e.lo-3.4)return 'מתנגש במסילה';}}
  return '';}
 function newCoaster(i,j,d,name,col){const info=stationInfo(i,j,d);
- const o={id:NID++,kind:'coaster',name:name||nextCName(),col:col??(OBJ.size%COLS.length),pieces:[],start:info.st,end:info.st,gate:ti(...info.gate),status:'build',complete:false,stats:null,rt:null,price:6,income:0,mIncome:0,lastIncome:0,ridersTotal:0,rel:.97,age:0,queue:[],riders:[],tr:null,phase:'load',waitT:0,trav:0,trainS:S_LOAD,v:0,grp:new THREE.Group(),trackMesh:null,cars:[],cost:0,err:'',mech:null};
+ const o={id:NID++,kind:'coaster',name:name||nextCName(),col:col??(OBJ.size%COLS.length),pieces:[],start:info.st,end:info.st,gate:ti(...info.gate),exit:-1,status:'build',complete:false,stats:null,rt:null,price:6,income:0,mIncome:0,lastIncome:0,ridersTotal:0,rel:.97,age:0,queue:[],riders:[],tr:null,phase:'load',waitT:0,trav:0,trainS:S_LOAD,v:0,grp:new THREE.Group(),trackMesh:null,cars:[],cost:0,err:'',mech:null};
  OBJ.set(o.id,o);scene.add(o.grp);
  for(let k=0;k<3;k++){const pc={t:'S',p1:0,station:true},gen=pieceGen(o.end,pc);o.pieces.push({...pc,gen,st:o.end});occupy(o,gen,k);o.end=gen.end;}
  G.type[o.gate]=TY.GATE;G.own[o.gate]=o.id;G.scen[o.gate]=0;S.dirtyScen=S.dirtyPaths=true;invalidateDF();
@@ -140,7 +140,7 @@ function trackGeo(tr,c1,c2,full=true){const gb=new GB();
 function rebuildCoaster(o){if(o.trackMesh){o.grp.remove(o.trackMesh);o.trackMesh.geometry.dispose();}
  const tr=o.complete&&o.tr?o.tr:trackFrom(o.pieces,false);const [c1,c2]=COLS[o.col];
  o.trackMesh=new THREE.Mesh(trackGeo(tr,c1,c2),VCS);o.trackMesh.castShadow=o.trackMesh.receiveShadow=true;o.trackMesh.userData.oid=o.id;o.grp.add(o.trackMesh);}
-function recolorCoaster(o,col){o.col=col;const old=o.grp.children.find(c=>c.isGroup&&c!==o.gateGrp&&!c.userData.car);if(old){o.grp.remove(old);const sg=mkStation(o);sg.position.set(o.start.x,0,o.start.z);sg.rotation.y=o.start.d*Math.PI/2;sg.traverse(m=>m.userData.oid=o.id);o.grp.add(sg);}
+function recolorCoaster(o,col){o.col=col;const old=o.grp.children.find(c=>c.isGroup&&c!==o.gateGrp&&c!==o.exitGrp&&!c.userData.car);if(old){o.grp.remove(old);const sg=mkStation(o);sg.position.set(o.start.x,0,o.start.z);sg.rotation.y=o.start.d*Math.PI/2;sg.traverse(m=>m.userData.oid=o.id);o.grp.add(sg);}
  o.grp.remove(o.gateGrp);o.gateGrp=mkRideGate(o.name,COLS[col][0]);const gk=o.gate;o.gateGrp.position.set(tc(gk%N),0,tc((gk/N)|0));o.gateGrp.rotation.y=((o.start.d+3)%4)*Math.PI/2;o.gateGrp.traverse(m=>m.userData.oid=o.id);o.grp.add(o.gateGrp);
  for(const c of o.cars)o.grp.remove(c.g);o.cars=[];if(o.complete&&o.tr)mkTrain(o);rebuildCoaster(o);}
 const HEADS=[0xf2c79a,0xe0ac7e,0xc68d5e,0x8d5a3b];
@@ -168,7 +168,12 @@ function autoLift(o){const added=new Set();let why='stall',at=-1;
   for(let q=i;q>=3;q--){const pc=o.pieces[q];if(pc.t==='O'||pc.brake)break;const down=pc.st.p<0||pc.gen.end.p<0;if(down&&q<i)break;if(down)continue;if(!pc.chain){pc.chain=true;added.add(q);changed=true;}}
   if(!changed)return {ok:false,why,at:i,added:added.size};}
  return {ok:false,why:'stall',at,added:added.size};}
-function finishCircuit(o){o.complete=true;o.tr=trackFrom(o.pieces,true);let sim=simulate(o.tr);o.autoChain=0;
+// the station's exit: beside the entrance on the same side, else across the platform; placed when the circuit closes
+function coasterExit(o){if(o.exit>=0)return;const d=o.start.d,f=DIRV[d],r=[-f[1],f[0]],i=toTile(o.start.x+f[0]*T/2),j=toTile(o.start.z+f[1]*T/2),pref=o.exPref??-1;
+ const c=[[2,1],[0,1],[1,-1],[2,-1],[0,-1]].map(([s,side])=>[i+f[0]*s+r[0]*side,j+f[1]*s+r[1]*side,side]).filter(([a,b])=>inB(a,b)&&tilesFree(a,b,1,1)&&exitFits(o.gate,ti(a,b)));
+ const m=c.find(([a,b])=>ti(a,b)===pref)||c[0];if(!m)return;const k=ti(m[0],m[1]);o.exit=k;G.type[k]=TY.GATE;G.own[k]=o.id;G.scen[k]=0;S.dirtyScen=S.dirtyPaths=true;invalidateDF();
+ o.exitGrp=mkRideExit();o.exitGrp.position.set(tc(m[0]),0,tc(m[1]));o.exitGrp.rotation.y=(m[2]>0?(d+3)%4:(d+1)%4)*Math.PI/2;o.exitGrp.traverse(q=>q.userData.oid=o.id);o.grp.add(o.exitGrp);}
+function finishCircuit(o){o.complete=true;coasterExit(o);o.tr=trackFrom(o.pieces,true);let sim=simulate(o.tr);o.autoChain=0;
  if(!sim.ok){const before=o.pieces.map(p=>p.chain);const fx=autoLift(o);
   if(fx.ok){o.tr=fx.tr;sim=fx.sim;o.autoChain=fx.added;const c=fx.added*40;if(c){spend(c,'build');o.cost+=c;}}
   else{o.pieces.forEach((p,q)=>p.chain=before[q]);o.tr=trackFrom(o.pieces,true);sim={ok:false,why:fx.why==='loop'?'loop':sim.why,s:sim.s};}}
