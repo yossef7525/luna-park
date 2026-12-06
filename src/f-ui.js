@@ -27,7 +27,7 @@ const selRing=mesh(new THREE.TorusGeometry(.75,.09,6,24),new THREE.MeshBasicMate
 const endMarker=(()=>{const g=new THREE.Group();const c=mesh(new THREE.ConeGeometry(.7,1.6,4),new THREE.MeshBasicMaterial({color:0xffc23d}),0,0,0,g,false);c.rotation.x=Math.PI/2;g.visible=false;scene.add(g);return g;})();
 
 /* ================= HUD, toasts, modal ================= */
-function hud(){$('money').textContent=S.sandbox?'∞':fmt(S.money);$('money').classList.toggle('neg',S.money<0);$('guests').textContent=fmt(GUESTS.length);$('rating').textContent=Math.round(S.rating);$('ratingBar').style.width=(S.rating/999*100)+'%';
+function hud(){updUnlockHud();$('money').textContent=S.sandbox?'∞':fmt(S.money);$('money').classList.toggle('neg',S.money<0);$('guests').textContent=fmt(GUESTS.length);$('rating').textContent=Math.round(S.rating);$('ratingBar').style.width=(S.rating/999*100)+'%';
  $('month').textContent=MONTHS[S.month];$('yearLab').textContent='שנה '+S.year;$('monthBar').style.width=(S.monthT/MONTH*100)+'%';$('parkName').textContent=S.name;}
 function objXZ(o){if(o.kind==='coaster')return [o.start.x,o.start.z];if(o.grp)return [o.grp.position.x,o.grp.position.z];return [o.x,o.z];}
 function focusObj(o){const [x,z]=objXZ(o);CAM.x=x;CAM.z=z;CAM.follow=null;}
@@ -39,7 +39,7 @@ function setHint(t){$('hint').textContent=t;$('hint').hidden=!t;}
 /* ================= tools & palette ================= */
 const TOOL={cat:'select',item:null,rot:0,manual:false,ghost:null,ghostTrack:null,hover:null,place:null,painting:false,lastK:-1,lastKey:''};
 const CATS={path:'שבילים, גשרים ומנהרות',hills:'קרקע והרים',rides:'מתקנים',coaster:'רכבות הרים',water:'מים ומתקני מים',zoo:'גן החיות',stalls:'דוכנים ושירותים',scen:'נוי וצמחייה'};const CATI={path:'path',hills:'mountain',rides:'rides',coaster:'coaster',water:'water',zoo:'zoo',stalls:'stalls',scen:'scen'};
-const HINTS={hill:'לחצו או גררו על הקרקע · שביל שעובר בהר הופך למנהרה · מתקן שמציבים על הר עומד על במה',pond:'לחצו וגררו כדי לחפור בריכת נוי — רכבות הרים יכולות לעבור מעליה',bridge:'לחצו על קצה של שביל (או של גשר קיים) כדי להתחיל לבנות גשר · גשר שנכנס להר הופך למנהרה',tunnel:'לחצו על קצה של שביל כדי להתחיל לחפור מנהרה מתחת לאדמה',path:'לחצו וגררו כדי לסלול שביל · על מים נבנה שביל עץ · לחיצה ימנית לביטול',add:'לחצו על שביל קיים כדי להוסיף',scen:'לחצו או גררו להצבה על דשא · R לסיבוב',ride:'R לסיבוב · המשבצת הצהובה היא הכניסה — היא צריכה לגעת בשביל',stall:'R לסיבוב · המשבצת הצהובה היא הצד של הקופה — שימו שם שביל',station:'מקמו את התחנה (3 משבצות) · R לסיבוב · הכניסה במשבצת הצהובה',design:'R לסיבוב · מקמו על שטח פנוי, ואז חברו שביל לכניסה'};
+const HINTS={land:'לחצו על חלקה עם שלט "למכירה" ליד הפארק כדי לקנות אותה · אפשר לקנות רק חלקה שצמודה לשטח שלכם',hill:'לחצו או גררו על הקרקע · שביל שעובר בהר הופך למנהרה · מתקן שמציבים על הר עומד על במה',pond:'לחצו וגררו כדי לחפור בריכת נוי — רכבות הרים יכולות לעבור מעליה',bridge:'לחצו על קצה של שביל (או של גשר קיים) כדי להתחיל לבנות גשר · גשר שנכנס להר הופך למנהרה',tunnel:'לחצו על קצה של שביל כדי להתחיל לחפור מנהרה מתחת לאדמה',path:'לחצו וגררו כדי לסלול שביל · על מים נבנה שביל עץ · לחיצה ימנית לביטול',add:'לחצו על שביל קיים כדי להוסיף',scen:'לחצו או גררו להצבה על דשא · R לסיבוב',ride:'R לסיבוב · המשבצת הצהובה היא הכניסה — היא צריכה לגעת בשביל',stall:'R לסיבוב · המשבצת הצהובה היא הצד של הקופה — שימו שם שביל',station:'מקמו את התחנה (3 משבצות) · R לסיבוב · הכניסה במשבצת הצהובה',design:'R לסיבוב · מקמו על שטח פנוי, ואז חברו שביל לכניסה'};
 let DESIGN_RT={};
 function clearGhost(){if(TOOL.ghost){scene.remove(TOOL.ghost);TOOL.ghost=null;}if(TOOL.ghostTrack){scene.remove(TOOL.ghostTrack);TOOL.ghostTrack=null;}hl.visible=hl2.visible=false;TOOL.place=null;TOOL.lastKey='';}
 function closePal(){$('pal').hidden=true;}
@@ -51,6 +51,7 @@ function setCat(cat){if(cat==='park'){showInfo({type:'park'});return;}if(cat==='
 function openPal(cat){const el=$('palItems');el.innerHTML='';$('palT').innerHTML='<span class="ti">'+ICON[CATI[cat]]+'</span><span></span>';$('palT').lastChild.textContent=CATS[cat];if(cat==='rides'){const ch=document.createElement('span');ch.className='chips';ch.innerHTML=[['all','הכול'],['kids','ילדים'],['family','משפחה'],['thrill','ריגושים']].map(([f,l])=>`<button class="chip2${(TOOL.filter||'all')===f?' on':''}" data-f="${f}">${l}</button>`).join('');ch.onclick=e=>{const bb=e.target.closest('[data-f]');if(bb){TOOL.filter=bb.dataset.f;sfx('click');openPal('rides');}};$('palT').appendChild(ch);}if(cat==='scen'){const ch=document.createElement('span');ch.className='chips';ch.innerHTML=[['all','הכול'],['plants','צמחייה'],['deco','קישוטים'],['build','מבנים']].map(([f,l])=>`<button class="chip2${(TOOL.sfilter||'all')===f?' on':''}" data-f="${f}">${l}</button>`).join('');ch.onclick=e=>{const bb=e.target.closest('[data-f]');if(bb){TOOL.sfilter=bb.dataset.f;sfx('click');openPal('scen');}};$('palT').appendChild(ch);}const items=[];
  if(cat==='path'){items.push({id:'path',e:'path',n:'שביל',p:12,s:'גררו לסלילה'},{id:'bridge',e:'bridge',n:'גשר',p:45,s:'בונים למעלה, למטה, ימינה ושמאלה'},{id:'tunnel',e:'tunnel',n:'מנהרה',p:70,s:'חופרים מתחת לאדמה'});for(const [k,a] of Object.entries(ADDS))items.push({id:'add:'+k,e:k,n:a.n,p:a.cost,s:k==='bench'?'מנוחה למבקרים':k==='bin'?'פחות לכלוך':'תאורה ויופי'});}
  if(cat==='rides'){const f=TOOL.filter||'all';for(const [k,r] of Object.entries(RIDES)){if(r.cat==='water'||r.cat==='zoo'||(f!=='all'&&r.cat!==f))continue;items.push({id:'ride:'+k,th:'ride:'+k,n:r.n,p:r.cost,s:`ריגוש ${r.ex.toFixed(1)} · ${r.d}`});}}
+ if(cat==='hills'&&!S.sandbox&&!landFull())items.push({id:'land',e:'land',n:'קניית שטח',p:plotPrice(),s:'חלקה של 32×32 מ׳ ליד הפארק'});
  if(cat==='hills')for(const [k,h] of Object.entries(HILL_ITEMS))items.push({id:'hill:'+k,e:'hill'+k,n:h.n,p:h.p,s:h.s});
  if(cat==='water'){items.push({id:'pond',e:'pond',n:'בריכת נוי',p:30,s:'גררו לציור מים'});for(const [k,r] of Object.entries(RIDES))if(r.cat==='water')items.push({id:'ride:'+k,th:'ride:'+k,n:r.n,p:r.cost,s:`ריגוש ${r.ex.toFixed(1)} · ${r.d}`});}
  if(cat==='zoo')for(const [k,r] of Object.entries(RIDES))if(r.cat==='zoo')items.push({id:'ride:'+k,th:'ride:'+k,n:r.n,p:r.cost,s:'בעלי חיים · ריגוש '+r.ex.toFixed(1)});
@@ -59,10 +60,15 @@ function openPal(cat){const el=$('palItems');el.innerHTML='';$('palT').innerHTML
   for(const o of OBJ.values())if(o.kind==='coaster'&&o.status==='build')items.push({id:'resume:'+o.id,e:'cone',n:'המשך: '+o.name,p:0,s:'מסלול שלא הושלם'});}
  if(cat==='stalls')for(const [k,s] of Object.entries(STALLS))items.push({id:'stall:'+k,e:k,n:s.n,p:s.cost,s:s.price?`${s.price} ₪ ליחידה`:'חינם למבקרים'});
  if(cat==='scen'){const f=TOOL.sfilter||'all';for(const [k,s] of Object.entries(SCEN)){if(f!=='all'&&scenCat(k)!==f)continue;items.push(DECOR[k]?{id:'scen:'+k,th:'scen:'+k,n:s.n,p:s.cost,s:'יופי +'+s.b}:{id:'scen:'+k,e:k,n:s.n,p:s.cost,s:'יופי +'+s.b});}}
+ items.forEach((it,n)=>{it.lk=isLocked(it.id);it.o=n;});items.sort((a,b)=>(a.lk-b.lk)||(a.lk&&b.lk?itemTier(a.id)-itemTier(b.id):0)||a.o-b.o);
+ {const old=$('pal').querySelector('.unl');if(old)old.remove();const st=unlockStrip(cat);if(st)$('pal').insertBefore(st,el);}
  for(const it of items){const b=document.createElement('button');b.className='it';b.dataset.id=it.id;b.innerHTML='<div class="e"></div><div class="n"></div><div class="p"></div><div class="s"></div>';
-  {const ee=b.querySelector('.e');if(it.th){ee.dataset.th=it.th;if(THUMB[it.th]){ee.innerHTML='<img src="'+THUMB[it.th]+'" alt="">';ee.dataset.done='1';}else ee.innerHTML=ICON[it.th.startsWith('scen')?'scen':'rides'];}else ee.innerHTML=ICON[it.e]||'';}b.querySelector('.n').textContent=it.n;b.querySelector('.p').textContent=it.p?fmt(it.p)+' ₪':'';b.querySelector('.s').textContent=it.s;if(it.p&&!canAfford(it.p))b.classList.add('dis');b.onclick=()=>pickItem(it.id);el.appendChild(b);}
+  {const ee=b.querySelector('.e');if(it.th){ee.dataset.th=it.th;if(THUMB[it.th]){ee.innerHTML='<img src="'+THUMB[it.th]+'" alt="">';ee.dataset.done='1';}else ee.innerHTML=ICON[it.th.startsWith('scen')?'scen':'rides'];}else ee.innerHTML=ICON[it.e]||'';}b.querySelector('.n').textContent=it.n;b.querySelector('.p').textContent=it.p?fmt(it.p)+' ₪':'';b.querySelector('.s').textContent=it.s;if(it.p&&!canAfford(it.p))b.classList.add('dis');
+  if(it.lk){const t=itemTier(it.id);b.classList.add('lock');b.querySelector('.p').textContent='🔒 נעול';b.querySelector('.s').textContent='נפתח בהכנסות של '+fmt(UNLOCK[t])+' ₪';b.title=lockMsg(it.id).slice(3);}
+  if(!it.lk&&S.fresh&&S.fresh.includes(it.id)){const bd=document.createElement('span');bd.className='badge';bd.textContent='חדש!';b.appendChild(bd);}
+  b.onclick=()=>pickItem(it.id);el.appendChild(b);}
  $('pal').hidden=false;fillThumbs($('palItems'));}
-function pickItem(id){sfx('click');for(const b of $('palItems').children)b.classList.toggle('on',b.dataset.id===id);pbExit();clearGhost();TOOL.item=id;TOOL.manual=false;
+function pickItem(id){if(isLocked(id)){sfx('err');toast(lockMsg(id),'bad');return;}if(S.fresh&&S.fresh.includes(id)){S.fresh=S.fresh.filter(x=>x!==id);const bb=[...$('palItems').children].find(x=>x.dataset.id===id),bd=bb&&bb.querySelector('.badge');if(bd)bd.remove();}sfx('click');for(const b of $('palItems').children)b.classList.toggle('on',b.dataset.id===id);pbExit();clearGhost();TOOL.item=id;TOOL.manual=false;
  const [kind,key]=id.split(':');
  if(kind==='tunnel'&&!S.under){setUnder(true);PB.autoUnder=true;}else if(kind!=='tunnel'&&PB.autoUnder){setUnder(false);PB.autoUnder=false;}
  if(kind==='resume'){const o=OBJ.get(+key);if(o)enterBuilder(o);return;}
@@ -79,6 +85,7 @@ function updateGhost(force){const h=TOOL.hover;if(!h||B.o||PB.on)return;const {i
  if(TOOL.cat==='bull'){if(!inB(i,j)){hl.visible=false;return;}const t=G.type[ti(i,j)],ok=t!==TY.GRASS&&t!==TY.PARK||TRK[ti(i,j)].length>0||elsAt(ti(i,j)).length>0;setHL(i,j,1,1,false);hl.material.color.setHex(ok?0xff7a3d:0x9a9a9a);return;}
  if(!id||!inB(i,j)){hl.visible=false;if(TOOL.ghost)TOOL.ghost.visible=false;return;}
  const k=ti(i,j);
+ if(id==='land'){const p=plotOf(k);setHL(plotI0(p),plotJ0(p),PLOT,PLOT,plotBuyable(p)&&canAfford(plotPrice()),.3);return;}
  if(kind==='hill'){const it=HILL_ITEMS[key];if(it.r){setHL(i-it.r,j-it.r,2*it.r+1,2*it.r+1,canAfford(it.p),.3);return;}
   const nh=key==='up'?G.h[k]+1:key==='down'?G.h[k]-1:0;setHL(i,j,1,1,nh>=0&&nh<=HMAX&&nh!==G.h[k]&&!hillErr(k,nh),CENV[k]+.3);return;}
  if(kind==='path'){setHL(i,j,1,1,canPath(k));return;}
@@ -92,9 +99,13 @@ function updateGhost(force){const h=TOOL.hover;if(!h||B.o||PB.on)return;const {i
   else{const D=genDesign(si,sj,d,DESIGNS[key].code);ok=designOK(D)&&canAfford(designCost(key));gens=D?D.gens:[];if(D)showHL2(...D.info.gate);}
   hl.visible=false;TOOL.ghostTrack=gens.length?ghostTrack(gens,ok,TOOL.ghostTrack):null;TOOL.place={si,sj,ok};}}
 function noMoney(){sfx('err');toast('💰 אין מספיק כסף בקופה','bad');}
+function landClick(k){const p=plotOf(k);if(plotOwned(p)){sfx('err');toast('החלקה הזאת כבר שלכם','bad');return;}if(!plotBuyable(p)){sfx('err');toast('אפשר לקנות רק חלקה שצמודה לשטח שלכם','bad');return;}const c=plotPrice();if(!canAfford(c))return noMoney();
+ showModal('🏗️ קניית שטח',`לקנות חלקה של 32×32 מ׳ ב־${fmt(c)} ₪? אחרי הקנייה אפשר לבנות עליה הכול.`,[['קנייה',()=>{const e=buyPlot(p);if(e){sfx('err');toast(e,'bad');return;}sfx('done');toast('🏗️ השטח החדש שלכם — אפשר לבנות עליו!','good');TOOL.lastKey='';if(landFull()){TOOL.item=null;hl.visible=false;setHint('');}if(!$('pal').hidden&&TOOL.cat==='hills')openPal('hills');updateGhost(true);}],['ביטול',null,'']]);}
 function askDemolish(o){showModal('להרוס?',`להרוס את ${o.name}? תקבלו בחזרה חצי מעלות הבנייה.`,[['כן, להרוס',()=>{removeObj(o);sfx('bull');if(INFO&&INFO.id===o.id)closeInfo();TOOL.lastKey='';},'warn'],['ביטול',null,'']]);}
 function applyAt(i,j,drag){if(!inB(i,j))return;const k=ti(i,j),id=TOOL.item||'',[kind,key]=id.split(':');
- if(TOOL.cat==='bull'){const r=bulldozeTile(k);if(r==='ok'){sfx('bull');TOOL.lastKey='';updateGhost();}else if(r&&!drag)askDemolish(r);return;}
+ if(TOOL.cat==='bull'){const r=bulldozeTile(k);if(r==='ok'){sfx('bull');TOOL.lastKey='';updateGhost();}else if(r&&!drag)askDemolish(r);else if(!G.land[k]&&!drag){sfx('err');toast(LAND_ERR,'bad');}return;}
+ if(id==='land'){if(!drag)landClick(k);return;}
+ if(id&&kind!=='resume'&&!G.land[k]){if(!drag){sfx('err');toast(LAND_ERR,'bad');}return;}
  if(kind==='hill'){const it=HILL_ITEMS[key];
   if(it.r){if(drag)return;if(!canAfford(it.p))return noMoney();const r=stampHill(i,j,it.r,it.peak);if(r.n)sfx('build');else{sfx('err');if(r.err)toast(r.err,'bad');}TOOL.lastKey='';updateGhost(true);return;}
   const nh=key==='up'?G.h[k]+1:key==='down'?G.h[k]-1:0;if(nh<0||nh>HMAX||nh===G.h[k]){if(!drag)sfx('err');return;}
@@ -106,7 +117,7 @@ function applyAt(i,j,drag){if(!inB(i,j))return;const k=ti(i,j),id=TOOL.item||'',
  if(kind==='scen'){if(setScen(k,key,false,DECOR[key]?TOOL.rot:undefined))sfx('build');else if(!drag)sfx('err');TOOL.lastKey='';return;}
  if(drag)return;updateGhost(true);
  if(kind==='stall'){if(!tilesFree(i,j,1,1)){sfx('err');return;}if(!canAfford(STALLS[key].cost))return noMoney();const o=placeStall(key,i,j,TOOL.rot);sfx('build');if(o.front<0||!walk(o.front))toast(`${o.name} לא פונה לשביל — המבקרים לא יגיעו אליו`,'bad',o);TOOL.lastKey='';return;}
- if(kind==='ride'){const pl=TOOL.place;if(!pl||!pl.ok){sfx('err');return;}if(!canAfford(RIDES[key].cost))return noMoney();const o=placeRide(key,pl.i0,pl.j0,TOOL.rot);sfx('build');
+ if(kind==='ride'){const pl=TOOL.place;if(!pl||!pl.ok){sfx('err');if(pl&&!landFree(pl.i0,pl.j0,RIDES[key].s,RIDES[key].s))toast(LAND_ERR,'bad');return;}if(!canAfford(RIDES[key].cost))return noMoney();const o=placeRide(key,pl.i0,pl.j0,TOOL.rot);sfx('build');
   if(nearPath(o.gate))toast(`🎉 ${o.name} נפתח למבקרים!`,'good',o);else toast(`חברו שביל לכניסה של ${o.name} (המשבצת עם השער)`,'bad',o);TOOL.lastKey='';return;}
  if(kind==='station'){const pl=TOOL.place;if(!pl||!pl.ok){sfx('err');return;}if(!canAfford(500))return noMoney();spend(500,'build');const o=newCoaster(pl.si,pl.sj,TOOL.rot);o.cost=500;sfx('build');enterBuilder(o);return;}
  if(kind==='design'){const pl=TOOL.place;if(!pl||!pl.ok){sfx('err');if(!canAfford(designCost(key)))noMoney();return;}const o=buildDesign(key,pl.si,pl.sj,TOOL.rot);if(!o){sfx('err');return;}sfx('done');
@@ -358,17 +369,18 @@ function showUI(on){for(const id of ['top','bar'])$(id).hidden=!on;if(!on){close
 function showTitle(){$('title').hidden=false;showParks(false);$('goLoad').hidden=!lsGet();showUI(false);}
 function toMenu(){showModal('לתפריט הראשי?','הפארק יישמר, ותוכלו להמשיך ממנו אחר כך.',[['כן',()=>{saveGame(true);if(B.o)exitBuilder(true);pbExit();if(S.under)setUnder(false);clearGhost();S.mode='title';showTitle();}],['ביטול',null,'']]);}
 function startPlay(fresh){S.mode='play';$('title').hidden=true;showUI(true);setCat('select');setSpeed(1);hud();
- if(fresh&&!S.sandbox){setTimeout(()=>toast('👋 ברוכים הבאים! המבקרים כבר מגיעים לקרוסלה ולדוכנים.','good'),600);setTimeout(()=>toast('🎢 הוסיפו מתקנים ורכבות הרים, וחברו כל כניסה (המשבצת הצהובה) בשביל.'),5000);setTimeout(()=>toast('🧹 אל תשכחו לשכור מנקים ומכונאים בלשונית "צוות".'),11000);}
+ if(fresh&&!S.sandbox){setTimeout(()=>toast('👋 ברוכים הבאים! המבקרים כבר מגיעים לקרוסלה ולדוכנים.','good'),600);setTimeout(()=>toast('🎢 הוסיפו מתקנים ורכבות הרים, וחברו כל כניסה (המשבצת הצהובה) בשביל.'),5000);setTimeout(()=>toast('🧹 אל תשכחו לשכור מנקים ומכונאים בלשונית "צוות".'),11000);setTimeout(()=>toast('🏗️ צריכים עוד מקום? קנו שטח בלשונית "קרקע". מתקנים חדשים נפתחים ככל שהפארק מרוויח.'),17000);}
  if(fresh&&S.sandbox)setTimeout(()=>toast('🏗️ בנייה חופשית — כסף ללא הגבלה. תבנו בגדול!','good'),600);}
+$('unlBox').onclick=()=>{sfx('click');setCat('rides');};
 $('goScen').onclick=()=>{sfx('click');newPark(false);startPlay(true);};
 $('goFree').onclick=()=>{sfx('click');newPark(true);startPlay(true);};
 $('goParks').onclick=()=>{sfx('click');showParks(true);};fillParks();
 $('goLoad').onclick=()=>{sfx('click');try{loadGame(JSON.parse(lsGet()));startPlay(false);}catch(e){console.error(e);toast('הקובץ השמור פגום','bad');}};
 $('bunt').innerHTML=Array.from({length:18},(_,i)=>`<polygon points="${i*30},0 ${i*30+30},0 ${i*30+15},24" fill="${['#e8433f','#ffc23d','#3a86ff','#25a866','#8f5cf7','#ff6fa8'][i%6]}" stroke="#2a2140" stroke-width="1.5"/>`).join('');
-const clock=new THREE.Clock();let uiT=0,litT=0;
+const clock=new THREE.Clock();let uiT=0,litT=0,landT=1;
 function frame(){requestAnimationFrame(frame);const rdt=Math.min(clock.getDelta(),.05);
  if(S.mode==='play'||S.mode==='title'){const dt=rdt*(S.mode==='title'?1.5:S.speed);let r=dt;while(r>1e-6){const h=Math.min(r,.05);simPark(h);r-=h;}
-  if(S.dirtyPaths){rebuildPaths();S.dirtyHills=true;}if(S.dirtyHills)rebuildHills();HILLS.fallT.offset.y=(HILLS.fallT.offset.y-rdt*1.3)%1;if(S.dirtyScen)rebuildScenery();litT+=rdt;if(S.dirtyLitter&&litT>.4){litT=0;rebuildLitter();}
+  if(S.dirtyPaths){rebuildPaths();S.dirtyHills=true;}if(S.dirtyHills){rebuildHills();hillsChangedLand();}landT+=rdt;if(S.dirtyLand&&landT>.25){landT=0;S.dirtyLand=false;rebuildLand();}HILLS.fallT.offset.y=(HILLS.fallT.offset.y-rdt*1.3)%1;if(S.dirtyScen)rebuildScenery();litT+=rdt;if(S.dirtyLitter&&litT>.4){litT=0;rebuildLitter();}
   drawPeople();const t=performance.now()/1000;for(const f of FOUNT.values())f.userData.spray.scale.set(1+Math.sin(t*5)*.06,1+Math.sin(t*7)*.12,1+Math.cos(t*5)*.06);decorTick(t);
   if(S.mode==='title')CAM.yawT+=rdt*.05;
   uiT+=rdt;if(uiT>.25&&S.mode==='play'){uiT=0;hud();refreshInfo();}}
@@ -385,4 +397,4 @@ async function boot(d){d=d||{};
  newPark(false);CAM.distT=CAM.dist=120;CAM.pitch=.75;S.mode='title';showTitle();}
 frame();
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
-if(location.search.includes("debug"))window.__lp={DECOR,mkDecor,DMOVE,SCEN,setScen,elBuried,BTN,BTR,pbInMount,autoLift,pieceAt,simulate,trackFrom,genDesign,parseCode,pieceGen,pieceAllowed,checkPiece,DESIGNS,buildPark,PARKS,parkMap,PARK_K,setHill,stampHill,surfAt,MODE,CENV,HILLS,rideStage,rebuildHills,groundAt,RIDES,rideOK,tilesFree,checkPiece,setWater,PB,PE,pbStart,pbDo,pbUndo,pbTurn,pbExit,pbPlan,placeEl,removeEl,elErr,elsAt,nodeOf,nodeY,getDF,nbrs,setUnder,bulldozeTile,pickNode,showRiders,simPark,parkCounts,guestCap,canPath,nearPath,walk,neigh,S,OBJ,GUESTS,STAFF,TH,CAM,TOOL,B,G,placeRide,placeStall,buildDesign,setCat,pickItem,hire,setSpeed,applyAt,newPark,serialize,loadGame,enterBuilder,buildPiece,undoPiece,tryAddPiece,showInfo,setPath,startPlay,ti,tc};
+if(location.search.includes("debug"))window.__lp={DECOR,mkDecor,DMOVE,SCEN,setScen,elBuried,BTN,BTR,pbInMount,autoLift,pieceAt,simulate,trackFrom,genDesign,parseCode,pieceGen,pieceAllowed,checkPiece,DESIGNS,buildPark,PARKS,parkMap,PARK_K,setHill,stampHill,surfAt,MODE,CENV,HILLS,rideStage,rebuildHills,groundAt,RIDES,rideOK,tilesFree,checkPiece,setWater,PB,PE,pbStart,pbDo,pbUndo,pbTurn,pbExit,pbPlan,placeEl,removeEl,elErr,elsAt,nodeOf,nodeY,getDF,nbrs,setUnder,bulldozeTile,pickNode,showRiders,simPark,parkCounts,guestCap,canPath,nearPath,walk,neigh,S,OBJ,GUESTS,STAFF,TH,CAM,TOOL,B,G,placeRide,placeStall,buildDesign,setCat,pickItem,hire,setSpeed,applyAt,newPark,serialize,loadGame,enterBuilder,buildPiece,undoPiece,tryAddPiece,showInfo,setPath,startPlay,ti,tc,plotOf,plotOwned,plotBuyable,plotPrice,buyPlot,landStr,landFull,curTier,isLocked,itemTier,UNLOCK,checkUnlocks,earn,rebuildLand,LANDG,openPal,newPark,simPark};

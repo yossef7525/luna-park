@@ -1,6 +1,6 @@
 
 /* ================= economy ================= */
-function earn(v,cat,refund){S.money+=v;if(refund)S.fin.build-=v;else S.fin[cat]+=v;}
+function earn(v,cat,refund){S.money+=v;if(refund)S.fin.build-=v;else{S.fin[cat]+=v;if(cat==='rides'||cat==='food'||cat==='entry')S.earned=(S.earned||0)+v;}}
 function spend(v,cat){if(S.sandbox){S.fin[cat]+=v;return;}S.money-=v;S.fin[cat]+=v;}
 const canAfford=c=>S.sandbox||S.money>=c;
 
@@ -22,7 +22,7 @@ function nextTile(e,target){const k=e.k0;
  if(sn!==undefined&&Math.random()<.65)return sn;return o2[(Math.random()*o2.length)|0];}
 
 /* ================= placement ================= */
-function tilesFree(i0,j0,w,h){for(let j=j0;j<j0+h;j++)for(let i=i0;i<i0+w;i++){if(!inB(i,j))return false;const k=ti(i,j),t=G.type[k];if((t!==TY.GRASS&&t!==TY.SCEN)||TRK[k].length||aboveEl(k))return false;}return true;}
+function tilesFree(i0,j0,w,h){for(let j=j0;j<j0+h;j++)for(let i=i0;i<i0+w;i++){if(!inB(i,j))return false;const k=ti(i,j),t=G.type[k];if(!G.land[k]||(t!==TY.GRASS&&t!==TY.SCEN)||TRK[k].length||aboveEl(k))return false;}return true;}
 function rideGateTile(i0,j0,s,rot){const m=Math.floor(s/2);return [[i0+m,j0+s],[i0+s,j0+m],[i0+m,j0-1],[i0-1,j0+m]][rot];}
 function rideOK(type,i0,j0,rot){const s=RIDES[type].s;if(!tilesFree(i0,j0,s,s))return false;const [gi,gj]=rideGateTile(i0,j0,s,rot);return tilesFree(gi,gj,1,1);}
 const nearPath=k=>neigh(k).some(walk);
@@ -40,14 +40,14 @@ function placeStall(type,i,j,rot,free){const d=STALLS[type];if(!free&&!canAfford
  G.type[k]=TY.STALL;G.own[k]=o.id;G.scen[k]=0;o.grp=mkStall(type);o.grp.position.set(tc(i),0,tc(j));o.grp.rotation.y=rot*Math.PI/2;scene.add(o.grp);o.grp.traverse(m=>m.userData.oid=o.id);
  if(!free)spend(d.cost,'build');OBJ.set(o.id,o);S.dirtyPaths=S.dirtyScen=true;return o;}
 // a path on a pond becomes a wooden boardwalk; a bridge less than 4 m up leaves no room for a path under it
-const canPath=k=>{const t=G.type[k];return (t===TY.GRASS||t===TY.SCEN||t===TY.WATER)&&TRK[k].every(e=>e.lo>=3)&&!elsAt(k).some(([lv])=>lv===1);};
+const canPath=k=>{const t=G.type[k];return G.land[k]&&(t===TY.GRASS||t===TY.SCEN||t===TY.WATER)&&TRK[k].every(e=>e.lo>=3)&&!elsAt(k).some(([lv])=>lv===1);};
 const pathCost=k=>G.type[k]===TY.WATER?30:12;
 function setPath(k,free){if(!canPath(k))return false;const wet=G.type[k]===TY.WATER,c=pathCost(k);if(!free&&!canAfford(c))return false;if(!free)spend(c,'build');G.type[k]=TY.PATH;G.wet[k]=wet?1:0;G.scen[k]=0;G.own[k]=-1;S.dirtyPaths=S.dirtyScen=true;invalidateDF();return true;}
 const scenClear=(k,key)=>{const h=G.h[k];return TRK[k].every(e=>e.lo>=h+SCEN[key].clear||(h>0&&e.hi<h-.5))&&elsAt(k).every(([lv,c])=>lv<=0||lv*LV>=h+SCEN[key].clear||elBuried(k,lv,c));};
-const canScen=(k,key)=>G.type[k]===TY.GRASS&&scenClear(k,key);
+const canScen=(k,key)=>G.land[k]&&G.type[k]===TY.GRASS&&scenClear(k,key);
 function setScen(k,key,free,rot){if(!canScen(k,key)||(!free&&!canAfford(SCEN[key].cost)))return false;if(!free)spend(SCEN[key].cost,'build');G.type[k]=TY.SCEN;G.scen[k]=SCEN_KEYS.indexOf(key)+1;G.rot[k]=rot??((Math.random()*4)|0);S.dirtyScen=true;return true;}
 const canAdd=k=>G.type[k]===TY.PATH&&!G.add[k]&&!G.wet[k];
-const canWater=k=>!G.h[k]&&(G.type[k]===TY.GRASS||G.type[k]===TY.SCEN)&&TRK[k].every(e=>e.lo>=1);
+const canWater=k=>G.land[k]&&!G.h[k]&&(G.type[k]===TY.GRASS||G.type[k]===TY.SCEN)&&TRK[k].every(e=>e.lo>=1);
 function setWater(k,free){if(!canWater(k)||(!free&&!canAfford(30)))return false;if(!free)spend(30,'build');G.type[k]=TY.WATER;G.scen[k]=0;G.own[k]=-1;S.dirtyPaths=S.dirtyScen=true;return true;}
 /* bridge and tunnel pieces. A piece claims the levels from its floor up to its head-room:
    two levels (4 m) above ground, one level below it (the ground itself is a tunnel's roof). */
@@ -55,6 +55,7 @@ const elCost=lv=>lv<0?70:45;
 const headroom=tp=>tp>=0?2:1;
 function elErr(k,lv,c){const tp=pTop(lv,c);
  if(lv<LVMIN)return `עמוק מדי — עד ${-LVMIN*LV} מ׳ מתחת לאדמה`;if(tp>LVMAX)return `גבוה מדי — עד ${LVMAX*LV} מ׳`;
+ if(!G.land[k])return 'השטח הזה עוד לא שלכם — קנו אותו בלשונית קרקע';
  if(PE[nodeOf(k,lv)])return 'כבר יש כאן חלק אחר';
  const t=G.type[k];
  if(G.h[k]&&touchesGround(lv,c))return 'אי אפשר להתחיל גשר או מנהרה על הר';
@@ -73,7 +74,7 @@ function removeEl(n,refund){const c=PE[n];if(!c)return false;const k=n%NN,lv=nLv
  if(refund)earn(refund,'build',true);S.dirtyPaths=S.dirtyScen=true;invalidateDF();return true;}
 function placeViewer(o,g,i){const sp=o.grp.userData.spots;if(!sp||!sp.length)return;const [lx,lz]=sp[i%sp.length],th=o.rot*Math.PI/2,c=o.grp.position,jit=i>=sp.length?.6:.15;const wx=c.x+lx*Math.cos(th)+lz*Math.sin(th)+rnd(-jit,jit),wz=c.z-lx*Math.sin(th)+lz*Math.cos(th)+rnd(-jit,jit);g.x=wx;g.z=wz;g.y=o.stage||0;g.face=o.grp.userData.faceIn?Math.atan2(c.x-wx,c.z-wz):rnd(0,6.28);}
 function setAdd(k,key,free){if(!canAdd(k)||(!free&&!canAfford(ADDS[key].cost)))return false;if(!free)spend(ADDS[key].cost,'build');G.add[k]=ADDS[key].i;S.dirtyPaths=true;return true;}
-function bulldozeTile(k){const t=G.type[k],els=elsAt(k);
+function bulldozeTile(k){if(!G.land[k])return null;const t=G.type[k],els=elsAt(k);
  const rm=(f,refund)=>{const c=els.filter(f);if(!c.length)return false;const [lv]=c.reduce((a,b)=>b[0]>a[0]?b:a);removeEl(nodeOf(k,lv),refund);return true;};
  const under=([lv,c])=>pTop(lv,c)<0;
  if(S.under&&rm(under,20))return 'ok';
@@ -237,7 +238,7 @@ function parkCounts(){let fr=0,co=0,st=0,br=0;for(const o of OBJ.values()){if(o.
 function guestCap(){const c=parkCounts();return Math.min(650,25+c.fr*32+c.co*85+c.st*6+Math.floor(S.beautyTotal*.15));}
 function calcRating(){const n=GUESTS.length;let h=0;for(const g of GUESTS)h+=g.happy;const avg=n?h/n:65;let lit=0;for(let k=0;k<N*N;k++)lit+=G.litter[k];const c=parkCounts();
  const r=170+avg*4.2+Math.min(c.fr*14+c.co*34,210)+Math.min(S.beautyTotal*.25,80)-Math.min(lit*2.5,220)-c.br*45;S.rating+=(clamp(r,0,999)-S.rating)*.25;}
-function simPark(dt){S.time+=dt;S.monthT+=dt;if(S.monthT>=MONTH){S.monthT-=MONTH;monthEnd();}
+function simPark(dt){checkUnlocks();S.time+=dt;S.monthT+=dt;if(S.monthT>=MONTH){S.monthT-=MONTH;monthEnd();}
  if(S.parkOpen&&nearPath(PARK_K)&&GUESTS.length<guestCap()){spawnAcc+=dt*(.12+S.rating/999*1.15)*clamp(1-Math.max(0,S.entry-8)/30,.15,1);while(spawnAcc>=1){spawnAcc--;spawnGuest();}}
  for(const o of OBJ.values()){if(o.kind==='ride')updRide(o,dt);else if(o.kind==='coaster')updCoaster(o,dt);}
  updGuests(dt);updStaff(dt);
@@ -260,13 +261,15 @@ function serialize(){const objs=[];for(const o of OBJ.values()){
  else{const f=DIRV[o.start.d];objs.push({k:'coaster',name:o.name,col:o.col,i:toTile(o.start.x+f[0]*T/2),j:toTile(o.start.z+f[1]*T/2),d:o.start.d,pcs:o.pieces.slice(3).map(p=>[p.t,p.p1,p.side||0,p.chain?1:0,p.brake?1:0]),price:o.price,status:o.status==='broken'||o.status==='test'?'open':o.status,income:o.income,rt:o.ridersTotal,rel:o.rel});}}
  const paths=[],adds=[],scen=[],water=[],wet=[],els=[],hills=[];for(let k=0;k<N*N;k++){if(G.h[k])hills.push([k,G.h[k]]);if(G.type[k]===TY.WATER)water.push(k);if(G.type[k]===TY.PATH){paths.push(k);if(G.wet[k])wet.push(k);}if(G.add[k])adds.push([k,G.add[k]]);if(G.scen[k]&&G.type[k]===TY.SCEN)scen.push([k,G.scen[k],G.rot[k]]);}
  for(let n=0;n<PE.length;n++)if(PE[n])els.push([n,PE[n]]);
- return {v:2,water,wet,els,hills,S:{money:S.money,sandbox:S.sandbox,time:S.time,month:S.month,year:S.year,monthT:S.monthT,rating:S.rating,entry:S.entry,parkOpen:S.parkOpen,name:S.name,won:S.won,lost:S.lost,guestsTotal:S.guestsTotal,fin:S.fin,last:S.last},paths,adds,scen,objs,staff:STAFF.map(s=>s.role),guests:GUESTS.length,cam:{x:CAM.x,z:CAM.z,yaw:CAM.yawT,dist:CAM.distT}};}
+ return {v:2,water,wet,els,hills,S:{money:S.money,sandbox:S.sandbox,time:S.time,month:S.month,year:S.year,monthT:S.monthT,rating:S.rating,entry:S.entry,parkOpen:S.parkOpen,name:S.name,won:S.won,lost:S.lost,guestsTotal:S.guestsTotal,fin:S.fin,last:S.last,earned:S.earned,tier:S.tier},land:landStr(),paths,adds,scen,objs,staff:STAFF.map(s=>s.role),guests:GUESTS.length,cam:{x:CAM.x,z:CAM.z,yaw:CAM.yawT,dist:CAM.distT}};}
 function lsGet(){try{return localStorage.getItem(SAVE_KEY);}catch(e){return null;}}
 function lsSet(v){try{localStorage.setItem(SAVE_KEY,v);return true;}catch(e){return false;}}
 function saveGame(quiet){if(S.mode!=='play')return;const ok=lsSet(JSON.stringify(serialize()));if(!quiet)toast(ok?'💾 הפארק נשמר':'לא הצלחתי לשמור בדפדפן הזה',ok?'good':'bad');}
 function resetWorld(){for(const o of OBJ.values())destroyObj(o);OBJ.clear();GUESTS.length=0;STAFF.length=0;G.type.fill(0);G.own.fill(-1);G.add.fill(0);G.scen.fill(0);G.rot.fill(0);G.litter.fill(0);G.bin.fill(0);G.wet.fill(0);G.h.fill(0);PE.fill(0);for(const a of TRK)a.length=0;
- for(const f of FOUNT.values())scene.remove(f);FOUNT.clear();invalidateDF();G.type[PARK_K]=TY.PARK;S.dirtyPaths=S.dirtyScen=S.dirtyLitter=S.dirtyHills=true;for(const k in TH)delete TH[k];spawnAcc=0;}
-function loadGame(d){resetWorld();Object.assign(S,d.S);S.fin=d.S.fin||mkFin();
+ for(const f of FOUNT.values())scene.remove(f);FOUNT.clear();invalidateDF();G.type[PARK_K]=TY.PARK;G.land.fill(1);S.earned=0;S.tier=0;S.fresh=[];S.dirtyPaths=S.dirtyScen=S.dirtyLitter=S.dirtyHills=S.dirtyLand=true;for(const k in TH)delete TH[k];spawnAcc=0;}
+function loadGame(d){resetWorld();Object.assign(S,d.S);S.fin=d.S.fin||mkFin();landLoad(d.land);
+ if(d.S.earned===undefined){S.earned=UNLOCK[UNLOCK.length-1];S.tier=UNLOCK.length-1;} // parks saved before unlocks: everything stays open
+ S.fresh=[];
  for(const [k,h] of d.hills||[])G.h[k]=h;
  for(const k of d.water||[])G.type[k]=TY.WATER;
  for(const [k,dk,bh,wt] of d.decks||[]){if(dk===1&&bh>3)continue;G.type[k]=TY.PATH;if(dk===1&&wt)G.wet[k]=1;} // saves from before levels existed
@@ -281,7 +284,7 @@ function loadGame(d){resetWorld();Object.assign(S,d.S);S.fin=d.S.fin||mkFin();
  for(const r of d.staff||[])hire(r,true);
  for(let n=0;n<Math.min(d.guests||0,220);n++){const g=spawnGuest();const ws=[];for(let k=0;k<N*N;k++)if(G.type[k]===TY.PATH)ws.push(k);if(!ws.length)break;g.k0=g.k1=pick(ws);g.state='walk';g.t=1;g.timeIn=rnd(0,200);posG(g);}
  if(d.cam){CAM.x=d.cam.x;CAM.z=d.cam.z;CAM.yaw=CAM.yawT=d.cam.yaw;CAM.dist=CAM.distT=d.cam.dist;}setParkSign();}
-function newPark(sandbox){resetWorld();Object.assign(S,{money:sandbox?1e7:22000,sandbox,time:0,month:0,year:1,monthT:0,rating:sandbox?600:520,entry:0,parkOpen:true,won:false,lost:false,guestsTotal:0,fin:mkFin(),last:null});
+function newPark(sandbox){resetWorld();Object.assign(S,{money:sandbox?1e7:22000,sandbox,time:0,month:0,year:1,monthT:0,rating:sandbox?600:520,entry:0,parkOpen:true,won:false,lost:false,guestsTotal:0,fin:mkFin(),last:null});if(!sandbox)landStart();
  for(let j=N-2;j>=N-9;j--)G.type[ti(GI,j)]=TY.PATH;for(let i=GI-6;i<=GI+6;i++)G.type[ti(i,N-9)]=TY.PATH;
  const r=seeded(sandbox?11:5);for(let k=0;k<N*N;k++){if(G.type[k]!==TY.GRASS)continue;const i=k%N,j=(k/N)|0;if(Math.abs(i-GI)<9&&j>N-15)continue;if(r()<.075){G.type[k]=TY.SCEN;G.scen[k]=SCEN_KEYS.indexOf(r()<.55?'oak':'pine')+1;G.rot[k]=(r()*4)|0;}}
  for(const [i,j,key] of [[GI-1,N-2,'flowers'],[GI+1,N-2,'flowers'],[GI-1,N-5,'hedge'],[GI+1,N-5,'hedge'],[GI-1,N-7,'palm'],[GI+1,N-7,'palm']])setScen(ti(i,j),key,true);

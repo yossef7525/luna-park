@@ -70,6 +70,17 @@ h3.t{margin:0 0 8px;font-family:'Secular One',Rubik,sans-serif;font-weight:400;f
 .it .p{font-size:12px;font-weight:800;color:var(--grn)}
 .it .s{font-size:10.5px;color:var(--ink2);font-weight:500}
 .it.dis{opacity:.45}
+.it.lock{background:#f3f0ea;border-style:dashed}
+.it.lock .e{filter:grayscale(1) brightness(1.05);opacity:.55}
+.it.lock .n{color:var(--ink2)}
+.it.lock .p{color:var(--ink2)}
+.it .badge{position:absolute;top:3px;inset-inline-start:3px;background:var(--red,#e8433f);color:#fff;font-size:11px;font-weight:800;border-radius:9px;padding:1px 7px;border:2px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.18);transform:rotate(-8deg)}
+.unl{display:flex;align-items:center;gap:8px;margin:0 0 7px;padding:5px 10px;border-radius:10px;background:#fff7e0;border:2px dashed #e7c66b;font-size:12.5px;font-weight:700}
+.unl .ti{width:22px;height:22px;flex:0 0 auto}
+.unl .tx{flex:1}
+.unl .bar{flex:0 0 120px;height:9px;border-radius:5px;background:#efe3c0;overflow:hidden;border:1.5px solid var(--line)}
+.unl .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffc23d,#25a866)}
+#unlBox{cursor:pointer}
 .x{position:absolute;top:7px;inset-inline-end:8px;width:28px;height:28px;border-radius:8px;font-size:15px;font-weight:800;line-height:28px;text-align:center}
 .x:hover{background:var(--paper2)}
 /* ---------- windows ---------- */
@@ -156,6 +167,7 @@ kbd{font:700 11.5px Rubik,sans-serif;border:1.5px solid var(--ink2);border-botto
 #modal .btns{justify-content:center}
 #load{position:fixed;inset:0;display:grid;place-items:center;z-index:30;background:#a8daf7;font-family:'Secular One',Rubik,sans-serif;font-size:24px}
 /* ---------- small screens ---------- */
+@media (max-width:1100px) and (min-width:761px){.pill{padding:5px 8px;gap:6px}.pill .ic{width:24px;height:24px}.pill .val{font-size:16px}#top{gap:6px}#nameBox{display:none}}
 @media (max-width:760px){
  #top{flex-wrap:wrap;gap:5px;top:6px;inset-inline:6px}
  .pill{padding:3px 8px;gap:5px}.pill .ic{display:none}.pill .val{font-size:15px}
@@ -184,6 +196,7 @@ kbd{font:700 11.5px Rubik,sans-serif;border:1.5px solid var(--ink2);border-botto
  <div class="card pill" title="כסף בקופה"><span class="ic" data-ic="coin"></span><div><span class="lab">קופה</span><span class="val"><span id="money">0</span> <span class="cur">₪</span></span></div></div>
  <div class="card pill" title="מבקרים בפארק"><span class="ic" data-ic="ticket"></span><div><span class="lab">מבקרים</span><span class="val" id="guests">0</span></div></div>
  <div class="card pill" title="דירוג הפארק (0–999)"><span class="ic" data-ic="star"></span><div><span class="lab">דירוג הפארק</span><span class="val" id="rating">500</span><div class="rbar"><i id="ratingBar"></i></div></div></div>
+ <div class="card pill" id="unlBox" hidden><span class="ic" data-ic="lock"></span><div><span class="lab">מתקנים חדשים בעוד</span><span class="val" id="unlVal" style="font-size:15px">0 ₪</span><div class="rbar"><i id="unlBar"></i></div></div></div>
  <div class="card pill"><span class="ic" data-ic="calendar"></span><div><span class="lab" id="yearLab">שנה 1</span><span class="val" id="month" style="font-size:15px">ניסן</span><div class="mbar"><i id="monthBar"></i></div></div></div>
  <div class="grow"></div>
  <div class="card" id="speed"><button data-s="0" title="השהיה (רווח)"><svg viewBox="0 0 20 20" width="14" height="14"><rect x="4" y="3" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="12" y="3" width="4" height="14" rx="1.5" fill="currentColor"/></svg></button><button data-s="1" class="on" title="מהירות רגילה">1×</button><button data-s="2" title="מהיר">2×</button><button data-s="4" title="מהיר מאוד">4×</button></div>

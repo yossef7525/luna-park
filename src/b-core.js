@@ -176,10 +176,7 @@ function rebuildLawn(){const P=[],Nm=[],U=[],I=[],W=N*T;let v=0;
  lawn.geometry.dispose();lawn.geometry=g;}
 rebuildLawn();
 const gridLines=(()=>{const p=[];for(let k=0;k<=N;k++){const v=-HALF+k*T;p.push(-HALF,.05,v,HALF,.05,v,v,.05,-HALF,v,.05,HALF);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));const l=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.25}));l.visible=false;scene.add(l);return l;})();
-// fence around the park
-(()=>{const L=[],gx=tc(GI);for(let k=0;k<=N*2;k++){const v=-HALF+k*2;for(const [x,z] of [[v,-HALF],[v,HALF],[-HALF,v],[HALF,v]]){if(z===HALF&&Math.abs(x-gx)<2.6)continue;L.push([cyl(.09,.11,1.25,6),0xfaf6ee,Mx(x,.62,z)]);}}
- for(const y of [.45,1.0]){L.push([box(N*T,.1,.08),0xfaf6ee,Mx(0,y,-HALF)],[box(.08,.1,N*T),0xfaf6ee,Mx(-HALF,y,0)],[box(.08,.1,N*T),0xfaf6ee,Mx(HALF,y,0)]);const a=gx-2.6+HALF,b=HALF-(gx+2.6);L.push([box(a,.1,.08),0xfaf6ee,Mx(-HALF+a/2,y,HALF)],[box(b,.1,.08),0xfaf6ee,Mx(HALF-b/2,y,HALF)]);}
- part(L,scene);})();
+// the fence around the park is drawn in g-land.js (rebuildLand), along the edge of the land you own
 // road and sidewalk south of the park
 (()=>{const side=mesh(new THREE.PlaneGeometry(1800,5),M(0xcfc7b6,{r:.95}),0,-.02,HALF+2.5,scene,false);side.rotation.x=-Math.PI/2;
  const road=mesh(new THREE.PlaneGeometry(1800,11),M(0x4a4a55,{r:.95}),0,-.025,HALF+10.5,scene,false);road.rotation.x=-Math.PI/2;

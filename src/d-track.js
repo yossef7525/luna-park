@@ -95,7 +95,7 @@ function unoccupy(o,gen,pi){for(const [i,j] of gen.tiles){if(!inB(i,j))continue;
 function checkPiece(o,gen){
  if(gen.lo<-.01)return 'המסילה יורדת מתחת לקרקע';if(gen.hi>62)return 'גבוה מדי — עד 60 מ׳';
  const last=o?o.pieces.length-1:-1;
- for(const [i,j] of gen.tiles){if(!inB(i,j))return 'מחוץ לגבולות הפארק';const k=ti(i,j),t=G.type[k];
+ for(const [i,j] of gen.tiles){if(!inB(i,j))return 'מחוץ לגבולות הפארק';const k=ti(i,j),t=G.type[k];if(!G.land[k])return 'השטח הזה עוד לא שלכם — קנו אותו בלשונית קרקע';
   if(t===TY.RIDE||t===TY.STALL||t===TY.GATE||t===TY.PARK)return 'מבנה אחר חוסם את הדרך';
   if(t===TY.PATH&&gen.lo<3)return 'נמוך מדי מעל שביל — צריך לפחות 3 מ׳';
   for(const [lv,c] of elsAt(k)){const tp=pTop(lv,c);if(tp<0)continue;if(gen.lo<tp*LV+3&&gen.hi+2.4>lv*LV)return lv>0?'גשר חוסם את הדרך':'כניסה של גשר או מנהרה חוסמת את הדרך';}

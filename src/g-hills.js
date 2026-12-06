@@ -162,6 +162,7 @@ function rebuildHills(){S.dirtyHills=false;let any=0;for(let k=0;k<NN;k++)if(G.h
 
 /* ---------- shaping the ground ---------- */
 function hillErr(k,nh){const t=G.type[k];
+ if(!G.land[k])return LAND_ERR;
  if(t===TY.WATER)return 'אי אפשר להרים קרקע בתוך בריכה';
  if(t===TY.RIDE||t===TY.GATE)return 'יש כאן מתקן — הרסו אותו קודם';
  if(t===TY.STALL)return 'יש כאן דוכן — הרסו אותו קודם';
