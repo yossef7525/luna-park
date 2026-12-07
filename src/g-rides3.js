@@ -301,10 +301,10 @@ function mkLoopShip(){const g=new THREE.Group(),B=[],BG=[],H=7.6,RS=5.3,TZ=2.7,A
  return g;}
 
 Object.assign(RIDES_MORE,{
- dblcarousel:{n:'הקרוסלה הדו־קומתית',s:4,cost:4000,price:6,cap:40,dur:28,ex:3.9,in:1.2,na:.9,up:80,mk:mkDblCarousel,d:'שתי קומות של סוסים',cat:'family'},
- bigwheel:{n:'גלגל הענק הגדול',s:4,cost:7000,price:8,cap:40,dur:40,ex:4.6,in:1.4,na:.8,up:140,mk:mkBigWheel,d:'נוף מגובה 42 מ׳',cat:'family'},
- simulator:{n:'סימולטור התנועה',s:2,cost:3200,price:6,cap:12,dur:24,ex:4.5,in:4.0,na:3.0,up:70,mk:mkMotionSim,d:'תא סגור על בוכנות',cat:'family'},
- paratrooper:{n:'גלגל המצנחים',s:3,cost:3900,price:7,cap:20,dur:24,ex:5.0,in:4.4,na:3.8,up:85,mk:mkParatrooper,d:'מצנחים על גלגל נוטה',cat:'thrill'},
- doublehammer:{n:'הפטיש הכפול',s:3,cost:6200,price:9,cap:12,dur:24,ex:6.8,in:8.1,na:6.6,up:130,mk:mkDoubleHammer,d:'שתי זרועות הפוכות',cat:'thrill'},
- loopship:{n:'הספינה המתהפכת',s:3,cost:6600,price:10,cap:16,dur:26,ex:7.0,in:8.3,na:6.0,up:140,mk:mkLoopShip,d:'סיבוב שלם של 360°',cat:'thrill'},
+ dblcarousel:{n:_t('הקרוסלה הדו־קומתית','Two-Story Carousel'),s:4,cost:4000,price:6,cap:40,dur:28,ex:3.9,in:1.2,na:.9,up:80,mk:mkDblCarousel,d:_t('שתי קומות של סוסים','Two floors of horses'),cat:'family'},
+ bigwheel:{n:_t('גלגל הענק הגדול','Giant Ferris Wheel'),s:4,cost:7000,price:8,cap:40,dur:40,ex:4.6,in:1.4,na:.8,up:140,mk:mkBigWheel,d:_t('נוף מגובה 42 מ׳','A view from 42 m up'),cat:'family'},
+ simulator:{n:_t('סימולטור התנועה','Motion Simulator'),s:2,cost:3200,price:6,cap:12,dur:24,ex:4.5,in:4.0,na:3.0,up:70,mk:mkMotionSim,d:_t('תא סגור על בוכנות','A sealed cabin on pistons'),cat:'family'},
+ paratrooper:{n:_t('גלגל המצנחים','Paratrooper'),s:3,cost:3900,price:7,cap:20,dur:24,ex:5.0,in:4.4,na:3.8,up:85,mk:mkParatrooper,d:_t('מצנחים על גלגל נוטה','Parachutes on a tilted wheel'),cat:'thrill'},
+ doublehammer:{n:_t('הפטיש הכפול','Double Hammer'),s:3,cost:6200,price:9,cap:12,dur:24,ex:6.8,in:8.1,na:6.6,up:130,mk:mkDoubleHammer,d:_t('שתי זרועות הפוכות','Two opposing arms'),cat:'thrill'},
+ loopship:{n:_t('הספינה המתהפכת','Looping Ship'),s:3,cost:6600,price:10,cap:16,dur:26,ex:7.0,in:8.3,na:6.0,up:140,mk:mkLoopShip,d:_t('סיבוב שלם של 360°','A full 360° loop'),cat:'thrill'},
 });

@@ -1,6 +1,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+/* ================= language ================= */
+// index.html is Hebrew, en/index.html is English (their <html lang> says which); ?lang=he|en overrides either.
+// Every piece of text the player sees is written as _t('עברית','English'). Switching language reloads the page.
+const LANG=document.documentElement.lang==='en'?'en':'he',EN=LANG==='en';
+const _t=(he,en)=>EN?en:he;
+const money=v=>EN?'$'+fmt(v):fmt(v)+' ₪';   // a sum of money, written the way each language does
+
 /* ================= constants & helpers ================= */
 const $=id=>document.getElementById(id);
 const N=72, T=4, HALF=N*T/2, GI=N/2, MONTH=80;   // the world; the park you start with is the 40×40 tiles by the gate (see g-land.js)
@@ -14,11 +21,11 @@ const rint=(a,b)=>Math.floor(rnd(a,b+1));
 const pick=a=>a[(Math.random()*a.length)|0];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
-const fmt=n=>Math.round(n).toLocaleString('he-IL');
+const fmt=n=>Math.round(n).toLocaleString(EN?'en-US':'he-IL');
 const hash=k=>{const x=Math.sin(k*127.1+311.7)*43758.5453;return x-Math.floor(x);};
 const css=c=>'#'+c.toString(16).padStart(6,'0');
 const TY={GRASS:0,PATH:1,RIDE:2,STALL:3,GATE:4,SCEN:5,PARK:6,TRACK:7,WATER:8,DECK:9,QUEUE:10};
-const MONTHS=['ניסן','אייר','סיוון','תמוז','אב','אלול','תשרי','חשוון','כסלו','טבת','שבט','אדר'];
+const MONTHS=EN?['April','May','June','July','August','September','October','November','December','January','February','March']:['ניסן','אייר','סיוון','תמוז','אב','אלול','תשרי','חשוון','כסלו','טבת','שבט','אדר'];
 const PARK_K=ti(GI,N-1);
 
 const G={pv:new Uint8Array(N*N),type:new Uint8Array(N*N),own:new Int32Array(N*N).fill(-1),add:new Uint8Array(N*N),scen:new Uint8Array(N*N),rot:new Uint8Array(N*N),litter:new Float32Array(N*N),bin:new Float32Array(N*N),wet:new Uint8Array(N*N),h:new Uint8Array(N*N),vom:new Uint8Array(N*N),brk:new Uint8Array(N*N)};
@@ -26,7 +33,7 @@ const BEAUTY=new Float32Array(N*N);
 const TRK=Array.from({length:N*N},()=>[]);
 const OBJ=new Map(); let NID=1;
 const mkFin=()=>({rides:0,food:0,entry:0,wages:0,upkeep:0,build:0,stock:0,interest:0,ads:0});
-const S={mode:'load',money:20000,sandbox:false,speed:1,time:0,month:0,year:1,monthT:0,rating:500,entry:0,parkOpen:true,name:'מלך הלונה פארק',
+const S={mode:'load',money:20000,sandbox:false,speed:1,time:0,month:0,year:1,monthT:0,rating:500,entry:0,parkOpen:true,name:_t('מלך הלונה פארק','Luna Park King'),
   fin:mkFin(),last:null,won:false,lost:false,muted:false,under:false,guestsTotal:0,beautyTotal:0,dirtyPaths:true,dirtyScen:true,dirtyLitter:true,dirtyHills:true};
 const KEYS=new Set();
 const neigh=k=>{const i=k%N,j=(k/N)|0,o=[];for(const [di,dj] of DIRV){const a=i+di,b=j+dj;if(inB(a,b))o.push(b*N+a);}return o;};
@@ -89,14 +96,14 @@ const pvR=(a,b)=>a+Math.random()*(b-a);
 function pvBevel(x,x0,y0,w,h){x.fillStyle='rgba(255,255,255,.22)';x.fillRect(x0,y0,w,1.5);x.fillRect(x0,y0,1.5,h);x.fillStyle='rgba(0,0,0,.2)';x.fillRect(x0,y0+h-1.5,w,1.5);x.fillRect(x0+w-1.5,y0,1.5,h);}
 function pvDots(x,n,r0,r1,col){for(let k=0;k<n;k++){const px=Math.random()*128,py=Math.random()*128,r=pvR(r0,r1);x.fillStyle=col();for(const ox of [-128,0,128])for(const oy of [-128,0,128]){x.beginPath();x.arc(px+ox,py+oy,r,0,Math.PI*2);x.fill();}}}
 const PAVES=[
- {k:'std',n:'אבן משתלבת',cost:12,curb:0,r:.9,draw(x){x.fillStyle='#9a8a70';x.fillRect(0,0,128,128);for(let r=0;r<4;r++)for(let c=-1;c<5;c++){const x0=c*32+(r%2)*16;x.fillStyle=`hsl(${pvR(30,40)},${pvR(22,34)}%,${pvR(60,71)}%)`;x.fillRect(x0+1.5,r*32+1.5,29,29);pvBevel(x,x0+1.5,r*32+1.5,29,29);}}},
- {k:'brick',n:'לבנים אדומות',cost:16,curb:1,r:.85,draw(x){x.fillStyle='#cdbba6';x.fillRect(0,0,128,128);for(let r=0;r<8;r++)for(let c=-1;c<5;c++){const x0=c*32+(r%2)*16;x.fillStyle=`hsl(${pvR(6,18)},${pvR(42,58)}%,${pvR(38,49)}%)`;x.fillRect(x0+1.2,r*16+1.2,29.6,13.6);pvBevel(x,x0+1.2,r*16+1.2,29.6,13.6);}}},
- {k:'tarmac',n:'אספלט',cost:10,curb:0,r:.95,draw(x){x.fillStyle='#5d5f66';x.fillRect(0,0,128,128);pvDots(x,420,.4,1.2,()=>Math.random()<.5?'rgba(255,255,255,.16)':'rgba(0,0,0,.22)');pvDots(x,30,1.5,3,()=>'rgba(0,0,0,.08)');}},
- {k:'cobble',n:'אבני מרצפת',cost:18,curb:1,r:.85,draw(x){x.fillStyle='#6c665e';x.fillRect(0,0,128,128);for(let r=0;r<8;r++)for(let c=-1;c<9;c++){const cx=c*16+(r%2)*8+8+pvR(-1,1),cy=r*16+8+pvR(-1,1),l=pvR(50,66);x.fillStyle=`hsl(${pvR(25,40)},${pvR(4,12)}%,${l}%)`;x.beginPath();x.ellipse(cx,cy,pvR(6,7),pvR(5.6,6.6),pvR(0,3),0,Math.PI*2);x.fill();x.fillStyle='rgba(255,255,255,.18)';x.beginPath();x.ellipse(cx-1.5,cy-1.8,3,2,0,0,Math.PI*2);x.fill();}}},
- {k:'gravel',n:'חצץ',cost:8,curb:2,r:1,draw(x){x.fillStyle='#c9b48d';x.fillRect(0,0,128,128);pvDots(x,700,.6,1.6,()=>`hsl(${pvR(28,42)},${pvR(15,35)}%,${pvR(48,82)}%)`);pvDots(x,60,1.6,2.6,()=>`hsl(${pvR(25,40)},${pvR(5,15)}%,${pvR(55,75)}%)`);}},
- {k:'wood',n:'דק עץ',cost:20,curb:2,r:.8,draw(x){for(let c=0;c<8;c++){const x0=c*16,l=pvR(40,50);x.fillStyle=`hsl(${pvR(26,33)},${pvR(44,56)}%,${l}%)`;x.fillRect(x0,0,16,128);x.fillStyle='rgba(60,30,10,.18)';for(let g=0;g<4;g++){const gx=x0+pvR(2,14);x.fillRect(gx,0,.8,128);}
+ {k:'std',n:_t('אבן משתלבת','Paving Stones'),cost:12,curb:0,r:.9,draw(x){x.fillStyle='#9a8a70';x.fillRect(0,0,128,128);for(let r=0;r<4;r++)for(let c=-1;c<5;c++){const x0=c*32+(r%2)*16;x.fillStyle=`hsl(${pvR(30,40)},${pvR(22,34)}%,${pvR(60,71)}%)`;x.fillRect(x0+1.5,r*32+1.5,29,29);pvBevel(x,x0+1.5,r*32+1.5,29,29);}}},
+ {k:'brick',n:_t('לבנים אדומות','Red Brick'),cost:16,curb:1,r:.85,draw(x){x.fillStyle='#cdbba6';x.fillRect(0,0,128,128);for(let r=0;r<8;r++)for(let c=-1;c<5;c++){const x0=c*32+(r%2)*16;x.fillStyle=`hsl(${pvR(6,18)},${pvR(42,58)}%,${pvR(38,49)}%)`;x.fillRect(x0+1.2,r*16+1.2,29.6,13.6);pvBevel(x,x0+1.2,r*16+1.2,29.6,13.6);}}},
+ {k:'tarmac',n:_t('אספלט','Tarmac'),cost:10,curb:0,r:.95,draw(x){x.fillStyle='#5d5f66';x.fillRect(0,0,128,128);pvDots(x,420,.4,1.2,()=>Math.random()<.5?'rgba(255,255,255,.16)':'rgba(0,0,0,.22)');pvDots(x,30,1.5,3,()=>'rgba(0,0,0,.08)');}},
+ {k:'cobble',n:_t('אבני מרצפת','Cobblestones'),cost:18,curb:1,r:.85,draw(x){x.fillStyle='#6c665e';x.fillRect(0,0,128,128);for(let r=0;r<8;r++)for(let c=-1;c<9;c++){const cx=c*16+(r%2)*8+8+pvR(-1,1),cy=r*16+8+pvR(-1,1),l=pvR(50,66);x.fillStyle=`hsl(${pvR(25,40)},${pvR(4,12)}%,${l}%)`;x.beginPath();x.ellipse(cx,cy,pvR(6,7),pvR(5.6,6.6),pvR(0,3),0,Math.PI*2);x.fill();x.fillStyle='rgba(255,255,255,.18)';x.beginPath();x.ellipse(cx-1.5,cy-1.8,3,2,0,0,Math.PI*2);x.fill();}}},
+ {k:'gravel',n:_t('חצץ','Gravel'),cost:8,curb:2,r:1,draw(x){x.fillStyle='#c9b48d';x.fillRect(0,0,128,128);pvDots(x,700,.6,1.6,()=>`hsl(${pvR(28,42)},${pvR(15,35)}%,${pvR(48,82)}%)`);pvDots(x,60,1.6,2.6,()=>`hsl(${pvR(25,40)},${pvR(5,15)}%,${pvR(55,75)}%)`);}},
+ {k:'wood',n:_t('דק עץ','Wooden Deck'),cost:20,curb:2,r:.8,draw(x){for(let c=0;c<8;c++){const x0=c*16,l=pvR(40,50);x.fillStyle=`hsl(${pvR(26,33)},${pvR(44,56)}%,${l}%)`;x.fillRect(x0,0,16,128);x.fillStyle='rgba(60,30,10,.18)';for(let g=0;g<4;g++){const gx=x0+pvR(2,14);x.fillRect(gx,0,.8,128);}
    x.fillStyle='#4a2f1c';x.fillRect(x0,0,1.4,128);const jy=pvR(0,128);x.fillRect(x0,jy,16,1.4);x.fillStyle='rgba(30,15,5,.55)';for(const yy of [jy-5,jy+5])for(const xx of [x0+4,x0+12]){x.beginPath();x.arc(xx,(yy+128)%128,.9,0,Math.PI*2);x.fill();}}}},
- {k:'tiles',n:'אריחים צבעוניים',cost:22,curb:0,r:.6,draw(x){const C=['#f3a6c2','#8fc8f2','#ffd774','#9be0b8'];x.fillStyle='#f6f1e7';x.fillRect(0,0,128,128);for(let r=0;r<4;r++)for(let c=0;c<4;c++){x.fillStyle=(r+c)%2?'#fbf6ec':C[(r+(c>>1)*2)%4];x.fillRect(c*32+1.5,r*32+1.5,29,29);pvBevel(x,c*32+1.5,r*32+1.5,29,29);if((r+c)%2){x.fillStyle=C[(r*2+c)%4];x.beginPath();x.arc(c*32+16,r*32+16,4.5,0,Math.PI*2);x.fill();}}}},
+ {k:'tiles',n:_t('אריחים צבעוניים','Colorful Tiles'),cost:22,curb:0,r:.6,draw(x){const C=['#f3a6c2','#8fc8f2','#ffd774','#9be0b8'];x.fillStyle='#f6f1e7';x.fillRect(0,0,128,128);for(let r=0;r<4;r++)for(let c=0;c<4;c++){x.fillStyle=(r+c)%2?'#fbf6ec':C[(r+(c>>1)*2)%4];x.fillRect(c*32+1.5,r*32+1.5,29,29);pvBevel(x,c*32+1.5,r*32+1.5,29,29);if((r+c)%2){x.fillStyle=C[(r*2+c)%4];x.beginPath();x.arc(c*32+16,r*32+16,4.5,0,Math.PI*2);x.fill();}}}},
 ];
 for(const p of PAVES){p.tex=canvasTex(128,128,(x)=>p.draw(x));p.mat=new THREE.MeshStandardMaterial({map:p.tex,roughness:p.r});}
 const paveT=PAVES[0].tex,paveIdx=key=>Math.max(0,PAVES.findIndex(p=>p.k===key));
@@ -104,7 +111,7 @@ let PAVE_DEF=0;   // the floor new paths get when none is chosen (ready-made par
 const stripeC={};
 function stripeTex(c1,c2,n){const k=c1+c2+n;return stripeC[k]||(stripeC[k]=canvasTex(256,32,x=>{for(let i=0;i<n;i++){x.fillStyle=i%2?c2:c1;x.fillRect(i*256/n,0,256/n+1,32);}}));}
 const signC={};
-function signTex(text,bg='#e8433f',fg='#ffffff'){const k=text+bg+fg;if(signC[k])return signC[k];return signC[k]=canvasTex(512,128,(x,w,h)=>{rr(x,5,5,w-10,h-10,28);x.fillStyle=bg;x.fill();x.lineWidth=8;x.strokeStyle='#2a2140';x.stroke();x.fillStyle=fg;x.font='62px "Secular One", Rubik, sans-serif';x.textAlign='center';x.textBaseline='middle';x.direction='rtl';x.fillText(text,w/2,h/2+5,w-50);});}
+function signTex(text,bg='#e8433f',fg='#ffffff'){const k=text+bg+fg;if(signC[k])return signC[k];return signC[k]=canvasTex(512,128,(x,w,h)=>{rr(x,5,5,w-10,h-10,28);x.fillStyle=bg;x.fill();x.lineWidth=8;x.strokeStyle='#2a2140';x.stroke();x.fillStyle=fg;x.font='62px "Secular One", Rubik, sans-serif';x.textAlign='center';x.textBaseline='middle';x.direction=EN?'ltr':'rtl';x.fillText(text,w/2,h/2+5,w-50);});}
 const MC={};
 function M(c,o={}){const k=[c,o.r,o.m,o.e,o.ei,o.ds,o.t].join('|');return MC[k]||(MC[k]=new THREE.MeshStandardMaterial({color:c,roughness:o.r??.75,metalness:o.m??0,flatShading:true,emissive:o.e??0,emissiveIntensity:o.ei??1,side:o.ds?THREE.DoubleSide:THREE.FrontSide,transparent:o.t!==undefined,opacity:o.t??1}));}
 function TM(tex,o={}){return new THREE.MeshStandardMaterial({map:tex,roughness:o.r??.7,flatShading:true,side:o.ds?THREE.DoubleSide:THREE.FrontSide});}
@@ -223,9 +230,9 @@ function setParkSign(){parkGate.userData.sign.map=signTex(S.name,'#ffc23d','#2a2
  const hm=new Inst(hg,new THREE.MeshStandardMaterial({color:0x6aa055,flatShading:true,roughness:1}),hill.length,false);hm.set(hill);})();
 
 /* ================= instanced layers inside the park ================= */
-const SCEN={oak:{n:'עץ רחב',e:'🌳',cost:30,b:2,clear:7},pine:{n:'אורן',e:'🌲',cost:30,b:2,clear:7},palm:{n:'דקל',e:'🌴',cost:45,b:3,clear:7},flowers:{n:'ערוגת פרחים',e:'🌷',cost:25,b:4,clear:3},hedge:{n:'שיח גזום',e:'🌿',cost:20,b:1,clear:3},fountain:{n:'מזרקה',e:'⛲',cost:320,b:9,clear:4}};
+const SCEN={oak:{n:_t('עץ רחב','Oak Tree'),e:'🌳',cost:30,b:2,clear:7},pine:{n:_t('אורן','Pine'),e:'🌲',cost:30,b:2,clear:7},palm:{n:_t('דקל','Palm'),e:'🌴',cost:45,b:3,clear:7},flowers:{n:_t('ערוגת פרחים','Flower Bed'),e:'🌷',cost:25,b:4,clear:3},hedge:{n:_t('שיח גזום','Hedge'),e:'🌿',cost:20,b:1,clear:3},fountain:{n:_t('מזרקה','Fountain'),e:'⛲',cost:320,b:9,clear:4}};
 const SCEN_KEYS=Object.keys(SCEN);
-const ADDS={bench:{n:'ספסל',e:'🪑',cost:40,i:1},bin:{n:'פח אשפה',e:'🗑️',cost:30,i:2},lamp:{n:'פנס רחוב',e:'💡',cost:35,i:3}};
+const ADDS={bench:{n:_t('ספסל','Bench'),e:'🪑',cost:40,i:1},bin:{n:_t('פח אשפה','Litter Bin'),e:'🗑️',cost:30,i:2},lamp:{n:_t('פנס רחוב','Lamp'),e:'💡',cost:35,i:3}};
 const INS={slabs:PAVES.map(p=>new Inst(GEO.slab,p.mat,N*N)),curbs:GEO.curbs.map(g=>new Inst(g,VCM,N*N*4)),bench:new Inst(GEO.bench,VCM,N*N),bin:new Inst(GEO.bin,VCM,N*N),lamp:new Inst(GEO.lamp,VCM,N*N),lampHead:new Inst(GEO.lampHead,M(0xfff4cc,{e:0xffd77a,ei:.9}),N*N,false),litter:new Inst(GEO.litter,VCM,3000,false),qslab:new Inst(GEO.slab,QMAT,N*N),qrail:new Inst(GEO.qrail,VCM,N*N*2),vomit:new Inst(GEO.vomit,VCM,N*N,false)};
 for(const k of ['flowers','hedge'])INS[k]=new Inst(GEO[k],VCM,N*N);for(const k of ['oak','pine','palm'])INS[k]=new TreeInst(k,N*N);
 const FOUNT=new Map();

@@ -97,7 +97,7 @@ function mkBuilder(seed){const r=seeded(seed),B={r,log:[],keepK:new Set([PARK_K]
 
 const FOOD=['falafel','pizza','icecream','popcorn','drinks','balloons','info','toilets','toilets','drinks','icecream','pizza','popcorn','falafel'];
 const PARKS=[
- {id:'fjord',pave:'cobble',n:'פיורד הדרקונים',place:'נורווגיה',ic:'mountain',seed:41,d:'פסגות מושלגות, אגם עם מפלים, גשר מעל הנהר ושתי רכבות הרים שצוללות לתוך ההרים',
+ {id:'fjord',pave:'cobble',n:_t('פיורד הדרקונים','Dragon Fjord'),place:_t('נורווגיה','Norway'),ic:'mountain',seed:41,d:_t('פסגות מושלגות, אגם עם מפלים, גשר מעל הנהר ושתי רכבות הרים שצוללות לתוך ההרים','Snowy peaks, a lake with waterfalls, a bridge over the river and two roller coasters that dive into the mountains'),
   build(B){B.pond(12,10,28,17);B.river([[1,13],[12,13]],2);
    B.hill(6,4,6,23);B.hill(20,2,4,17);B.hill(33,5,6,22);B.hill(11,8,3,15);B.hill(29,9,3,14);B.hill(4,27,4,14);B.hill(36,28,4,15);
    B.line(20,31,20,19);B.line(20,19,20,8);B.poly([[4,8],[36,8],[36,32],[20,32]]);B.poly([[20,32],[4,32],[4,17]]);B.bridge(4,17,2,2);B.line(4,10,4,8);
@@ -106,7 +106,7 @@ const PARKS=[
    B.ride('obstower',33,5,16);B.ride('starflyer',6,5,14);
    B.rides(['wheel','logflume','swings','ship','pendulum','topspin','enterprise','rapids','carousel','bumper','gokarts','octopus','cups','tower','rotor','scrambler','minigolf','maze','splashboat','swanboats']);
    B.stalls(FOOD);B.adds();B.decor(['lighthouse','windmill','gazebo','fbridge','farch','planters','topiary','flags','lanterns','rocks','planters']);B.trees(.32,['pine','pine','oak'],'pine');B.garden(.14);B.staff(6,10);}},
- {id:'lagoon',pave:'wood',n:'לגונת הקריביים',place:'האיים הקריביים',ic:'pond',seed:7,d:'לגונה ענקית, אי עם הר געש ורכבת שעוברת בתוכו, שבילי עץ על המים ומתקני מים',
+ {id:'lagoon',pave:'wood',n:_t('לגונת הקריביים','Caribbean Lagoon'),place:_t('האיים הקריביים','The Caribbean'),ic:'pond',seed:7,d:_t('לגונה ענקית, אי עם הר געש ורכבת שעוברת בתוכו, שבילי עץ על המים ומתקני מים','A huge lagoon, a volcano island with a coaster running through it, boardwalks over the water and water rides'),
   build(B){B.pond(5,5,34,25);B.island(13,10,27,20);B.river([[34,14],[39,14]],2);
    B.hill(20,14,4,18);B.hill(5,33,3,9);B.hill(35,33,3,10);
    B.poly([[20,31],[20,27],[3,27],[3,3],[37,3],[37,27],[20,27]]);B.line(3,15,13,15);B.line(27,15,37,15);B.line(20,27,20,20);B.ring(13,10,27,20);B.entrance();
@@ -114,7 +114,7 @@ const PARKS=[
    B.ride('tower',20,13,16);
    B.rides(['logflume','rapids','bumperboats','swanboats','raftslide','splashboat','splashpad','carousel','cups','wheel','ship','ufo','kidplanes','swings','octopus','helis','starflyer','scrambler','carpet']);
    B.stalls(FOOD);B.adds();B.decor(['lighthouse','gazebo','fbridge','lanterns','lanterns','flags','planters','bcluster','farch','rocks']);B.trees(.26,['palm','palm','palm','oak'],'palm');B.garden(.12,['flowers']);B.staff(6,9);}},
- {id:'alps',pave:'brick',n:'פסגות האלפים',place:'שווייץ',ic:'pine',seed:23,d:'רכס מושלג שחוצה את הפארק, מנהרות לעמק נסתר, אגם הררי ומתקנים על במות בהר',
+ {id:'alps',pave:'brick',n:_t('פסגות האלפים','Alpine Peaks'),place:_t('שווייץ','Switzerland'),ic:'pine',seed:23,d:_t('רכס מושלג שחוצה את הפארק, מנהרות לעמק נסתר, אגם הררי ומתקנים על במות בהר','A snowy ridge across the park, tunnels to a hidden valley, a mountain lake and rides on decks up the mountain'),
   build(B){B.pond(26,22,33,27);B.river([[8,20],[8,25],[16,25]],2);
    B.hill(5,9,5,22);B.hill(14,7,6,24);B.hill(25,8,5,22);B.hill(34,9,5,21);B.hill(36,24,3,13);B.hill(3,30,3,11);
    B.line(20,31,20,1);B.line(2,1,38,1);B.poly([[2,1],[2,34],[38,34],[38,1]]);B.line(2,18,38,18);B.line(9,18,9,1);B.line(30,18,30,1);B.line(20,24,24,24);B.entrance();
@@ -122,21 +122,21 @@ const PARKS=[
    B.ride('obstower',14,7,22);B.ride('swings',25,8,12);B.ride('ringfire',5,9,12);
    B.rides(['gokarts','carousel','wheel','starflyer','rotor','pendulum','minigolf','maze','circus','enterprise','scrambler','bumper','cups','topspin','logflume','swanboats','ship','tower','breakdance','octopus']);
    B.stalls(FOOD);B.adds();B.decor(['clock','windmill','gazebo','farch','planters','topiary','flags','rocks','fbridge','lanterns']);B.trees(.36,['pine','pine','pine','oak'],'pine');B.garden(.1,['hedge','flowers']);B.staff(6,10);}},
- {id:'safari',pave:'gravel',n:'ספארי הסוואנה',place:'קניה',ic:'zoo',seed:59,d:'שמונה מתחמי חיות, נהר עם גשרים, צוק סלע עם רכבת הרים שעוברת בתוכו',
+ {id:'safari',pave:'gravel',n:_t('ספארי הסוואנה','Savanna Safari'),place:_t('קניה','Kenya'),ic:'zoo',seed:59,d:_t('שמונה מתחמי חיות, נהר עם גשרים, צוק סלע עם רכבת הרים שעוברת בתוכו','Eight animal enclosures, a river with bridges and a rocky cliff with a roller coaster running through it'),
   build(B){B.river([[1,19],[14,19],[14,15],[26,15],[26,19],[39,19]],2);B.pond(30,4,35,8);
    B.hill(32,11,4,16);B.hill(8,7,3,10);B.hill(18,6,2,7);B.hill(9,28,3,9);B.hill(30,29,3,10);
    B.line(20,31,20,19);B.bridge(20,19,2,2);B.line(20,12,20,4);B.ring(4,4,36,34);B.line(4,26,36,26);B.line(4,12,36,12);B.entrance();
    B.coaster('wave',32,13,10,.5);B.coaster('dragonfly',9,31,10,.5);
    B.rides(['zoo_elephants','zoo_giraffes','zoo_lions','zoo_zebras','zoo_penguins','zoo_monkeys','zoo_bears','zoo_flamingos','minitrain','carousel','balloonride','playground','cups','wheel','carpet','swings','logflume','rapids','obstower','circus','swanboats','gokarts']);
    B.stalls(FOOD);B.adds();B.decor(['topel','topel','gazebo','windmill','rocks','planters','fbridge','farch','flags','topiary']);B.trees(.22,['oak','palm','oak'],'oak');B.garden(.12,['flowers']);B.staff(5,9);}},
- {id:'neon',pave:'tarmac',n:'עיר הניאון',place:'יפן',ic:'coaster',seed:13,d:'שלוש רכבות הרים שעוברות בתוך הר הגעש, מתקני ריגושים, כיכר מזרקות ומלא אורות',
+ {id:'neon',pave:'tarmac',n:_t('עיר הניאון','Neon City'),place:_t('יפן','Japan'),ic:'coaster',seed:13,d:_t('שלוש רכבות הרים שעוברות בתוך הר הגעש, מתקני ריגושים, כיכר מזרקות ומלא אורות','Three roller coasters running through the volcano, thrill rides, a fountain plaza and lights everywhere'),
   build(B){B.pond(26,3,34,8);B.river([[1,20],[9,20]],2);
    B.hill(20,12,5,22);B.hill(7,6,3,12);B.hill(34,26,3,11);
    B.line(20,31,20,24);B.plaza(17,22,23,25);B.ring(4,3,36,33);B.line(4,22,36,22);B.line(10,3,10,33);B.line(30,3,30,33);B.line(4,13,10,13);B.line(30,13,36,13);B.entrance();
    B.coaster('tornado',20,11,10,.5);B.coaster('wave',16,15,12,.5);B.coaster('dragonfly',25,16,12,.5);
    B.rides(['topspin','ringfire','pendulum','slingshot','starflyer','rotor','ufo','enterprise','breakdance','scrambler','octopus','tower','bumper','gokarts','wheel','swings','logflume','ship','cups','carousel']);
    B.stalls(FOOD);B.adds(3,[3,3,1,2]);B.decor(['clock','lanterns','lanterns','lanterns','flags','bcluster','topiary','planters','rocks','fbridge','gazebo']);B.trees(.1,['oak','palm'],'pine');B.garden(.2,['hedge','flowers']);B.fountains(5);B.staff(7,10);}},
- {id:'kids',pave:'tiles',n:'ממלכת הילדים',place:'דנמרק',ic:'balloons',seed:31,d:'טירה על גבעה, אגם ברבורים עם מפל, רכבת ילדים שעוברת במנהרה, גן פרחים ומזרקות',
+ {id:'kids',pave:'tiles',n:_t('ממלכת הילדים',"Kids' Kingdom"),place:_t('דנמרק','Denmark'),ic:'balloons',seed:31,d:_t('טירה על גבעה, אגם ברבורים עם מפל, רכבת ילדים שעוברת במנהרה, גן פרחים ומזרקות',"A castle on a hill, a swan lake with a waterfall, a kids' coaster through a tunnel, a flower garden and fountains"),
   build(B){B.pond(14,18,22,24);B.pond(28,8,34,13);
    B.hill(9,6,3,9);B.hill(18,12,3,11);B.hill(33,26,3,8);B.hill(5,26,2,6);
    B.poly([[20,31],[12,31],[12,25],[5,25],[5,4],[14,4],[14,2],[26,2],[26,4],[36,4],[36,31],[28,31],[20,31]]);B.line(20,31,20,16);B.line(5,16,36,16);B.line(26,4,26,16);B.entrance();
@@ -163,5 +163,5 @@ function showParks(on){$('mainMenu').hidden=on;$('parksMenu').hidden=!on;}
 function fillParks(){const el=$('parksMenu');el.innerHTML='';
  for(const p of PARKS){const b=document.createElement('button');b.className='pk';b.innerHTML='<span class="ti"></span><span class="pn"></span><span class="pp"></span><span class="pd"></span>';
   b.querySelector('.ti').innerHTML=ICON[p.ic]||'';b.querySelector('.pn').textContent=p.n;b.querySelector('.pp').textContent=p.place;b.querySelector('.pd').textContent=p.d;
-  b.onclick=()=>{sfx('click');buildPark(p);showParks(false);startPlay(false);setTimeout(()=>toast(`🎡 ברוכים הבאים ל${p.n}! הכסף ללא הגבלה — שנו והוסיפו מה שבא לכם.`,'good'),600);};el.appendChild(b);}
- const back=document.createElement('button');back.className='btn big pkback';back.textContent='חזרה';back.onclick=()=>{sfx('click');showParks(false);};el.appendChild(back);}
+  b.onclick=()=>{sfx('click');buildPark(p);showParks(false);startPlay(false);setTimeout(()=>toast(_t(`🎡 ברוכים הבאים ל${p.n}! הכסף ללא הגבלה — שנו והוסיפו מה שבא לכם.`,`🎡 Welcome to ${p.n}! Money is unlimited — change and add whatever you like.`),'good'),600);};el.appendChild(b);}
+ const back=document.createElement('button');back.className='btn big pkback';back.textContent=_t('חזרה','Back');back.onclick=()=>{sfx('click');showParks(false);};el.appendChild(back);}

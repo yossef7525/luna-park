@@ -48,13 +48,13 @@ function scallops(L,r,y,n,rad,cols,a0=0){for(let k=0;k<n;k++){const a=a0+(k+.5)/
 /* ================= rides ================= */
 const GOLD=0xd9a520,CREAM=0xfff3dc,INK=0x2a2140;
 const RIDES={
- carousel:{n:'קרוסלת סוסים',e:'🎠',s:3,cost:1400,price:4,cap:16,dur:22,ex:2.9,in:1.2,na:.8,up:35,mk:mkCarousel,d:'רגוע · לכל המשפחה'},
- cups:{n:'ספלים מסתובבים',e:'☕',s:3,cost:1600,price:4,cap:12,dur:18,ex:3.2,in:2.7,na:3.6,up:40,mk:mkCups,d:'מסחרר!'},
- wheel:{n:'גלגל ענק',e:'🎡',s:3,cost:2600,price:5,cap:24,dur:32,ex:3.8,in:1.3,na:1.0,up:60,mk:mkWheel,d:'נוף מלמעלה'},
- swings:{n:'נדנדות שרשרת',e:'🌀',s:3,cost:2200,price:6,cap:12,dur:22,ex:4.4,in:3.5,na:2.6,up:55,mk:mkSwings,d:'מרחפים באוויר'},
- bumper:{n:'מכוניות מתנגשות',e:'🚗',s:4,cost:2400,price:6,cap:8,dur:26,ex:4.7,in:3.0,na:1.4,up:60,mk:mkBumper,d:'בום! טראח!'},
- ship:{n:'ספינה מתנדנדת',e:'⛵',s:3,cost:2900,price:7,cap:20,dur:24,ex:5.1,in:4.8,na:4.2,up:70,mk:mkShip,d:'הבטן מתהפכת'},
- tower:{n:'מגדל הנפילה',e:'🗼',s:2,cost:4200,price:9,cap:12,dur:21,ex:6.4,in:7.5,na:3.6,up:100,mk:mkTower,d:'רק לאמיצים'},
+ carousel:{n:_t('קרוסלת סוסים','Horse Carousel'),e:'🎠',s:3,cost:1400,price:4,cap:16,dur:22,ex:2.9,in:1.2,na:.8,up:35,mk:mkCarousel,d:_t('רגוע · לכל המשפחה','Calm · for the whole family')},
+ cups:{n:_t('ספלים מסתובבים','Spinning Teacups'),e:'☕',s:3,cost:1600,price:4,cap:12,dur:18,ex:3.2,in:2.7,na:3.6,up:40,mk:mkCups,d:_t('מסחרר!','Dizzying!')},
+ wheel:{n:_t('גלגל ענק','Ferris Wheel'),e:'🎡',s:3,cost:2600,price:5,cap:24,dur:32,ex:3.8,in:1.3,na:1.0,up:60,mk:mkWheel,d:_t('נוף מלמעלה','A view from the top')},
+ swings:{n:_t('נדנדות שרשרת','Chair Swings'),e:'🌀',s:3,cost:2200,price:6,cap:12,dur:22,ex:4.4,in:3.5,na:2.6,up:55,mk:mkSwings,d:_t('מרחפים באוויר','Float through the air')},
+ bumper:{n:_t('מכוניות מתנגשות','Bumper Cars'),e:'🚗',s:4,cost:2400,price:6,cap:8,dur:26,ex:4.7,in:3.0,na:1.4,up:60,mk:mkBumper,d:_t('בום! טראח!','Bang! Crash!')},
+ ship:{n:_t('ספינה מתנדנדת','Swinging Ship'),e:'⛵',s:3,cost:2900,price:7,cap:20,dur:24,ex:5.1,in:4.8,na:4.2,up:70,mk:mkShip,d:_t('הבטן מתהפכת','Stomach-flipping')},
+ tower:{n:_t('מגדל הנפילה','Drop Tower'),e:'🗼',s:2,cost:4200,price:9,cap:12,dur:21,ex:6.4,in:7.5,na:3.6,up:100,mk:mkTower,d:_t('רק לאמיצים','For the brave only')},
 };
 // a carousel horse in a gallop: faces +z, its pole runs through x=0,z=0; one geometry per colour scheme
 const HORSEG={};
@@ -284,7 +284,7 @@ function mkRideGate(name,col){const g=new THREE.Group(),L=[],GL=[],ST=0xb9bec6,d
  part(L,g);glow(GL,g);
  const sm=new THREE.MeshStandardMaterial({map:signTex(name,css(col)),roughness:.6});
  mesh(new THREE.PlaneGeometry(2.7,.68),sm,0,3.45,.04,g,false);const b=mesh(new THREE.PlaneGeometry(2.7,.68),sm,0,3.45,-.04,g,false);b.rotation.y=Math.PI;
- mesh(new THREE.PlaneGeometry(.92,.28),gatePlaque('כניסה','#3a86ff'),1.55,1.4,.235,g,false);
+ mesh(new THREE.PlaneGeometry(.92,.28),gatePlaque(_t('כניסה','Entrance'),'#3a86ff'),1.55,1.4,.235,g,false);
  return g;}
 // ride exit (local +z faces the path): a green "exit" header on two posts, one-way swing doors, short rails
 function mkRideExit(){const g=new THREE.Group(),L=[],GR=0x25a866,ST=0xb9bec6;
@@ -294,22 +294,22 @@ function mkRideExit(){const g=new THREE.Group(),L=[],GR=0x25a866,ST=0xb9bec6;
   L.push([cbox(.82,.78,.06,.03),RK.yellow,Mx(s*.42,.75,.25,s*.38)],[box(.84,.06,.08),0xe8433f,Mx(s*.42,.95,.25,s*.38)],[cyl(.035,.035,.9,6),0x6b707a,Mx(s*.82,.72,.32)]);}
  L.push([cbox(2.9,.56,.26,.05),GR,Mx(0,2.72,.35)],[box(2.94,.06,.3),0xfff3dc,Mx(0,2.42,.35)]);
  part(L,g);
- const pm=gatePlaque('יציאה','#25a866');mesh(new THREE.PlaneGeometry(2.4,.48),pm,0,2.72,.49,g,false);const b=mesh(new THREE.PlaneGeometry(2.4,.48),pm,0,2.72,.21,g,false);b.rotation.y=Math.PI;
+ const pm=gatePlaque(_t('יציאה','Exit'),'#25a866');mesh(new THREE.PlaneGeometry(2.4,.48),pm,0,2.72,.49,g,false);const b=mesh(new THREE.PlaneGeometry(2.4,.48),pm,0,2.72,.21,g,false);b.rotation.y=Math.PI;
  return g;}
 
 /* ================= stalls ================= */
 const STALLS={
- falafel:{n:'דוכן פלאפל',e:'🥙',cost:350,price:9,unit:3,kind:'food',sign:'פלאפל',col:0xf59e0b,item:'פלאפל',val:10},
- pizza:{n:'פיצרייה',e:'🍕',cost:400,price:10,unit:3.5,kind:'food',sign:'פיצה',col:0xe8433f,item:'פיצה',val:11},
- icecream:{n:'גלידרייה',e:'🍦',cost:300,price:6,unit:2,kind:'snack',sign:'גלידה',col:0xff6fa8,item:'גלידה',val:7},
- popcorn:{n:'פופקורן',e:'🍿',cost:280,price:5,unit:1.2,kind:'snack',sign:'פופקורן',col:0xffc23d,item:'פופקורן',val:6},
- drinks:{n:'שתייה קרה',e:'🥤',cost:300,price:5,unit:1.2,kind:'drink',sign:'שתייה',col:0x3a86ff,item:'שתייה',val:6},
- balloons:{n:'בלונים',e:'🎈',cost:250,price:4,unit:1,kind:'balloon',sign:'בלונים',col:0x8f5cf7,item:'בלון',val:5},
- info:{n:'מודיעין ומפות',e:'🗺️',cost:300,price:3,unit:.5,kind:'map',sign:'מודיעין',col:0x14b8a6,item:'מפה',val:4},
- toilets:{n:'שירותים',e:'🚻',cost:450,price:0,unit:0,kind:'toilet',sign:'שירותים',col:0x64748b,item:'שירותים',val:2},
- firstaid:{n:'עזרה ראשונה',e:'⛑️',cost:500,price:0,unit:0,kind:'aid',sign:'עזרה ראשונה',col:0x22a06b,item:'טיפול',val:2},
- atm:{n:'כספומט',e:'🏧',cost:400,price:0,unit:0,kind:'atm',sign:'כספומט',col:0x2563eb,item:'משיכה',val:2},
- umbrellas:{n:'מטריות',e:'☂️',cost:300,price:6,unit:2,kind:'umbrella',sign:'מטריות',col:0x0d9488,item:'מטרייה',val:8},
+ falafel:{n:_t('דוכן פלאפל','Falafel Stall'),e:'🥙',cost:350,price:9,unit:3,kind:'food',sign:_t('פלאפל','Falafel'),col:0xf59e0b,item:_t('פלאפל','falafel'),val:10},
+ pizza:{n:_t('פיצרייה','Pizzeria'),e:'🍕',cost:400,price:10,unit:3.5,kind:'food',sign:_t('פיצה','Pizza'),col:0xe8433f,item:_t('פיצה','pizza'),val:11},
+ icecream:{n:_t('גלידרייה','Ice Cream Parlor'),e:'🍦',cost:300,price:6,unit:2,kind:'snack',sign:_t('גלידה','Ice Cream'),col:0xff6fa8,item:_t('גלידה','ice cream'),val:7},
+ popcorn:{n:_t('פופקורן','Popcorn'),e:'🍿',cost:280,price:5,unit:1.2,kind:'snack',sign:_t('פופקורן','Popcorn'),col:0xffc23d,item:_t('פופקורן','popcorn'),val:6},
+ drinks:{n:_t('שתייה קרה','Cold Drinks'),e:'🥤',cost:300,price:5,unit:1.2,kind:'drink',sign:_t('שתייה','Drinks'),col:0x3a86ff,item:_t('שתייה','drink'),val:6},
+ balloons:{n:_t('בלונים','Balloons'),e:'🎈',cost:250,price:4,unit:1,kind:'balloon',sign:_t('בלונים','Balloons'),col:0x8f5cf7,item:_t('בלון','balloon'),val:5},
+ info:{n:_t('מודיעין ומפות','Information & Maps'),e:'🗺️',cost:300,price:3,unit:.5,kind:'map',sign:_t('מודיעין','Information'),col:0x14b8a6,item:_t('מפה','map'),val:4},
+ toilets:{n:_t('שירותים','Toilets'),e:'🚻',cost:450,price:0,unit:0,kind:'toilet',sign:_t('שירותים','Toilets'),col:0x64748b,item:_t('שירותים','toilets'),val:2},
+ firstaid:{n:_t('עזרה ראשונה','First Aid'),e:'⛑️',cost:500,price:0,unit:0,kind:'aid',sign:_t('עזרה ראשונה','First Aid'),col:0x22a06b,item:_t('טיפול','treatment'),val:2},
+ atm:{n:_t('כספומט','Cash Machine'),e:'🏧',cost:400,price:0,unit:0,kind:'atm',sign:_t('כספומט','ATM'),col:0x2563eb,item:_t('משיכה','withdrawal'),val:2},
+ umbrellas:{n:_t('מטריות','Umbrellas'),e:'☂️',cost:300,price:6,unit:2,kind:'umbrella',sign:_t('מטריות','Umbrellas'),col:0x0d9488,item:_t('מטרייה','umbrella'),val:8},
 };
 // a striped awning of slats with a scalloped front edge, sloping down toward +z
 function awning(L,w,y,z,depth,c1,c2,n=10,tilt=.38){const sw=w/n,cz=z+Math.cos(tilt)*depth/2,cy=y-Math.sin(tilt)*depth/2;

@@ -279,10 +279,10 @@ function mkShellWhirl(){const g=new THREE.Group(),B=[],BG=[],top=rkBase(B,3,{col
  return g;}
 
 Object.assign(RIDES_MORE,{
- trampoline:{n:'טרמפולינות',s:2,cost:1000,price:2,cap:6,dur:22,ex:2.3,in:.9,na:.5,up:20,mk:mkTrampolines,d:'קופצים עד השמיים',cat:'kids'},
- froghop:{n:'הצפרדע הקופצת',s:2,cost:1500,price:3,cap:6,dur:18,ex:2.8,in:2.2,na:1.0,up:30,mk:mkFrogHop,d:'מגדל נפילה קטן',cat:'kids'},
- tugboat:{n:'סירת הגוררת',s:2,cost:1400,price:3,cap:10,dur:20,ex:2.6,in:1.6,na:1.8,up:30,mk:mkTugBoat,d:'מתנדנדת על הגלים',cat:'kids'},
- climbwall:{n:'קיר הטיפוס',s:2,cost:1600,price:3,cap:6,dur:30,ex:3.0,in:1.4,na:.2,up:30,mk:mkClimbWall,d:'מי יגיע לפעמון?',cat:'family'},
- racingslide:{n:'מגלשות המרוץ',s:3,cost:1900,price:3,cap:12,dur:24,ex:3.3,in:2.0,na:.4,up:40,mk:mkRaceSlide,d:'שישה מסלולים במקביל',cat:'family'},
- tiltwhirl:{n:'הקונכיות המסתחררות',s:3,cost:2300,price:5,cap:21,dur:22,ex:4.0,in:3.6,na:3.8,up:55,mk:mkShellWhirl,d:'קונכיות על דיסק גלי',cat:'family'},
+ trampoline:{n:_t('טרמפולינות','Trampolines'),s:2,cost:1000,price:2,cap:6,dur:22,ex:2.3,in:.9,na:.5,up:20,mk:mkTrampolines,d:_t('קופצים עד השמיים','Bounce sky-high'),cat:'kids'},
+ froghop:{n:_t('הצפרדע הקופצת','Frog Hopper'),s:2,cost:1500,price:3,cap:6,dur:18,ex:2.8,in:2.2,na:1.0,up:30,mk:mkFrogHop,d:_t('מגדל נפילה קטן','A little drop tower'),cat:'kids'},
+ tugboat:{n:_t('סירת הגוררת','Tugboat'),s:2,cost:1400,price:3,cap:10,dur:20,ex:2.6,in:1.6,na:1.8,up:30,mk:mkTugBoat,d:_t('מתנדנדת על הגלים','Rocking on the waves'),cat:'kids'},
+ climbwall:{n:_t('קיר הטיפוס','Climbing Wall'),s:2,cost:1600,price:3,cap:6,dur:30,ex:3.0,in:1.4,na:.2,up:30,mk:mkClimbWall,d:_t('מי יגיע לפעמון?','Who will ring the bell?'),cat:'family'},
+ racingslide:{n:_t('מגלשות המרוץ','Racing Slides'),s:3,cost:1900,price:3,cap:12,dur:24,ex:3.3,in:2.0,na:.4,up:40,mk:mkRaceSlide,d:_t('שישה מסלולים במקביל','Six lanes side by side'),cat:'family'},
+ tiltwhirl:{n:_t('הקונכיות המסתחררות','Whirling Shells'),s:3,cost:2300,price:5,cap:21,dur:22,ex:4.0,in:3.6,na:3.8,up:55,mk:mkShellWhirl,d:_t('קונכיות על דיסק גלי','Shells on a wavy disc'),cat:'family'},
 });

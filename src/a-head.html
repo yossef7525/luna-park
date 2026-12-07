@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="%%LANG%%" dir="%%DIR%%">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>מלך הלונה פארק</title>
+%%SEO%%
+<script>/* ?lang=he|en picks the language on any copy of the page */(function(){var q=new URLSearchParams(location.search).get('lang'),h=document.documentElement;if(q==='he'||q==='en'){h.lang=q;h.dir=q==='en'?'ltr':'rtl';}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=Secular+One&display=swap" rel="stylesheet">
@@ -184,66 +185,81 @@ kbd{font:700 11.5px Rubik,sans-serif;border:1.5px solid var(--ink2);border-botto
  #hint{top:auto;bottom:126px;font-size:12px}
  #toasts{top:96px}
 }
+html[dir=ltr] #bar{direction:ltr}
+html[dir=ltr] .bar span:last-child{text-align:right}
+.langs{display:flex;justify-content:center;margin-top:10px}
+.langs a{font:700 14px Rubik,sans-serif;color:var(--ink,#2a2140);text-decoration:none;border:2px solid var(--line,#2a2140);border-radius:999px;padding:4px 14px;background:#fff}
+.langs a:hover{background:var(--yel,#ffc23d)}
+.langs a.hl{background:var(--yel,#ffc23d);animation:lpPulse 1.6s ease-in-out infinite}
+@keyframes lpPulse{50%{transform:scale(1.07)}}
 </style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="load">טוען את הפארק…</div>
+<div id="load" data-en="Loading the park…">טוען את הפארק…</div>
 
 <div id="top" hidden>
- <div class="card pill" id="nameBox"><span class="ic" data-ic="tent"></span><div><span class="lab">הפארק שלך</span><span class="val" id="parkName">מלך הלונה פארק</span></div></div>
- <div class="card pill" title="כסף בקופה"><span class="ic" data-ic="coin"></span><div><span class="lab">קופה</span><span class="val"><span id="money">0</span> <span class="cur">₪</span></span></div></div>
- <div class="card pill" title="מבקרים בפארק"><span class="ic" data-ic="ticket"></span><div><span class="lab">מבקרים</span><span class="val" id="guests">0</span></div></div>
- <div class="card pill" title="דירוג הפארק (0–999)"><span class="ic" data-ic="star"></span><div><span class="lab">דירוג הפארק</span><span class="val" id="rating">500</span><div class="rbar"><i id="ratingBar"></i></div></div></div>
- <div class="card pill" id="unlBox" hidden><span class="ic" data-ic="lock"></span><div><span class="lab">מתקנים חדשים בעוד</span><span class="val" id="unlVal" style="font-size:15px">0 ₪</span><div class="rbar"><i id="unlBar"></i></div></div></div>
+ <div class="card pill" id="nameBox"><span class="ic" data-ic="tent"></span><div><span class="lab" data-en="Your park">הפארק שלך</span><span class="val" id="parkName">מלך הלונה פארק</span></div></div>
+ <div class="card pill" title="כסף בקופה" data-en-title="Cash"><span class="ic" data-ic="coin"></span><div><span class="lab" data-en="Cash">קופה</span><span class="val"><span id="money">0</span> <span class="cur">₪</span></span></div></div>
+ <div class="card pill" title="מבקרים בפארק" data-en-title="Guests in the park"><span class="ic" data-ic="ticket"></span><div><span class="lab" data-en="Guests">מבקרים</span><span class="val" id="guests">0</span></div></div>
+ <div class="card pill" title="דירוג הפארק (0–999)" data-en-title="Park rating (0–999)"><span class="ic" data-ic="star"></span><div><span class="lab" data-en="Park rating">דירוג הפארק</span><span class="val" id="rating">500</span><div class="rbar"><i id="ratingBar"></i></div></div></div>
+ <div class="card pill" id="unlBox" hidden><span class="ic" data-ic="lock"></span><div><span class="lab" data-en="New rides in">מתקנים חדשים בעוד</span><span class="val" id="unlVal" style="font-size:15px">0 ₪</span><div class="rbar"><i id="unlBar"></i></div></div></div>
  <div class="card pill"><span class="ic" data-ic="calendar"></span><div><span class="lab" id="yearLab">שנה 1</span><span class="val" id="month" style="font-size:15px">ניסן</span><div class="mbar"><i id="monthBar"></i></div></div></div>
  <div class="grow"></div>
- <div class="card" id="speed"><button data-s="0" title="השהיה (רווח)"><svg viewBox="0 0 20 20" width="14" height="14"><rect x="4" y="3" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="12" y="3" width="4" height="14" rx="1.5" fill="currentColor"/></svg></button><button data-s="1" class="on" title="מהירות רגילה">1×</button><button data-s="2" title="מהיר">2×</button><button data-s="4" title="מהיר מאוד">4×</button></div>
- <button class="card ibtn" id="underB" title="מבט מתחת לאדמה — לראות מנהרות"><span class="ic2" data-ic="under"></span></button>
- <button class="card ibtn" id="muteB" title="צליל"><span class="ic2" data-ic="sound"></span></button>
- <button class="card ibtn" id="saveB" title="שמירה"><span class="ic2" data-ic="save"></span></button>
- <button class="card ibtn" id="menuB" title="תפריט ראשי"><span class="ic2" data-ic="menu"></span></button>
+ <div class="card" id="speed"><button data-s="0" title="השהיה (רווח)" data-en-title="Pause (Space)"><svg viewBox="0 0 20 20" width="14" height="14"><rect x="4" y="3" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="12" y="3" width="4" height="14" rx="1.5" fill="currentColor"/></svg></button><button data-s="1" class="on" title="מהירות רגילה" data-en-title="Normal speed">1×</button><button data-s="2" title="מהיר" data-en-title="Fast">2×</button><button data-s="4" title="מהיר מאוד" data-en-title="Very fast">4×</button></div>
+ <button class="card ibtn" id="underB" title="מבט מתחת לאדמה — לראות מנהרות" data-en-title="Underground view — see the tunnels"><span class="ic2" data-ic="under"></span></button>
+ <button class="card ibtn" id="muteB" title="צליל" data-en-title="Sound"><span class="ic2" data-ic="sound"></span></button>
+ <button class="card ibtn" id="saveB" title="שמירה" data-en-title="Save"><span class="ic2" data-ic="save"></span></button>
+ <button class="card ibtn" id="menuB" title="תפריט ראשי" data-en-title="Main menu"><span class="ic2" data-ic="menu"></span></button>
 </div>
 
 <div id="hint" hidden></div>
 <div id="toasts"></div>
 
 <div id="bar" class="card" hidden>
- <button class="tb on" data-cat="select"><span class="e" data-ic="select"></span>בחירה</button>
- <button class="tb" data-cat="path"><span class="e" data-ic="path"></span>שבילים</button>
- <button class="tb" data-cat="hills"><span class="e" data-ic="mountain"></span>קרקע</button>
- <button class="tb" data-cat="rides"><span class="e" data-ic="rides"></span>מתקנים</button>
- <button class="tb" data-cat="coaster"><span class="e" data-ic="coaster"></span>רכבות הרים</button>
- <button class="tb" data-cat="water"><span class="e" data-ic="water"></span>מים</button>
- <button class="tb" data-cat="zoo"><span class="e" data-ic="zoo"></span>גן חיות</button>
- <button class="tb" data-cat="stalls"><span class="e" data-ic="stalls"></span>דוכנים</button>
- <button class="tb" data-cat="scen"><span class="e" data-ic="scen"></span>נוי</button>
- <button class="tb" data-cat="staff"><span class="e" data-ic="staff"></span>צוות</button>
- <button class="tb" data-cat="bull"><span class="e" data-ic="bull"></span>הריסה</button>
- <button class="tb" data-cat="park"><span class="e" data-ic="park"></span>הפארק</button>
+ <button class="tb on" data-cat="select"><span class="e" data-ic="select"></span><span data-en="Select">בחירה</span></button>
+ <button class="tb" data-cat="path"><span class="e" data-ic="path"></span><span data-en="Paths">שבילים</span></button>
+ <button class="tb" data-cat="hills"><span class="e" data-ic="mountain"></span><span data-en="Land">קרקע</span></button>
+ <button class="tb" data-cat="rides"><span class="e" data-ic="rides"></span><span data-en="Rides">מתקנים</span></button>
+ <button class="tb" data-cat="coaster"><span class="e" data-ic="coaster"></span><span data-en="Coasters">רכבות הרים</span></button>
+ <button class="tb" data-cat="water"><span class="e" data-ic="water"></span><span data-en="Water">מים</span></button>
+ <button class="tb" data-cat="zoo"><span class="e" data-ic="zoo"></span><span data-en="Zoo">גן חיות</span></button>
+ <button class="tb" data-cat="stalls"><span class="e" data-ic="stalls"></span><span data-en="Shops">דוכנים</span></button>
+ <button class="tb" data-cat="scen"><span class="e" data-ic="scen"></span><span data-en="Scenery">נוי</span></button>
+ <button class="tb" data-cat="staff"><span class="e" data-ic="staff"></span><span data-en="Staff">צוות</span></button>
+ <button class="tb" data-cat="bull"><span class="e" data-ic="bull"></span><span data-en="Demolish">הריסה</span></button>
+ <button class="tb" data-cat="park"><span class="e" data-ic="park"></span><span data-en="Park">הפארק</span></button>
 </div>
 
-<div id="pal" class="card" hidden><button class="x" id="palX" title="סגירה">✕</button><h3 class="t" id="palT"></h3><div id="palItems"></div></div>
+<div id="pal" class="card" hidden><button class="x" id="palX" title="סגירה" data-en-title="Close">✕</button><h3 class="t" id="palT"></h3><div id="palItems"></div></div>
 <div id="info" class="card win" hidden></div>
 <div id="builder" class="card win" hidden></div>
 
 <div id="title" class="ov" hidden>
  <div class="card">
   <svg class="bunting" id="bunt" viewBox="0 0 540 26" preserveAspectRatio="none"></svg>
-  <h1 class="logo"><span>מלך</span> <span>הלונה</span> <span>פארק</span></h1>
-  <p class="tag">בנו פארק שעשועים משלכם: סללו שבילים, הקימו מתקנים ודוכנים,<br>תכננו רכבות הרים עם לולאות — ושמחו אלפי מבקרים.</p>
+  <h1 class="logo" data-en="<span>Luna</span> <span>Park</span> <span>King</span>"><span>מלך</span> <span>הלונה</span> <span>פארק</span></h1>
+  <p class="tag" data-en="Build your own amusement park: lay paths, open rides and food stalls,&lt;br&gt;design roller coasters with loops — and make thousands of guests happy.">בנו פארק שעשועים משלכם: סללו שבילים, הקימו מתקנים ודוכנים,<br>תכננו רכבות הרים עם לולאות — ושמחו אלפי מבקרים.</p>
   <div class="menu" id="mainMenu">
-   <button class="btn big pri" id="goScen"><span class="ti" data-ic="trophy"></span> תרחיש: הפארק הראשון <small>· 400 מבקרים ודירוג 650</small></button>
-   <button class="btn big y" id="goFree"><span class="ti" data-ic="crane"></span> בנייה חופשית <small>· כסף ללא הגבלה</small></button>
-   <button class="btn big pk1" id="goParks"><span class="ti" data-ic="map"></span> פארקים מוכנים מרחבי העולם <small>· שישה פארקים מלאים</small></button>
-   <button class="btn big" id="goLoad" hidden><span class="ti" data-ic="folder"></span> המשך את הפארק השמור</button>
+   <button class="btn big pri" id="goScen"><span class="ti" data-ic="trophy"></span> <span data-en="Scenario: Your First Park &lt;small&gt;· 400 guests and a 650 rating&lt;/small&gt;">תרחיש: הפארק הראשון <small>· 400 מבקרים ודירוג 650</small></span></button>
+   <button class="btn big y" id="goFree"><span class="ti" data-ic="crane"></span> <span data-en="Sandbox &lt;small&gt;· unlimited money&lt;/small&gt;">בנייה חופשית <small>· כסף ללא הגבלה</small></span></button>
+   <button class="btn big pk1" id="goParks"><span class="ti" data-ic="map"></span> <span data-en="Ready-made parks &lt;small&gt;· six complete parks&lt;/small&gt;">פארקים מוכנים מרחבי העולם <small>· שישה פארקים מלאים</small></span></button>
+   <button class="btn big" id="goLoad" hidden><span class="ti" data-ic="folder"></span> <span data-en="Continue your saved park">המשך את הפארק השמור</span></button>
   </div>
   <div class="parks" id="parksMenu" hidden></div>
-  <div class="keys"><kbd>גרירה ימנית</kbd> / <kbd>WASD</kbd> הזזת מבט · <kbd>גלגלת</kbd> זום · <kbd>Q</kbd> <kbd>E</kbd> סיבוב · <kbd>R</kbd> סיבוב מבנה · <kbd>Esc</kbd> ביטול</div>
+  <div class="keys" data-en="&lt;kbd&gt;Right-drag&lt;/kbd&gt; / &lt;kbd&gt;WASD&lt;/kbd&gt; move view · &lt;kbd&gt;Wheel&lt;/kbd&gt; zoom · &lt;kbd&gt;Q&lt;/kbd&gt; &lt;kbd&gt;E&lt;/kbd&gt; rotate · &lt;kbd&gt;R&lt;/kbd&gt; rotate building · &lt;kbd&gt;Esc&lt;/kbd&gt; cancel"><kbd>גרירה ימנית</kbd> / <kbd>WASD</kbd> הזזת מבט · <kbd>גלגלת</kbd> זום · <kbd>Q</kbd> <kbd>E</kbd> סיבוב · <kbd>R</kbd> סיבוב מבנה · <kbd>Esc</kbd> ביטול</div>
+  <div class="langs"><a id="langA" href="en/" lang="en">English</a></div>
  </div>
 </div>
 
 <div id="modal" class="ov" hidden><div class="card"><h2 id="mT"></h2><p id="mP"></p><div class="btns" id="mB"></div></div></div>
 
+<script>(function(){var h=document.documentElement,en=h.lang==='en',q=new URLSearchParams(location.search).get('lang'),built=h.getAttribute('data-built')||h.lang;
+ if(en){document.querySelectorAll('[data-en]').forEach(function(e){e.innerHTML=e.getAttribute('data-en');});document.querySelectorAll('[data-en-title]').forEach(function(e){e.title=e.getAttribute('data-en-title');});
+  var c=document.querySelector('#top .cur'),m=document.getElementById('money');if(c&&m){c.textContent='$';m.parentNode.insertBefore(c,m);}}
+ // the language link: the sibling page on the site (/ and /en/), or ?lang= on any other copy
+ var a=document.getElementById('langA'),to=en?'he':'en',path=location.pathname,canon=!q&&built===h.lang&&/(\/|index\.html)$/.test(path);
+ a.textContent=en?'עברית':'English';a.lang=to;a.href=canon?(en?'../':'en/'):'?lang='+to;
+ if(!en&&!(navigator.languages||[navigator.language]).some(function(l){return /^he|^iw/i.test(l||'');}))a.className='hl';})();</script>
 <script type="module">

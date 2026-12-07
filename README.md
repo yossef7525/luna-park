@@ -1,10 +1,34 @@
+# 🎡 Luna Park King
+
+A free 3D theme park builder that runs in your browser. Lay paths, build rides and food stalls, design roller coasters with loops, and keep thousands of guests happy. The game is in English and Hebrew.
+
+### ▶️ [Play now in English](https://yossef7525.github.io/luna-park/en/) · [לשחק בעברית](https://yossef7525.github.io/luna-park/)
+
+No download needed. It runs on PC and on phones.
+
+![A 3D theme park with mountains, a lake, roller coasters and a Ferris wheel](docs/og-en.jpg)
+
+**What's in the game**
+
+- **Three ways to play:** a scenario (reach 400 guests and a 650 park rating in time), a sandbox with unlimited money, or six ready-made parks to explore and change.
+- **About 60 rides,** from carousels and teacups to drop towers, water rides, a cable car and a zoo. More rides unlock as your park earns money.
+- **Roller coasters:** build your own track piece by piece (drops, turns, loops, chain lifts, brakes) or pick a ready-made design.
+- **Living guests:** every guest has money, hunger, thirst, energy and a taste for thrills. They queue in line, buy food, get rained on, sometimes feel sick, and tell you what they think.
+- **Running a park:** queue lines, cleaners, mechanics who inspect rides, security guards, entertainers, ticket prices, an entry fee, a bank loan and marketing campaigns.
+- **Building:** paths in seven materials, bridges and tunnels, hills, ponds, scenery, and land to buy around your park.
+- Your park saves in the browser, so you can continue next time.
+
+Made with plain JavaScript and [three.js](https://threejs.org/). The Hebrew documentation follows below.
+
+---
+
 <div dir="rtl">
 
 # 🎡 מלך הלונה פארק
 
 משחק דפדפן בתלת־ממד שבו בונים פארק שעשועים משלכם: סוללים שבילים, מקימים מתקנים ודוכנים, מתכננים רכבות הרים ומשמחים אלפי מבקרים.
 
-### ▶️ [לשחק עכשיו בדפדפן](https://yossef7525.github.io/luna-park/)
+### ▶️ [לשחק עכשיו בדפדפן](https://yossef7525.github.io/luna-park/) · [Play in English](https://yossef7525.github.io/luna-park/en/)
 
 אין צורך בהתקנה. המשחק רץ במחשב ובטלפון.
 
@@ -67,7 +91,7 @@
 
 ## פיתוח
 
-המשחק כתוב ב־JavaScript רגיל עם [Three.js](https://threejs.org/), בלי שלב התקנה. הקוד נמצא בתיקייה `src`, והסקריפט `build.sh` מחבר את כל הקבצים לקובץ אחד, `index.html`.
+המשחק כתוב ב־JavaScript רגיל עם [Three.js](https://threejs.org/), בלי שלב התקנה. הקוד נמצא בתיקייה `src`, והסקריפט `build.sh` מחבר את כל הקבצים לשני דפים: `index.html` בעברית ו־`en/index.html` באנגלית. כל טקסט שהשחקן רואה כתוב בקוד כ־`_t('עברית','English')`.
 
 כדי להריץ במחשב, מתוך תיקיית הפרויקט:
 
@@ -80,7 +104,8 @@ python -m http.server 8765
 
 | קובץ | תפקיד |
 |---|---|
-| `src/a-head.html` | מבנה הדף והעיצוב |
+| `src/a-head.html` | מבנה הדף והעיצוב, והטקסט הקבוע באנגלית (`data-en`) |
+| `src/seo-he.html`, `src/seo-en.html` | הכותרת, התיאור ותמונת השיתוף של כל שפה, למנועי חיפוש ולרשתות |
 | `src/b-core.js` | המפה, המצלמה, הקרקע והקומות |
 | `src/c-models.js`, `src/g-rides*.js`, `src/g-cable.js`, `src/g-zoo.js` | מודלים של מתקנים, דוכנים ובעלי חיים |
 | `src/g-land.js` | שטח לקנייה ומתקנים שנפתחים עם הכסף |
@@ -94,7 +119,7 @@ python -m http.server 8765
 
 ### עדכון האתר
 
-האתר מוגש דרך GitHub Pages ישירות מהענף `main`. אחרי שינוי בקוד בונים מחדש את `index.html` ודוחפים:
+האתר מוגש דרך GitHub Pages ישירות מהענף `main`. אחרי שינוי בקוד בונים מחדש את `index.html` ואת `en/index.html` ודוחפים:
 
 ```sh
 sh build.sh

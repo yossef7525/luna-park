@@ -147,20 +147,20 @@ function bclusterParts(){const L=[],cols=[0xe8433f,0xffc23d,0x3a86ff,0xff6fa8,0x
 
 // the order of the keys is saved in parks: add new ones at the end only
 const DECOR={
- gazebo:{n:'ביתן גן',cost:280,b:7,clear:5,g:'build',big:1,mk:gazeboParts},
- clock:{n:'מגדל שעון',cost:520,b:10,clear:13,g:'build',big:1,mk:clockParts,anim:clockAnim},
- windmill:{n:'טחנת רוח',cost:450,b:9,clear:9,g:'build',big:1,mk:windmillParts,anim:windmillAnim},
- lighthouse:{n:'מגדלור',cost:560,b:10,clear:11,g:'build',big:1,mk:lighthouseParts,anim:lighthouseAnim},
- farch:{n:'קשת פרחים',cost:120,b:5,clear:5,g:'deco',mk:farchParts},
- topiary:{n:'שיחים מעוצבים',cost:70,b:3,clear:4,g:'plants',mk:topiaryParts},
- topel:{n:'שיח בצורת פיל',cost:160,b:5,clear:3,g:'plants',mk:topelParts},
- planters:{n:'עציצי פרחים',cost:45,b:3,clear:2,g:'plants',mk:plantersParts},
- rocks:{n:'גן סלעים',cost:90,b:4,clear:2,g:'plants',mk:rocksParts},
- flags:{n:'תורני דגלים',cost:85,b:3,clear:8,g:'deco',mk:flagsParts},
- lanterns:{n:'שרשרת פנסים',cost:110,b:4,clear:4,g:'deco',mk:lanternsParts},
- fbridge:{n:'גשרון נוי',cost:220,b:6,clear:2,g:'deco',big:1,mk:fbridgeParts},
- mush:{n:'פטריות ענק',cost:90,b:4,clear:3,g:'plants',mk:mushParts},
- bcluster:{n:'אשכול בלונים',cost:60,b:3,clear:5,g:'deco',mk:bclusterParts},
+ gazebo:{n:_t('ביתן גן','Garden Gazebo'),cost:280,b:7,clear:5,g:'build',big:1,mk:gazeboParts},
+ clock:{n:_t('מגדל שעון','Clock Tower'),cost:520,b:10,clear:13,g:'build',big:1,mk:clockParts,anim:clockAnim},
+ windmill:{n:_t('טחנת רוח','Windmill'),cost:450,b:9,clear:9,g:'build',big:1,mk:windmillParts,anim:windmillAnim},
+ lighthouse:{n:_t('מגדלור','Lighthouse'),cost:560,b:10,clear:11,g:'build',big:1,mk:lighthouseParts,anim:lighthouseAnim},
+ farch:{n:_t('קשת פרחים','Flower Arch'),cost:120,b:5,clear:5,g:'deco',mk:farchParts},
+ topiary:{n:_t('שיחים מעוצבים','Topiary Shrubs'),cost:70,b:3,clear:4,g:'plants',mk:topiaryParts},
+ topel:{n:_t('שיח בצורת פיל','Elephant Topiary'),cost:160,b:5,clear:3,g:'plants',mk:topelParts},
+ planters:{n:_t('עציצי פרחים','Flower Planters'),cost:45,b:3,clear:2,g:'plants',mk:plantersParts},
+ rocks:{n:_t('גן סלעים','Rock Garden'),cost:90,b:4,clear:2,g:'plants',mk:rocksParts},
+ flags:{n:_t('תורני דגלים','Flagpoles'),cost:85,b:3,clear:8,g:'deco',mk:flagsParts},
+ lanterns:{n:_t('שרשרת פנסים','Hanging Lanterns'),cost:110,b:4,clear:4,g:'deco',mk:lanternsParts},
+ fbridge:{n:_t('גשרון נוי','Garden Bridge'),cost:220,b:6,clear:2,g:'deco',big:1,mk:fbridgeParts},
+ mush:{n:_t('פטריות ענק','Giant Mushrooms'),cost:90,b:4,clear:3,g:'plants',mk:mushParts},
+ bcluster:{n:_t('אשכול בלונים','Balloon Bunch'),cost:60,b:3,clear:5,g:'deco',mk:bclusterParts},
 };
 const DINS={},DL={},DMOVE=new Map(),DSEEN=new Set();
 for(const key of Object.keys(DECOR)){const d=DECOR[key],glow=[];d.geo=vc(d.mk(glow));if(glow.length)d.gGeo=vc(glow);

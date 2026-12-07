@@ -163,16 +163,16 @@ function rebuildHills(){S.dirtyHills=false;let any=0;for(let k=0;k<NN;k++)if(G.h
 /* ---------- shaping the ground ---------- */
 function hillErr(k,nh){const t=G.type[k];
  if(!G.land[k]&&!LAND_BUILD)return LAND_ERR;
- if(t===TY.WATER)return 'אי אפשר להרים קרקע בתוך בריכה';
- if(t===TY.RIDE||t===TY.GATE)return 'יש כאן מתקן — הרסו אותו קודם';
- if(t===TY.STALL)return 'יש כאן דוכן — הרסו אותו קודם';
- if(t===TY.PARK)return 'זה שער הכניסה לפארק';
- if(t===TY.QUEUE)return 'יש כאן שביל תור — הרסו אותו קודם';
- if(t===TY.DECK||holeAt(k))return 'יש כאן כניסה לגשר או למנהרה';
- if(t===TY.PATH&&G.wet[k])return 'אי אפשר להרים שביל עץ שעל המים';
+ if(t===TY.WATER)return _t('אי אפשר להרים קרקע בתוך בריכה',"Can't raise the ground in a pond");
+ if(t===TY.RIDE||t===TY.GATE)return _t('יש כאן מתקן — הרסו אותו קודם','There is a ride here — demolish it first');
+ if(t===TY.STALL)return _t('יש כאן דוכן — הרסו אותו קודם','There is a stall here — demolish it first');
+ if(t===TY.PARK)return _t('זה שער הכניסה לפארק',"That's the park entrance");
+ if(t===TY.QUEUE)return _t('יש כאן שביל תור — הרסו אותו קודם','There is a queue line here — demolish it first');
+ if(t===TY.DECK||holeAt(k))return _t('יש כאן כניסה לגשר או למנהרה','There is a bridge or tunnel entrance here');
+ if(t===TY.PATH&&G.wet[k])return _t('אי אפשר להרים שביל עץ שעל המים',"Can't raise a boardwalk on the water");
  return '';}
 function setHill(k,nh,free){nh=clamp(Math.round(nh),0,HMAX);const old=G.h[k];if(nh===old)return '';const err=hillErr(k,nh);if(err)return err;
- const cost=nh>old?(nh-old)*HILLC.raise:(old-nh)*HILLC.lower;if(!free&&!canAfford(cost))return 'אין מספיק כסף בקופה';if(!free)spend(cost,'build');
+ const cost=nh>old?(nh-old)*HILLC.raise:(old-nh)*HILLC.lower;if(!free&&!canAfford(cost))return _t('אין מספיק כסף בקופה','Not enough cash');if(!free)spend(cost,'build');
  G.h[k]=nh;if(G.type[k]===TY.SCEN&&!scenClear(k,SCEN_KEYS[G.scen[k]-1])){G.type[k]=TY.GRASS;G.scen[k]=0;}
  S.dirtyHills=S.dirtyScen=true;if(elsAt(k).length)S.dirtyPaths=true;return '';}
 // a mountain: steep near the top, spreading out at the foot, with spurs and ridges around it
@@ -181,9 +181,9 @@ function hillShape(ci,cj,r,peak,seed=ci*7+cj*13){const out=[],ph=hash(seed)*6.28
   const d=Math.hypot(dx,dz)/((r+.5)*wob);if(d>=1)continue;const f=.55*Math.pow(1-d,1.6)+.45*(.5+.5*Math.cos(Math.PI*d));
   const v=Math.round(peak*f*(.9+.2*hash(i*31+j*17+seed)));if(v>0)out.push([ti(i,j),Math.min(HMAX,v)]);}return out;}
 function stampHill(ci,cj,r,peak,free,cap,seed){let n=0,err='';for(const [k,v0] of hillShape(ci,cj,r,peak,seed)){const v=cap?Math.min(v0,cap(k)):v0;if(v<=G.h[k])continue;const e=setHill(k,v,free);if(e)err=err||e;else n++;}return {n,err};}
-const HILL_ITEMS={up:{n:'הרמת קרקע',s:'גררו להרמה · מטר בכל פעם',p:HILLC.raise},down:{n:'הנמכת קרקע',s:'גררו להנמכה · מטר בכל פעם',p:HILLC.lower},
- flat:{n:'יישור',s:'מחזיר את הקרקע לגובה הדשא',p:HILLC.lower},hill:{n:'גבעה',s:'גבעה ירוקה של 6 מ׳',p:0,r:2,peak:6},mount:{n:'הר',s:'הר סלעי של 13 מ׳ — חצבו בו מנהרות',p:0,r:4,peak:13},
- peak:{n:'פסגה מושלגת',s:'הר ענק של 22 מ׳ עם שלג בפסגה',p:0,r:6,peak:22}};
+const HILL_ITEMS={up:{n:_t('הרמת קרקע','Raise Land'),s:_t('גררו להרמה · מטר בכל פעם','Drag to raise · 1 m at a time'),p:HILLC.raise},down:{n:_t('הנמכת קרקע','Lower Land'),s:_t('גררו להנמכה · מטר בכל פעם','Drag to lower · 1 m at a time'),p:HILLC.lower},
+ flat:{n:_t('יישור','Level'),s:_t('מחזיר את הקרקע לגובה הדשא','Brings the ground back to grass level'),p:HILLC.lower},hill:{n:_t('גבעה','Hill'),s:_t('גבעה ירוקה של 6 מ׳','A green 6 m hill'),p:0,r:2,peak:6},mount:{n:_t('הר','Mountain'),s:_t('הר סלעי של 13 מ׳ — חצבו בו מנהרות','A rocky 13 m mountain — dig tunnels through it'),p:0,r:4,peak:13},
+ peak:{n:_t('פסגה מושלגת','Snowy Peak'),s:_t('הר ענק של 22 מ׳ עם שלג בפסגה','A huge 22 m mountain with a snowy top'),p:0,r:6,peak:22}};
 function stampCost(r,peak){return hillShape(GI,GI,r,peak).reduce((s,[,v])=>s+v,0)*HILLC.raise;}
 for(const it of Object.values(HILL_ITEMS))if(it.r)it.p=stampCost(it.r,it.peak);
 

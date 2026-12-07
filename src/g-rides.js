@@ -304,7 +304,7 @@ function mkMaze(){const g=new THREE.Group(),B=[],BG=[],top=rkBase(B,3,{square:tr
  for(let k=0;k<13;k++){const a=Math.PI*k/12;BG.push([BULB,WARM,Mx(Math.cos(a)*1.15,top+1.9+Math.sin(a)*1.15,5.48,0,.07)]);}
  lightLine(BG,[-5.2,top+3.56,5.3],[5.2,top+3.56,5.3],20,.07);
  lampPost(B,BG,-2.4,top,5.6,2.4);lampPost(B,BG,2.4,top,5.6,2.4);part(B,g);glow(BG,g);
- const sm=new THREE.MeshStandardMaterial({map:signTex('מבוך המראות','#8f5cf7'),roughness:.6});mesh(new THREE.PlaneGeometry(5,1.25),sm,0,top+4.75,5.32,g,false);
+ const sm=new THREE.MeshStandardMaterial({map:signTex(_t('מבוך המראות','Mirror Maze'),'#8f5cf7'),roughness:.6});mesh(new THREE.PlaneGeometry(5,1.25),sm,0,top+4.75,5.32,g,false);
  part([[cbox(5.3,1.45,.12,.04),GOLD,Mx(0,top+4.75,5.24)]],g);return g;}
 // circus big top: a striped tent with scalloped valance, pennants and lights, a marquee entrance, a side tent and a wagon
 function mkCircus(){const g=new THREE.Group(),B=[],BG=[],top=rkBase(B,4,{col:0xd9c39a,h:.25}),RD=0xe8433f;
@@ -684,34 +684,34 @@ function mkSplashPad(){const g=new THREE.Group(),B=[],BG=[],top=rkBase(B,3,{squa
  part(JR,g);const sp=mkSplash(g);g.userData.spots=[[-2.4,-.6],[2.2,.4],[0,1.6],[-1.2,3.2],[1.6,3.4],[-3.6,1.6],[3.4,-1.6],[0,-1.8],[-2.8,-2.6],[2.8,2.8]];
  let t=0,tip=0;g.userData.anim=(dt,on)=>{t+=dt;jets.forEach((j,i)=>{const h=1+Math.max(0,Math.sin(t*1.6+i*.8))*2.2;j.scale.y=h;j.position.y=.24+h/2;});tip+=dt;const ang=tip<6?tip/6*.5:Math.min(2.2,.5+(tip-6)*4);bucket.rotation.z=ang;if(tip>6.6){sp.fire(0,4.2,-3.9,1.2);tip=0;}sp.upd(dt);};return g;}
 const RIDES_MORE={
- kidplanes:{n:'מטוסים מסתובבים',s:2,cost:1300,price:3,cap:6,dur:18,ex:2.3,in:.9,na:.7,up:30,mk:mkKidPlanes,d:'לילדים',cat:'kids'},
- helis:{n:'מסוקים קטנים',s:2,cost:1300,price:3,cap:6,dur:18,ex:2.4,in:1.0,na:.8,up:30,mk:mkHelis,d:'לילדים',cat:'kids'},
- minitrain:{n:'רכבת קטנה',s:4,cost:2100,price:3,cap:7,dur:26,ex:2.8,in:.5,na:.2,up:45,mk:mkMiniTrain,d:'סיבוב בפארק',cat:'kids'},
- castle:{n:'טירה מתנפחת',s:2,cost:900,price:2,cap:6,dur:20,ex:2.4,in:1.1,na:.6,up:20,mk:mkCastle,d:'קפיצות!',cat:'kids'},
- playground:{n:'גן משחקים',s:3,cost:1100,price:2,cap:8,dur:28,ex:2.2,in:.6,na:.3,up:20,mk:mkPlayground,d:'מגלשה ונדנדות',cat:'kids'},
- balloonride:{n:'כדור פורח',s:2,cost:3000,price:5,cap:4,dur:30,ex:3.9,in:1.3,na:.6,up:60,mk:mkBalloon,d:'נוף מגובה 24 מ׳',cat:'family'},
- carpet:{n:'השטיח המעופף',s:3,cost:2600,price:5,cap:12,dur:22,ex:4.6,in:4.3,na:3.4,up:60,mk:mkCarpet,d:'סחרחורת באוויר',cat:'family'},
- minigolf:{n:'מיני גולף',s:3,cost:1500,price:4,cap:10,dur:34,ex:2.9,in:.2,na:0,up:30,mk:mkMiniGolf,d:'תחרות משפחתית',cat:'family',view:true},
- maze:{n:'מבוך המראות',s:3,cost:1800,price:4,cap:16,dur:30,ex:3.2,in:.8,na:.2,up:40,mk:mkMaze,d:'אל תלכו לאיבוד',cat:'family'},
- circus:{n:'אוהל הקרקס',s:4,cost:3400,price:6,cap:40,dur:40,ex:4.2,in:.4,na:0,up:80,mk:mkCircus,d:'מופע מרהיב',cat:'family'},
- obstower:{n:'מגדל התצפית',s:2,cost:3800,price:5,cap:12,dur:26,ex:4.0,in:1.2,na:.5,up:80,mk:mkObsTower,d:'הנוף הכי גבוה',cat:'family'},
- octopus:{n:'התמנון',s:3,cost:2600,price:5,cap:12,dur:22,ex:4.7,in:4.3,na:4.0,up:65,mk:mkOctopus,d:'זרועות מסתחררות',cat:'family'},
- scrambler:{n:'המערבל',s:3,cost:2500,price:5,cap:24,dur:22,ex:4.4,in:4.1,na:4.3,up:65,mk:mkScrambler,d:'כמעט מתנגשים',cat:'family'},
- breakdance:{n:'ברייקדאנס',s:3,cost:2700,price:5,cap:32,dur:24,ex:4.6,in:4.3,na:4.7,up:70,mk:mkBreakdance,d:'סיבובים בתוך סיבובים',cat:'family'},
- gokarts:{n:'מסלול קארטינג',s:5,cost:3600,price:6,cap:6,dur:30,ex:5.0,in:3.1,na:1.0,up:80,mk:mkGoKarts,d:'מירוץ אמיתי',cat:'family'},
- enterprise:{n:'גלגל המערבולת',s:4,cost:4200,price:7,cap:12,dur:26,ex:5.7,in:6.2,na:5.5,up:100,mk:mkEnterprise,d:'מסתובב ונעמד',cat:'thrill'},
- pendulum:{n:'המטוטלת הענקית',s:4,cost:5800,price:9,cap:16,dur:28,ex:6.9,in:7.6,na:5.8,up:130,mk:mkPendulum,d:'120 מעלות של פחד',cat:'thrill'},
- topspin:{n:'סופת הסחרור',s:3,cost:5200,price:8,cap:8,dur:24,ex:6.5,in:7.8,na:6.4,up:120,mk:mkTopSpin,d:'הפוך ושוב הפוך',cat:'thrill'},
- slingshot:{n:'הקלע',s:2,cost:6000,price:10,cap:2,dur:20,ex:7.2,in:8.6,na:5.0,up:140,mk:mkSlingshot,d:'שיגור לשמיים',cat:'thrill'},
- starflyer:{n:'מגדל העפיפונים',s:3,cost:5400,price:8,cap:12,dur:28,ex:6.2,in:5.4,na:3.4,up:120,mk:mkStarFlyer,d:'מתנדנדים בגובה 30 מ׳',cat:'thrill'},
- rotor:{n:'הרוטור',s:3,cost:3400,price:6,cap:14,dur:22,ex:4.9,in:5.8,na:6.2,up:80,mk:mkRotor,d:'נדבקים לקיר',cat:'thrill'},
- ringfire:{n:'טבעת האש',s:4,cost:5600,price:8,cap:12,dur:26,ex:6.1,in:7.4,na:6.0,up:120,mk:mkRingFire,d:'לופים בטבעת',cat:'thrill'},
- ufo:{n:'הצלחת המעופפת',s:3,cost:3600,price:6,cap:12,dur:22,ex:5.2,in:5.6,na:5.4,up:90,mk:mkUFO,d:'מסתחררת ונוטה',cat:'thrill'},
- logflume:{n:'נהר העצים',s:5,cost:6400,price:8,cap:8,dur:40,ex:5.5,in:3.6,na:2.0,up:120,mk:mkLogFlume,d:'צלילה למים',cat:'water'},
- rapids:{n:'האשדות',s:5,cost:5800,price:7,cap:20,dur:40,ex:5.6,in:3.4,na:2.6,up:110,mk:mkRapids,d:'רפסודות בזרם',cat:'water'},
- bumperboats:{n:'סירות מתנגשות',s:4,cost:2600,price:5,cap:7,dur:26,ex:3.9,in:2.2,na:1.2,up:60,mk:mkBumperBoats,d:'מתיזים ומתנגשים',cat:'water'},
- swanboats:{n:'סירות ברבור',s:4,cost:2200,price:4,cap:10,dur:34,ex:3.1,in:.5,na:.3,up:45,mk:mkSwanBoats,d:'שיט רגוע',cat:'water'},
- raftslide:{n:'מגלשת הרפסודות',s:4,cost:4600,price:7,cap:4,dur:22,ex:5.3,in:4.8,na:2.6,up:100,mk:mkRaftSlide,d:'ספירלה לבריכה',cat:'water'},
- splashboat:{n:'סירת הצלילה',s:4,cost:5200,price:8,cap:8,dur:34,ex:5.9,in:4.6,na:2.4,up:110,mk:mkSplashBoat,d:'נחיתה ענקית',cat:'water'},
- splashpad:{n:'מתחם השפריצים',s:3,cost:1400,price:3,cap:10,dur:26,ex:2.7,in:.3,na:.1,up:35,mk:mkSplashPad,d:'מזרקות ודלי ענק',cat:'water',view:true},
+ kidplanes:{n:_t('מטוסים מסתובבים','Spinning Planes'),s:2,cost:1300,price:3,cap:6,dur:18,ex:2.3,in:.9,na:.7,up:30,mk:mkKidPlanes,d:_t('לילדים','For kids'),cat:'kids'},
+ helis:{n:_t('מסוקים קטנים','Mini Helicopters'),s:2,cost:1300,price:3,cap:6,dur:18,ex:2.4,in:1.0,na:.8,up:30,mk:mkHelis,d:_t('לילדים','For kids'),cat:'kids'},
+ minitrain:{n:_t('רכבת קטנה','Mini Train'),s:4,cost:2100,price:3,cap:7,dur:26,ex:2.8,in:.5,na:.2,up:45,mk:mkMiniTrain,d:_t('סיבוב בפארק','A ride around the park'),cat:'kids'},
+ castle:{n:_t('טירה מתנפחת','Bouncy Castle'),s:2,cost:900,price:2,cap:6,dur:20,ex:2.4,in:1.1,na:.6,up:20,mk:mkCastle,d:_t('קפיצות!','Bounce!'),cat:'kids'},
+ playground:{n:_t('גן משחקים','Playground'),s:3,cost:1100,price:2,cap:8,dur:28,ex:2.2,in:.6,na:.3,up:20,mk:mkPlayground,d:_t('מגלשה ונדנדות','Slide and swings'),cat:'kids'},
+ balloonride:{n:_t('כדור פורח','Hot Air Balloon'),s:2,cost:3000,price:5,cap:4,dur:30,ex:3.9,in:1.3,na:.6,up:60,mk:mkBalloon,d:_t('נוף מגובה 24 מ׳','A view from 24 m up'),cat:'family'},
+ carpet:{n:_t('השטיח המעופף','Flying Carpet'),s:3,cost:2600,price:5,cap:12,dur:22,ex:4.6,in:4.3,na:3.4,up:60,mk:mkCarpet,d:_t('סחרחורת באוויר','Whirling in midair'),cat:'family'},
+ minigolf:{n:_t('מיני גולף','Mini Golf'),s:3,cost:1500,price:4,cap:10,dur:34,ex:2.9,in:.2,na:0,up:30,mk:mkMiniGolf,d:_t('תחרות משפחתית','A family contest'),cat:'family',view:true},
+ maze:{n:_t('מבוך המראות','Mirror Maze'),s:3,cost:1800,price:4,cap:16,dur:30,ex:3.2,in:.8,na:.2,up:40,mk:mkMaze,d:_t('אל תלכו לאיבוד',"Don't get lost"),cat:'family'},
+ circus:{n:_t('אוהל הקרקס','Circus Tent'),s:4,cost:3400,price:6,cap:40,dur:40,ex:4.2,in:.4,na:0,up:80,mk:mkCircus,d:_t('מופע מרהיב','A dazzling show'),cat:'family'},
+ obstower:{n:_t('מגדל התצפית','Observation Tower'),s:2,cost:3800,price:5,cap:12,dur:26,ex:4.0,in:1.2,na:.5,up:80,mk:mkObsTower,d:_t('הנוף הכי גבוה','The highest view'),cat:'family'},
+ octopus:{n:_t('התמנון','The Octopus'),s:3,cost:2600,price:5,cap:12,dur:22,ex:4.7,in:4.3,na:4.0,up:65,mk:mkOctopus,d:_t('זרועות מסתחררות','Whirling arms'),cat:'family'},
+ scrambler:{n:_t('המערבל','The Scrambler'),s:3,cost:2500,price:5,cap:24,dur:22,ex:4.4,in:4.1,na:4.3,up:65,mk:mkScrambler,d:_t('כמעט מתנגשים','Near misses!'),cat:'family'},
+ breakdance:{n:_t('ברייקדאנס','Breakdance'),s:3,cost:2700,price:5,cap:32,dur:24,ex:4.6,in:4.3,na:4.7,up:70,mk:mkBreakdance,d:_t('סיבובים בתוך סיבובים','Spins within spins'),cat:'family'},
+ gokarts:{n:_t('מסלול קארטינג','Go-Kart Track'),s:5,cost:3600,price:6,cap:6,dur:30,ex:5.0,in:3.1,na:1.0,up:80,mk:mkGoKarts,d:_t('מירוץ אמיתי','A real race'),cat:'family'},
+ enterprise:{n:_t('גלגל המערבולת','Whirlwind Wheel'),s:4,cost:4200,price:7,cap:12,dur:26,ex:5.7,in:6.2,na:5.5,up:100,mk:mkEnterprise,d:_t('מסתובב ונעמד','Spins, then tilts up'),cat:'thrill'},
+ pendulum:{n:_t('המטוטלת הענקית','Giant Pendulum'),s:4,cost:5800,price:9,cap:16,dur:28,ex:6.9,in:7.6,na:5.8,up:130,mk:mkPendulum,d:_t('120 מעלות של פחד','120 degrees of fear'),cat:'thrill'},
+ topspin:{n:_t('סופת הסחרור','Spin Storm'),s:3,cost:5200,price:8,cap:8,dur:24,ex:6.5,in:7.8,na:6.4,up:120,mk:mkTopSpin,d:_t('הפוך ושוב הפוך','Flip after flip'),cat:'thrill'},
+ slingshot:{n:_t('הקלע','The Slingshot'),s:2,cost:6000,price:10,cap:2,dur:20,ex:7.2,in:8.6,na:5.0,up:140,mk:mkSlingshot,d:_t('שיגור לשמיים','Launched into the sky'),cat:'thrill'},
+ starflyer:{n:_t('מגדל העפיפונים','Kite Tower'),s:3,cost:5400,price:8,cap:12,dur:28,ex:6.2,in:5.4,na:3.4,up:120,mk:mkStarFlyer,d:_t('מתנדנדים בגובה 30 מ׳','Swinging 30 m up'),cat:'thrill'},
+ rotor:{n:_t('הרוטור','The Rotor'),s:3,cost:3400,price:6,cap:14,dur:22,ex:4.9,in:5.8,na:6.2,up:80,mk:mkRotor,d:_t('נדבקים לקיר','Stuck to the wall'),cat:'thrill'},
+ ringfire:{n:_t('טבעת האש','Ring of Fire'),s:4,cost:5600,price:8,cap:12,dur:26,ex:6.1,in:7.4,na:6.0,up:120,mk:mkRingFire,d:_t('לופים בטבעת','Loops around a ring'),cat:'thrill'},
+ ufo:{n:_t('הצלחת המעופפת','Flying Saucer'),s:3,cost:3600,price:6,cap:12,dur:22,ex:5.2,in:5.6,na:5.4,up:90,mk:mkUFO,d:_t('מסתחררת ונוטה','Spins and tilts'),cat:'thrill'},
+ logflume:{n:_t('נהר העצים','Log Flume'),s:5,cost:6400,price:8,cap:8,dur:40,ex:5.5,in:3.6,na:2.0,up:120,mk:mkLogFlume,d:_t('צלילה למים','A dive into the water'),cat:'water'},
+ rapids:{n:_t('האשדות','River Rapids'),s:5,cost:5800,price:7,cap:20,dur:40,ex:5.6,in:3.4,na:2.6,up:110,mk:mkRapids,d:_t('רפסודות בזרם','Rafts in the current'),cat:'water'},
+ bumperboats:{n:_t('סירות מתנגשות','Bumper Boats'),s:4,cost:2600,price:5,cap:7,dur:26,ex:3.9,in:2.2,na:1.2,up:60,mk:mkBumperBoats,d:_t('מתיזים ומתנגשים','Splash and bump'),cat:'water'},
+ swanboats:{n:_t('סירות ברבור','Swan Boats'),s:4,cost:2200,price:4,cap:10,dur:34,ex:3.1,in:.5,na:.3,up:45,mk:mkSwanBoats,d:_t('שיט רגוע','A calm cruise'),cat:'water'},
+ raftslide:{n:_t('מגלשת הרפסודות','Raft Slide'),s:4,cost:4600,price:7,cap:4,dur:22,ex:5.3,in:4.8,na:2.6,up:100,mk:mkRaftSlide,d:_t('ספירלה לבריכה','Spiral into the pool'),cat:'water'},
+ splashboat:{n:_t('סירת הצלילה','Splash Boat'),s:4,cost:5200,price:8,cap:8,dur:34,ex:5.9,in:4.6,na:2.4,up:110,mk:mkSplashBoat,d:_t('נחיתה ענקית','A giant splashdown'),cat:'water'},
+ splashpad:{n:_t('מתחם השפריצים','Splash Pad'),s:3,cost:1400,price:3,cap:10,dur:26,ex:2.7,in:.3,na:.1,up:35,mk:mkSplashPad,d:_t('מזרקות ודלי ענק','Fountains and a giant bucket'),cat:'water',view:true},
 };

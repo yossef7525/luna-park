@@ -13,7 +13,7 @@ const plotI0=p=>(p%NPL)*PLOT,plotJ0=p=>((p/NPL)|0)*PLOT;
 const START_PLOTS=[];for(let p=0;p<NPLOTS;p++)if(inOrig(plotI0(p),plotJ0(p))&&inOrig(plotI0(p)+PLOT-1,plotJ0(p)+PLOT-1))START_PLOTS.push(p);
 const plotOwned=p=>G.land[ti(plotI0(p),plotJ0(p))]===1;
 const ownedPlots=()=>{let n=0;for(let p=0;p<NPLOTS;p++)if(plotOwned(p))n++;return n;};
-const LAND_ERR='🏞️ השטח הזה עוד לא שלכם — קנו אותו בלשונית "קרקע" ← "קניית שטח"';
+const LAND_ERR=_t('🏞️ השטח הזה עוד לא שלכם — קנו אותו בלשונית "קרקע" ← "קניית שטח"','🏞️ You don\'t own this land yet — buy it in the "Land" tab → "Buy Land"');
 function setPlot(p,v){const i0=plotI0(p),j0=plotJ0(p);for(let j=j0;j<j0+PLOT;j++)for(let i=i0;i<i0+PLOT;i++)G.land[ti(i,j)]=v;S.dirtyLand=true;}
 function landStart(){G.land.fill(0);for(const p of START_PLOTS)setPlot(p,1);S.dirtyLand=true;}
 function landAll(){G.land.fill(1);S.dirtyLand=true;}
@@ -22,8 +22,8 @@ const plotsBought=()=>Math.max(0,ownedPlots()-START_PLOTS.length);
 const plotPrice=()=>3000+500*plotsBought();
 function plotBuyable(p){if(plotOwned(p))return false;const px=p%NPL,py=(p/NPL)|0;
  return [[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>{const x=px+a,y=py+b;return x>=0&&y>=0&&x<NPL&&y<NPL&&plotOwned(y*NPL+x);});}
-function buyPlot(p){if(plotOwned(p))return 'החלקה הזאת כבר שלכם';if(!plotBuyable(p))return 'אפשר לקנות רק חלקה שצמודה לשטח שלכם';
- const c=plotPrice();if(!canAfford(c))return 'אין מספיק כסף בקופה';spend(c,'build');setPlot(p,1);return '';}
+function buyPlot(p){if(plotOwned(p))return _t('החלקה הזאת כבר שלכם','You already own this plot');if(!plotBuyable(p))return _t('אפשר לקנות רק חלקה שצמודה לשטח שלכם','You can only buy a plot next to your land');
+ const c=plotPrice();if(!canAfford(c))return _t('אין מספיק כסף בקופה','Not enough cash');spend(c,'build');setPlot(p,1);return '';}
 function landFree(i0,j0,w,h){for(let j=j0;j<j0+h;j++)for(let i=i0;i<i0+w;i++)if(inB(i,j)&&!G.land[ti(i,j)])return false;return true;}
 // saved as a string of 0/1, one per plot (an old or missing one: the original park is yours)
 const landStr=()=>{let s='';for(let p=0;p<NPLOTS;p++)s+=plotOwned(p)?'1':'0';return s;};
@@ -58,7 +58,7 @@ function rebuildLand(){
   if(out(i,j-1))run(x0,z0,x1,z0);if(out(i,j+1))run(x0,z1,x1,z1);if(out(i-1,j))run(x0,z0,x0,z1);if(out(i+1,j))run(x1,z0,x1,z1);}
  if(L.length)part(L,LANDG).castShadow=false;
  // 3. a "for sale" sign in the middle of every plot you can buy right now
- if(!S.sandbox&&!landFull()){const price=plotPrice(),sm=new THREE.MeshStandardMaterial({map:signTex('למכירה · '+fmt(price)+' ₪','#25a866','#ffffff'),roughness:.6}),SL=[];
+ if(!S.sandbox&&!landFull()){const price=plotPrice(),sm=new THREE.MeshStandardMaterial({map:signTex(_t('למכירה · '+fmt(price)+' ₪','For sale · '+money(price)),'#25a866','#ffffff'),roughness:.6}),SL=[];
   for(let p=0;p<NPLOTS;p++){if(!plotBuyable(p))continue;const x=-HALF+(plotI0(p)+PLOT/2)*T,z=-HALF+(plotJ0(p)+PLOT/2)*T;
    for(const s of [-1,1])SL.push([cyl(.08,.1,2.6,6),0x8a5a33,Mx(x+s*1.45,1.3,z)]);SL.push([box(3.4,1.05,.12),0xfff3dc,Mx(x,2.25,z)],[new THREE.ConeGeometry(.16,.3,6),0xe8433f,Mx(x-1.45,2.75,z)],[new THREE.ConeGeometry(.16,.3,6),0xe8433f,Mx(x+1.45,2.75,z)]);
    for(const r of [0,Math.PI]){const m=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.85),sm);m.position.set(x,2.25,z+(r?-.07:.07));m.rotation.y=r;LANDG.add(m);}}
@@ -78,21 +78,21 @@ function itemTier(id){const [kind,key]=id.split(':');
  if(kind==='station')return 1;return 0;}
 const curTier=()=>{if(S.sandbox)return UNLOCK.length;let t=0;while(t+1<UNLOCK.length&&(S.earned||0)>=UNLOCK[t+1])t++;return t;};
 const isLocked=id=>!S.sandbox&&itemTier(id)>curTier();
-function lockMsg(id){const t=itemTier(id),need=UNLOCK[t]-(S.earned||0);return `🔒 ייפתח כשהפארק ירוויח בסך הכול ${fmt(UNLOCK[t])} ₪ — עוד ${fmt(Math.max(0,need))} ₪`;}
+function lockMsg(id){const t=itemTier(id),need=UNLOCK[t]-(S.earned||0);return _t(`🔒 ייפתח כשהפארק ירוויח בסך הכול ${fmt(UNLOCK[t])} ₪ — עוד ${fmt(Math.max(0,need))} ₪`,`🔒 Unlocks when the park has earned ${money(UNLOCK[t])} in total — ${money(Math.max(0,need))} to go`);}
 function itemsOfTier(from,to){const out=[];
  for(const [k,r] of Object.entries(RIDES)){const t=costTier(r.cost);if(t>from&&t<=to)out.push(['ride:'+k,r.n]);}
- if(1>from&&1<=to)out.push(['station','תכנון רכבת הרים משלכם']);
- for(const [k,d] of Object.entries(DESIGNS)){const t=DESIGN_TIER[k]??2;if(t>from&&t<=to)out.push(['design:'+k,'רכבת ההרים '+d.n]);}
+ if(1>from&&1<=to)out.push(['station',_t('תכנון רכבת הרים משלכם','Design your own roller coaster')]);
+ for(const [k,d] of Object.entries(DESIGNS)){const t=DESIGN_TIER[k]??2;if(t>from&&t<=to)out.push(['design:'+k,_t('רכבת ההרים '+d.n,d.n+' coaster')]);}
  return out;}
 function checkUnlocks(){if(S.sandbox||S.mode!=='play')return;const t=curTier(),from=S.tier||0;if(t<=from)return;S.tier=t;
  const list=itemsOfTier(from,t);S.fresh=list.map(a=>a[0]);sfx('done');
- showModal('🎉 מתקנים חדשים נפתחו!',`הפארק כבר הרוויח ${fmt(S.earned)} ₪, ועכשיו אפשר לבנות ${list.length} מתקנים חדשים: ${list.map(a=>a[1]).join(' · ')}.`,[['לבנות!',()=>setCat('rides')],['אחר כך',null,'']]);
+ showModal(_t('🎉 מתקנים חדשים נפתחו!','🎉 New rides unlocked!'),_t(`הפארק כבר הרוויח ${fmt(S.earned)} ₪, ועכשיו אפשר לבנות ${list.length} מתקנים חדשים: ${list.map(a=>a[1]).join(' · ')}.`,`The park has earned ${money(S.earned)} so far, and now you can build ${list.length} new rides: ${list.map(a=>a[1]).join(' · ')}.`),[[_t('לבנות!','Build!'),()=>setCat('rides')],[_t('אחר כך','Later'),null,'']]);
  if(!$('pal').hidden&&['rides','water','zoo','coaster'].includes(TOOL.cat))openPal(TOOL.cat);updUnlockHud();}
 function updUnlockHud(){const el=$('unlBox');if(!el)return;const t=curTier(),done=S.sandbox||t>=UNLOCK.length-1;el.hidden=done;if(done)return;
- const a=UNLOCK[t],b=UNLOCK[t+1],e=S.earned||0;$('unlVal').textContent=fmt(Math.max(0,b-e))+' ₪';$('unlBar').style.width=clamp((e-a)/(b-a)*100,0,100)+'%';
- el.title=`עוד ${fmt(Math.max(0,b-e))} ₪ הכנסות ויפתחו ${itemsOfTier(t,t+1).length} מתקנים חדשים (שלב ${t+1} מתוך ${UNLOCK.length-1})`;}
+ const a=UNLOCK[t],b=UNLOCK[t+1],e=S.earned||0;$('unlVal').textContent=money(Math.max(0,b-e));$('unlBar').style.width=clamp((e-a)/(b-a)*100,0,100)+'%';
+ el.title=_t(`עוד ${fmt(Math.max(0,b-e))} ₪ הכנסות ויפתחו ${itemsOfTier(t,t+1).length} מתקנים חדשים (שלב ${t+1} מתוך ${UNLOCK.length-1})`,`${money(Math.max(0,b-e))} more income unlocks ${itemsOfTier(t,t+1).length} new rides (stage ${t+1} of ${UNLOCK.length-1})`);}
 // the strip at the top of the rides palettes: how far the next batch of rides is
 function unlockStrip(cat){if(S.sandbox||!['rides','water','zoo','coaster'].includes(cat))return null;const t=curTier();if(t>=UNLOCK.length-1)return null;
  const a=UNLOCK[t],b=UNLOCK[t+1],e=S.earned||0,d=document.createElement('div');d.className='unl';
  d.innerHTML='<span class="ti"></span><span class="tx"></span><span class="bar"><i></i></span>';d.firstChild.innerHTML=ICON.lock;
- d.querySelector('.tx').textContent=`עוד ${fmt(Math.max(0,b-e))} ₪ הכנסות ויפתחו ${itemsOfTier(t,t+1).length} מתקנים חדשים`;d.querySelector('i').style.width=clamp((e-a)/(b-a)*100,0,100)+'%';return d;}
+ d.querySelector('.tx').textContent=_t(`עוד ${fmt(Math.max(0,b-e))} ₪ הכנסות ויפתחו ${itemsOfTier(t,t+1).length} מתקנים חדשים`,`${money(Math.max(0,b-e))} more income unlocks ${itemsOfTier(t,t+1).length} new rides`);d.querySelector('i').style.width=clamp((e-a)/(b-a)*100,0,100)+'%';return d;}

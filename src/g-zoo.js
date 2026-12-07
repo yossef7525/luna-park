@@ -172,14 +172,14 @@ function ztrough(L,x,z,ry,w,fill){L.push([cbox(w,.32,.5,.04),zjit(0x8a5a33,.12,8
 
 /* ================= zoo enclosures ================= */
 const ZOO_KINDS={
- elephants:{n:'מתחם הפילים',s:4,mk:aElephant,cnt:3,ground:0xd9c38a,deco:'savanna',cost:6200,price:6,ex:4.6},
- giraffes:{n:'מתחם הג׳ירפות',s:4,mk:aGiraffe,cnt:3,ground:0xd9c38a,deco:'savanna',cost:5600,price:6,ex:4.5},
- lions:{n:'ממלכת האריות',s:3,mk:()=>aLion(Math.random()<.5),cnt:3,ground:0xcdb67a,deco:'rocks',cost:5200,price:6,ex:4.7,fence:0x555566,tall:true},
- zebras:{n:'מתחם הזברות',s:3,mk:aZebra,cnt:4,ground:0x9cbf5a,deco:'savanna',cost:3800,price:5,ex:3.9},
- penguins:{n:'מושבת הפינגווינים',s:3,mk:aPenguin,cnt:8,ground:0xe8f4fb,deco:'ice',cost:4200,price:5,ex:4.4,fence:0x9fd0ff},
- monkeys:{n:'אי הקופים',s:3,mk:aMonkey,cnt:6,ground:0x6a9a4a,deco:'jungle',cost:4000,price:5,ex:4.3},
- bears:{n:'יער הדובים',s:3,mk:aBear,cnt:2,ground:0x7a9a5a,deco:'forest',cost:4600,price:5,ex:4.2,fence:0x555566,tall:true},
- flamingos:{n:'אגם הפלמינגו',s:3,mk:aFlamingo,cnt:7,ground:0x9cbf5a,deco:'pond',cost:3200,price:4,ex:3.6},
+ elephants:{n:_t('מתחם הפילים','Elephant Enclosure'),s:4,mk:aElephant,cnt:3,ground:0xd9c38a,deco:'savanna',cost:6200,price:6,ex:4.6},
+ giraffes:{n:_t('מתחם הג׳ירפות','Giraffe Enclosure'),s:4,mk:aGiraffe,cnt:3,ground:0xd9c38a,deco:'savanna',cost:5600,price:6,ex:4.5},
+ lions:{n:_t('ממלכת האריות','Lion Kingdom'),s:3,mk:()=>aLion(Math.random()<.5),cnt:3,ground:0xcdb67a,deco:'rocks',cost:5200,price:6,ex:4.7,fence:0x555566,tall:true},
+ zebras:{n:_t('מתחם הזברות','Zebra Enclosure'),s:3,mk:aZebra,cnt:4,ground:0x9cbf5a,deco:'savanna',cost:3800,price:5,ex:3.9},
+ penguins:{n:_t('מושבת הפינגווינים','Penguin Colony'),s:3,mk:aPenguin,cnt:8,ground:0xe8f4fb,deco:'ice',cost:4200,price:5,ex:4.4,fence:0x9fd0ff},
+ monkeys:{n:_t('אי הקופים','Monkey Island'),s:3,mk:aMonkey,cnt:6,ground:0x6a9a4a,deco:'jungle',cost:4000,price:5,ex:4.3},
+ bears:{n:_t('יער הדובים','Bear Forest'),s:3,mk:aBear,cnt:2,ground:0x7a9a5a,deco:'forest',cost:4600,price:5,ex:4.2,fence:0x555566,tall:true},
+ flamingos:{n:_t('אגם הפלמינגו','Flamingo Lake'),s:3,mk:aFlamingo,cnt:7,ground:0x9cbf5a,deco:'pond',cost:3200,price:4,ex:3.6},
 };
 const ZGROUND2={savanna:0xc4a864,rocks:0xb59a62,ice:0xcfe4f3,jungle:0x55813a,forest:0x627f45,pond:0x84ad48},ZROOF={savanna:0xc9a45c,rocks:0x8a5a3a,ice:0x3a86ff,jungle:0x25a866,forest:0x5b6b3a,pond:0xd8433c},ZSIGNM={};
 function mkZoo(key){const Z=ZOO_KINDS[key],g=new THREE.Group(),s=Z.s,E=s*2,F=E-.95,B=F-.9,r=seeded(key.length*17+s),rr=(a,b)=>a+r()*(b-a);
@@ -269,6 +269,6 @@ function mkZoo(key){const Z=ZOO_KINDS[key],g=new THREE.Group(),s=Z.s,E=s*2,F=E-.
   if(a.head)a.head.rotation.x=smooth(a.head.rotation.x,a.idle?.35+Math.sin(t*.8+a.x)*.1:0,dt*2);
   if(a.waddle&&a.body)a.body.rotation.z=mv?Math.sin(a.ph)*.18:0;if(a.climb&&a.body)a.body.position.y=a.idle?Math.abs(Math.sin(t*2.2+a.x))*.7:0;}};
  return g;}
-for(const [k,Z] of Object.entries(ZOO_KINDS))RIDES_MORE['zoo_'+k]={n:Z.n,s:Z.s,cost:Z.cost,price:Z.price,cap:20,dur:30,ex:Z.ex,in:.3,na:0,up:Math.round(Z.cost*.02),mk:()=>mkZoo(k),d:'גן החיות',cat:'zoo',view:true,zoo:true};
+for(const [k,Z] of Object.entries(ZOO_KINDS))RIDES_MORE['zoo_'+k]={n:Z.n,s:Z.s,cost:Z.cost,price:Z.price,cap:20,dur:30,ex:Z.ex,in:.3,na:0,up:Math.round(Z.cost*.02),mk:()=>mkZoo(k),d:_t('גן החיות','Zoo'),cat:'zoo',view:true,zoo:true};
 Object.assign(RIDES,RIDES_MORE);
 for(const [k,c] of [['carousel','family'],['cups','family'],['wheel','family'],['swings','family'],['bumper','family'],['ship','thrill'],['tower','thrill']])RIDES[k].cat=c;

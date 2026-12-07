@@ -75,15 +75,15 @@ function rateCoaster(s){
 }
 function parseCode(c){if(c==='OR')return {t:'O',p1:0,side:1};if(c==='OL')return {t:'O',p1:0,side:-1};const m=/^([SLR])(-?\d)([cb]?)$/.exec(c);return {t:m[1],p1:+m[2],chain:m[3]==='c',brake:m[3]==='b'};}
 const DESIGNS={
- dragonfly:{n:'השפירית',e:'🐉',d:'משפחתית · גבעה עדינה',col:5,code:['S1c','S1c','S1c','S1c','S0c','R0','R0','S-1','S-1','S-1','S-1','S0','S0','S0b','S0b','R0','R0']},
- wave:{n:'הנחשול',e:'🌊',d:'צלילה ושתי לולאות',col:1,code:['S1c','S2c','S2c','S1c','S0c','S0','R0','R0','S-1','S-2','S-2','S-1','S0','OR','OL','S0b','S0b','R0','R0','S0','S0']},
- tornado:{n:'הטורנדו',e:'🌪️',d:'צלילה של 25 מ׳, ריחוף ולולאות',col:0,code:['S1c','S2c','S2c','S2c','S1c','S0c','S0','L0','L0','S-1','S-2','S-2','S-2','S-1','S0','S1','S1','S0','S-1','S-1','S0','OL','OR','S0b','S0b','L0','L0','S0','S0','S0','S0','S0','S0','S0','S0']},
+ dragonfly:{n:_t('השפירית','Dragonfly'),e:'🐉',d:_t('משפחתית · גבעה עדינה','Family · a gentle hill'),col:5,code:['S1c','S1c','S1c','S1c','S0c','R0','R0','S-1','S-1','S-1','S-1','S0','S0','S0b','S0b','R0','R0']},
+ wave:{n:_t('הנחשול','Tidal Wave'),e:'🌊',d:_t('צלילה ושתי לולאות','A dive and two loops'),col:1,code:['S1c','S2c','S2c','S1c','S0c','S0','R0','R0','S-1','S-2','S-2','S-1','S0','OR','OL','S0b','S0b','R0','R0','S0','S0']},
+ tornado:{n:_t('הטורנדו','Tornado'),e:'🌪️',d:_t('צלילה של 25 מ׳, ריחוף ולולאות','A 25 m drop, airtime and loops'),col:0,code:['S1c','S2c','S2c','S2c','S1c','S0c','S0','L0','L0','S-1','S-2','S-2','S-2','S-1','S0','S1','S1','S0','S-1','S-1','S0','OL','OR','S0b','S0b','L0','L0','S0','S0','S0','S0','S0','S0','S0','S0']},
 };
 /*TRACK-END*/
 
 /* ================= coaster objects ================= */
 const COLS=[[0xe8433f,0xfff3dc],[0x3a86ff,0xdfe9fb],[0x25a866,0x2a2140],[0x8f5cf7,0xffe9a8],[0xff8a1f,0x2a2140],[0xffc23d,0x3a86ff]];
-const CNAMES=['הדרקון','הברק','הסערה','הנץ','הלהבה','הכוכב','הנשר','הרעם','החץ','השביט'];
+const CNAMES=_t(['הדרקון','הברק','הסערה','הנץ','הלהבה','הכוכב','הנשר','הרעם','החץ','השביט'],['Dragon','Lightning','Storm','Hawk','Blaze','Star','Eagle','Thunder','Arrow','Comet']);
 function pieceCost(pc){let c={S:70,L:140,R:140,O:650}[pc.t];if(pc.t==='S'&&Math.abs(pc.p1)===2)c+=30;if(pc.chain)c+=40;if(pc.brake)c+=60;return c;}
 function stationInfo(i,j,d){const f=DIRV[d],r=[-f[1],f[0]];return {tiles:[0,1,2].map(k=>[i+f[0]*k,j+f[1]*k]),gate:[i+f[0]+r[0],j+f[1]+r[1]],st:{x:tc(i)-f[0]*T/2,z:tc(j)-f[1]*T/2,d,h:0,p:0}};}
 function stationOK(info){for(const [i,j] of [...info.tiles,info.gate]){if(!inB(i,j))return false;const k=ti(i,j),t=G.type[k];if(!G.land[k]||(t!==TY.GRASS&&t!==TY.SCEN)||TRK[k].length||aboveEl(k))return false;}return true;}
@@ -93,24 +93,24 @@ function occupy(o,gen,pi){for(const [i,j] of gen.tiles){const k=ti(i,j);TRK[k].p
 function unoccupy(o,gen,pi){for(const [i,j] of gen.tiles){if(!inB(i,j))continue;const k=ti(i,j);TRK[k]=TRK[k].filter(e=>!(e.cid===o.id&&e.pi===pi));
  if(G.type[k]===TY.TRACK){const low=TRK[k].find(e=>e.lo<3);if(low)G.own[k]=low.cid;else{G.type[k]=TY.GRASS;G.own[k]=-1;}}if(G.h[k])S.dirtyHills=true;}}
 function checkPiece(o,gen){
- if(gen.lo<-.01)return 'המסילה יורדת מתחת לקרקע';if(gen.hi>62)return 'גבוה מדי — עד 60 מ׳';
+ if(gen.lo<-.01)return _t('המסילה יורדת מתחת לקרקע','The track goes below ground');if(gen.hi>62)return _t('גבוה מדי — עד 60 מ׳','Too high — max 60 m');
  const last=o?o.pieces.length-1:-1;
- for(const [i,j] of gen.tiles){if(!inB(i,j))return 'מחוץ לגבולות הפארק';const k=ti(i,j),t=G.type[k];if(!G.land[k])return 'השטח הזה עוד לא שלכם — קנו אותו בלשונית קרקע';
-  if(t===TY.RIDE||t===TY.STALL||t===TY.GATE||t===TY.PARK)return 'מבנה אחר חוסם את הדרך';
-  if(t===TY.PATH&&gen.lo<3)return 'נמוך מדי מעל שביל — צריך לפחות 3 מ׳';
-  for(const [lv,c] of elsAt(k)){const tp=pTop(lv,c);if(tp<0)continue;if(gen.lo<tp*LV+3&&gen.hi+2.4>lv*LV)return lv>0?'גשר חוסם את הדרך':'כניסה של גשר או מנהרה חוסמת את הדרך';}
-  for(const e of TRK[k]){if(o&&e.cid===o.id&&e.pi===last)continue;if(gen.lo<e.hi+3.4&&gen.hi>e.lo-3.4)return 'מתנגש במסילה';}}
+ for(const [i,j] of gen.tiles){if(!inB(i,j))return _t('מחוץ לגבולות הפארק','Outside the park');const k=ti(i,j),t=G.type[k];if(!G.land[k])return _t('השטח הזה עוד לא שלכם — קנו אותו בלשונית קרקע',"You don't own this land yet — buy it in the Land tab");
+  if(t===TY.RIDE||t===TY.STALL||t===TY.GATE||t===TY.PARK)return _t('מבנה אחר חוסם את הדרך','Another building is in the way');
+  if(t===TY.PATH&&gen.lo<3)return _t('נמוך מדי מעל שביל — צריך לפחות 3 מ׳','Too low over a path — needs at least 3 m');
+  for(const [lv,c] of elsAt(k)){const tp=pTop(lv,c);if(tp<0)continue;if(gen.lo<tp*LV+3&&gen.hi+2.4>lv*LV)return lv>0?_t('גשר חוסם את הדרך','A bridge is in the way'):_t('כניסה של גשר או מנהרה חוסמת את הדרך','A bridge or tunnel entrance is in the way');}
+  for(const e of TRK[k]){if(o&&e.cid===o.id&&e.pi===last)continue;if(gen.lo<e.hi+3.4&&gen.hi>e.lo-3.4)return _t('מתנגש במסילה','It hits another track');}}
  return '';}
 function newCoaster(i,j,d,name,col){const info=stationInfo(i,j,d);
  const o={id:NID++,kind:'coaster',name:name||nextCName(),col:col??(OBJ.size%COLS.length),pieces:[],start:info.st,end:info.st,gate:ti(...info.gate),exit:-1,status:'build',complete:false,stats:null,rt:null,price:6,income:0,mIncome:0,lastIncome:0,ridersTotal:0,rel:.97,age:0,insp:S.time,inspEvery:160,queue:[],riders:[],tr:null,phase:'load',waitT:0,trav:0,trainS:S_LOAD,v:0,grp:new THREE.Group(),trackMesh:null,cars:[],cost:0,err:'',mech:null};
- OBJ.set(o.id,o);scene.add(o.grp);
+ if(!name)o.dn=o.name;OBJ.set(o.id,o);scene.add(o.grp);
  for(let k=0;k<3;k++){const pc={t:'S',p1:0,station:true},gen=pieceGen(o.end,pc);o.pieces.push({...pc,gen,st:o.end});occupy(o,gen,k);o.end=gen.end;}
  G.type[o.gate]=TY.GATE;G.own[o.gate]=o.id;G.scen[o.gate]=0;S.dirtyScen=S.dirtyPaths=true;invalidateDF();
  const sg=mkStation(o);sg.position.set(info.st.x,0,info.st.z);sg.rotation.y=d*Math.PI/2;o.grp.add(sg);
  o.gateGrp=mkRideGate(o.name,COLS[o.col][0]);o.gateGrp.position.set(tc(info.gate[0]),0,tc(info.gate[1]));o.gateGrp.rotation.y=((d+3)%4)*Math.PI/2;o.grp.add(o.gateGrp);
  o.grp.traverse(m=>m.userData.oid=o.id);
  rebuildCoaster(o);return o;}
-function nextCName(){const used=new Set([...OBJ.values()].map(o=>o.name));for(const n of CNAMES)if(!used.has(n))return n;return 'רכבת '+(OBJ.size+1);}
+function nextCName(){const used=new Set([...OBJ.values()].map(o=>o.name));for(const n of CNAMES)if(!used.has(n))return n;return _t('רכבת ','Coaster ')+(OBJ.size+1);}
 function mkStation(o){const g=new THREE.Group(),[c1]=COLS[o.col];
  part([[box(1.8,.55,11.6),0xd9d1c0,Mx(-1.9,.275,6)],[box(.14,.57,11.6),0xffc23d,Mx(-1.02,.285,6)],[box(1.0,.3,11.6),0xbfb6a3,Mx(1.6,.15,6)],
   ...[.6,6,11.4].flatMap(z=>[[box(.22,4.1,.22),0x2a2140,Mx(-2.65,2.05,z)],[box(.22,4.1,.22),0x2a2140,Mx(1.6,2.05,z)]]),[box(1.4,2.2,1.6),0xfff3dc,Mx(-2.1,1.65,.6)],[box(1.5,.15,1.7),c1,Mx(-2.1,2.8,.6)]],g);
@@ -177,11 +177,11 @@ function finishCircuit(o){o.complete=true;coasterExit(o);o.tr=trackFrom(o.pieces
  if(!sim.ok){const before=o.pieces.map(p=>p.chain);const fx=autoLift(o);
   if(fx.ok){o.tr=fx.tr;sim=fx.sim;o.autoChain=fx.added;const c=fx.added*40;if(c){spend(c,'build');o.cost+=c;}}
   else{o.pieces.forEach((p,q)=>p.chain=before[q]);o.tr=trackFrom(o.pieces,true);sim={ok:false,why:fx.why==='loop'?'loop':sim.why,s:sim.s};}}
- if(!sim.ok){o.err=sim.why==='loop'?'הרכבת לא מספיקה לעבור את הלולאה — בנו ירידה גבוהה יותר לפניה':sim.why==='stall'?'הרכבת נתקעת באמצע — הוסיפו שרשרת מעלית או הנמיכו את העלייה':'המסלול איטי מדי';o.stats=null;o.rt=null;o.status='build';o.failS=sim.s;rebuildCoaster(o);return false;}
+ if(!sim.ok){o.err=sim.why==='loop'?_t('הרכבת לא מספיקה לעבור את הלולאה — בנו ירידה גבוהה יותר לפניה',"The train can't make it through the loop — build a higher drop before it"):sim.why==='stall'?_t('הרכבת נתקעת באמצע — הוסיפו שרשרת מעלית או הנמיכו את העלייה','The train gets stuck partway — add a chain lift or make the climb lower'):_t('המסלול איטי מדי','The ride is too slow');o.stats=null;o.rt=null;o.status='build';o.failS=sim.s;rebuildCoaster(o);return false;}
  o.err='';o.stats=sim;o.rt=rateCoaster(sim);o.status='open';o.price=Math.max(3,Math.floor(1.5+o.rt.ex*1.5)-1);o.phase='load';o.waitT=0;o.trainS=S_LOAD;
  rebuildCoaster(o);mkTrain(o);placeTrain(o);return true;}
-function tryAddPiece(o,pc){if(o.complete)return 'המסלול כבר סגור';if(!pieceAllowed(o.end,pc))return 'החלק הזה לא מתחבר לשיפוע הנוכחי';
- const gen=pieceGen(o.end,pc),err=checkPiece(o,gen);if(err)return err;const c=pieceCost(pc);if(!S.sandbox&&S.money<c)return 'אין מספיק כסף בקופה';
+function tryAddPiece(o,pc){if(o.complete)return _t('המסלול כבר סגור','The circuit is already complete');if(!pieceAllowed(o.end,pc))return _t('החלק הזה לא מתחבר לשיפוע הנוכחי',"This piece doesn't fit the current slope");
+ const gen=pieceGen(o.end,pc),err=checkPiece(o,gen);if(err)return err;const c=pieceCost(pc);if(!S.sandbox&&S.money<c)return _t('אין מספיק כסף בקופה','Not enough cash');
  spend(c,'build');o.cost+=c;o.pieces.push({...pc,gen,st:o.end});occupy(o,gen,o.pieces.length-1);o.end=gen.end;
  if(sameState(o.end,o.start))finishCircuit(o);else rebuildCoaster(o);return '';}
 function removeLastPiece(o){if(o.pieces.length<=3)return false;
@@ -197,7 +197,7 @@ function designOK(D){if(!D||!D.closed||!stationOK(D.info))return false;
  return true;}
 function designCost(key){return 600+DESIGNS[key].code.reduce((s,c)=>s+pieceCost(parseCode(c)),0);}
 function buildDesign(key,i,j,d){const D=genDesign(i,j,d,DESIGNS[key].code);if(!designOK(D))return null;const cost=designCost(key);if(!S.sandbox&&S.money<cost)return null;
- const ds=DESIGNS[key],used=[...OBJ.values()].some(o=>o.name===ds.n);const o=newCoaster(i,j,d,used?nextCName():ds.n,ds.col);
+ const ds=DESIGNS[key],used=[...OBJ.values()].some(o=>o.name===ds.n);const o=newCoaster(i,j,d,used?nextCName():ds.n,ds.col);o.dn=o.name;
  for(const pc of D.pcs.slice(3)){const gen=pieceGen(o.end,pc);o.pieces.push({...pc,gen,st:o.end});occupy(o,gen,o.pieces.length-1);o.end=gen.end;}
  spend(cost,'build');o.cost=cost;finishCircuit(o);return o;}
 const ghostTrackMat=new THREE.MeshBasicMaterial({color:0x5dff9a,transparent:true,opacity:.5,depthWrite:false,vertexColors:false});

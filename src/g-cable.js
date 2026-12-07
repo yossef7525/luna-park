@@ -114,4 +114,4 @@ function mkCableCar(){const g=new THREE.Group(),A=[],AG=[],{R,PH,HC,ZV,HM,ZMC,ZW
  g.userData.anim=(dt,on,o)=>{const vt=on?2.6:(o&&o.status==='open'?.45:0);v+=(vt-v)*Math.min(1,dt*.9);u=(u+v*dt)%CCLOOP.len;t+=dt;place();};
  return g;}
 
-RIDES_MORE.cablecar={n:'הרכבל',s:3,w:3,l:11,cost:5200,price:7,cap:20,dur:60,ex:4.4,in:.9,na:.3,up:110,mk:mkCableCar,d:'קרונות תלויים עד תחנת ההר',cat:'family'};
+RIDES_MORE.cablecar={n:_t('הרכבל','Cable Car'),s:3,w:3,l:11,cost:5200,price:7,cap:20,dur:60,ex:4.4,in:.9,na:.3,up:110,mk:mkCableCar,d:_t('קרונות תלויים עד תחנת ההר','Hanging cars up to the hill station'),cat:'family'};
