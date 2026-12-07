@@ -307,6 +307,9 @@ const STALLS={
  balloons:{n:'בלונים',e:'🎈',cost:250,price:4,unit:1,kind:'balloon',sign:'בלונים',col:0x8f5cf7,item:'בלון',val:5},
  info:{n:'מודיעין ומפות',e:'🗺️',cost:300,price:3,unit:.5,kind:'map',sign:'מודיעין',col:0x14b8a6,item:'מפה',val:4},
  toilets:{n:'שירותים',e:'🚻',cost:450,price:0,unit:0,kind:'toilet',sign:'שירותים',col:0x64748b,item:'שירותים',val:2},
+ firstaid:{n:'עזרה ראשונה',e:'⛑️',cost:500,price:0,unit:0,kind:'aid',sign:'עזרה ראשונה',col:0x22a06b,item:'טיפול',val:2},
+ atm:{n:'כספומט',e:'🏧',cost:400,price:0,unit:0,kind:'atm',sign:'כספומט',col:0x2563eb,item:'משיכה',val:2},
+ umbrellas:{n:'מטריות',e:'☂️',cost:300,price:6,unit:2,kind:'umbrella',sign:'מטריות',col:0x0d9488,item:'מטרייה',val:8},
 };
 // a striped awning of slats with a scalloped front edge, sloping down toward +z
 function awning(L,w,y,z,depth,c1,c2,n=10,tilt=.38){const sw=w/n,cz=z+Math.cos(tilt)*depth/2,cy=y-Math.sin(tilt)*depth/2;
@@ -359,6 +362,64 @@ function mkStall(key){const d=STALLS[key],g=new THREE.Group(),col=d.col,L=[],G=[
    L.push([sph(.3,8,6),c,Mx(p[0],p[1],p[2],0,1,1.18,1)],[new THREE.ConeGeometry(.06,.1,5),c,Mx(p[0],p[1]-.38,p[2],0,1,1,1,Math.PI)],bm([p[0],p[1]-.42,p[2]],A,.008,0xf2f2f2,3));}
   L.push([cyl(.05,.05,3.3,6),0x8a5a31,Mx(0,1.75,-.5)]);
   for(let k=0;k<3;k++)L.push([sph(.22,8,6),bc[k+2],Mx(-.6+k*.6,1.45,.6,0,1,1.15,1)],[cyl(.01,.01,.4,3),0xf2f2f2,Mx(-.6+k*.6,1.15,.6)]);
+  signY=-1;}
+ else if(key==='firstaid'){const GN=col,DG=new THREE.Color(col).multiplyScalar(.72).getHex(),WH=0xf7f9f8,LX=0x6dffa6;
+  // a little clinic: white walls on a green plinth, a green hipped roof, painted green crosses on the sides
+  L.push([cbox(3.4,.16,3.4,.04),0xd6cdbb,Mx(0,.08,0)],[cbox(3.0,2.4,2.0,.06),WH,Mx(0,1.36,-.55)],[box(3.04,.26,2.04),DG,Mx(0,.29,-.55)],[box(3.04,.1,2.04),GN,Mx(0,2.47,-.55)],
+   [lathe([[1.85,0],[.05,.78]],4,Math.PI/4),GN,Mx(0,2.55,-.55,0,1.2,1,.86)],[box(3.2,.08,2.3),0xffffff,Mx(0,2.56,-.55)]);
+  for(const s of [-1,1])L.push([box(.03,.66,.22),GN,Mx(s*1.515,1.5,-.55)],[box(.03,.22,.66),GN,Mx(s*1.515,1.5,-.55)]);
+  // the door, and a round plaque with a glowing green cross over the cot
+  L.push([cbox(.84,1.86,.08,.02),GN,Mx(-.78,1.1,.47)],[box(.96,.1,.1),0xffffff,Mx(-.78,2.08,.47)],[box(.46,.42,.02),0xcfe9ff,Mx(-.78,1.6,.515)],[box(.05,.42,.03),0xffffff,Mx(-.78,1.6,.52)],[box(.46,.05,.03),0xffffff,Mx(-.78,1.6,.52)],[sph(.045,5,4),0xd9dde3,Mx(-.47,1.08,.53)],
+   [cyl(.36,.36,.05,16),0xffffff,Mx(.62,1.5,.47,0,1,1,1,Math.PI/2)],[new THREE.TorusGeometry(.36,.03,4,16),GN,Mx(.62,1.5,.49)]);
+  G.push([box(.44,.13,.02),LX,Mx(.62,1.5,.5)],[box(.13,.44,.02),LX,Mx(.62,1.5,.5)]);
+  // a white badge with a lit green cross lying on the front roof slope, so it reads from the raised camera too
+  const RB=Mx(0,2.895,.111,0,1,1,1,.606);L.push([cyl(.34,.34,.04,16),0xffffff,RB]);G.push([box(.42,.02,.13),LX,RB.clone().multiply(Mx(0,.03,0))],[box(.13,.02,.42),LX,RB.clone().multiply(Mx(0,.03,0))]);
+  // striped porch awning on two posts; under it a cot with pillow and blanket, and a waiting bench by the door
+  awning(L,3.1,2.36,.45,1.05,GN,0xffffff,8,.3);for(const s of [-1,1])L.push([cyl(.04,.04,1.9,6),0xf2f2f2,Mx(s*1.45,1.11,1.42)]);
+  L.push([box(1.34,.05,.58),0x9aa3ad,Mx(.62,.55,.98)],[cbox(1.28,.12,.54,.04),0xeef3f6,Mx(.62,.63,.98)],[cbox(.32,.1,.42,.04),0xffffff,Mx(1.08,.74,.98)],[cbox(.72,.06,.56,.02),0x8fdcb4,Mx(.36,.71,.98)]);
+  for(const x of [0,1.24])for(const z of [.74,1.22])L.push([cyl(.025,.025,.38,5),0x9aa3ad,Mx(x,.36,z)]);
+  L.push([cbox(.38,.06,.7,.02),0xb07a46,Mx(-1.36,.56,.95)],[box(.3,.38,.05),0x5b6270,Mx(-1.36,.36,.68)],[box(.3,.38,.05),0x5b6270,Mx(-1.36,.36,1.22)]);
+  G.push([sph(.09,6,4),WARM,Mx(-.08,2.2,.56)]);signY=3.62;signZ=-.4;}
+ else if(key==='atm'){const BU=col,DB=new THREE.Color(col).multiplyScalar(.62).getHex(),ST=0xc9ced6,SC=0x1e2533,KY=0xf6f7f9;
+  // a free-standing cash machine on a paved pad (yellow wait line in front): blue housing, steel face plate, lit screen under a hood
+  L.push([cbox(3.4,.16,3.4,.04),0xd6cdbb,Mx(0,.08,0)],[cbox(2.1,.1,2.0,.03),0xbfb8a8,Mx(0,.21,.15)],[box(1.7,.012,.07),0xffc23d,Mx(0,.265,1.0)],
+   [cbox(1.36,2.24,.95,.07),BU,Mx(0,1.38,-.25)],[box(1.4,.2,.99),DB,Mx(0,.36,-.25)],[cbox(1.14,1.6,.08,.03),0xe4e9ef,Mx(0,1.37,.25)],
+   [cbox(.74,.56,.05,.02),SC,Mx(0,1.72,.3)],[cbox(1.1,.06,.26,.02),BU,Mx(0,2.06,.39)]);
+  G.push([box(.6,.42,.02),0x8fd8ff,Mx(0,1.72,.33)],[box(.4,.06,.01),0xffffff,Mx(0,1.84,.345)],[box(.26,.05,.01),0x2563eb,Mx(-.07,1.7,.345)],[box(.26,.05,.01),0x2563eb,Mx(-.07,1.6,.345)],[box(1.4,.08,.99),0x9fd6ff,Mx(0,2.32,-.25)]);
+  for(const s of [-1,1]){L.push([cbox(.05,.5,.24,.015),BU,Mx(s*.52,1.8,.38)]);for(let k=0;k<2;k++)L.push([box(.07,.05,.03),ST,Mx(s*.43,1.62+k*.16,.31)]);}
+  // sloped keypad: 3x4 digits and a column of cancel / clear / enter keys
+  const KP=Mx(0,1.14,.43,0,1,1,1,.32),kp=(gg,c,m)=>L.push([gg,c,KP.clone().multiply(m)]);kp(cbox(.86,.07,.34,.02),ST,Mx());
+  for(let r=0;r<4;r++){for(let c=0;c<3;c++)kp(box(.1,.03,.055),KY,Mx(-.3+c*.13,.045,-.11+r*.072));kp(box(.15,.03,.055),[0xe8433f,0xffc23d,0x25a866,KY][r],Mx(.2,.045,-.11+r*.072));}
+  // card slot (lit green), receipt slot, cash dispenser; a coin emblem on both sides
+  L.push([box(.26,.07,.05),SC,Mx(.3,1.38,.3)],[box(.22,.04,.04),SC,Mx(-.3,1.38,.3)],[cbox(.62,.14,.07,.02),0xaab2bd,Mx(0,.86,.3)],[box(.5,.05,.03),SC,Mx(0,.86,.335)]);
+  G.push([box(.26,.02,.01),0x5cf08f,Mx(.3,1.43,.33)]);
+  for(const s of [-1,1])L.push([cbox(.04,.7,.7,.02),0xffffff,Mx(s*.69,1.9,-.25)],[cyl(.24,.24,.03,14),GOLD,Mx(s*.715,1.9,-.25,0,1,1,1,0,Math.PI/2)],[cyl(.16,.16,.035,14),0xc08a18,Mx(s*.72,1.9,-.25,0,1,1,1,0,Math.PI/2)]);
+  // cantilevered canopy with two downlights, a lamp post and a little bin
+  L.push([cbox(1.0,.16,.6,.03),DB,Mx(0,2.58,-.25)],[cbox(2.5,.14,1.75,.04),BU,Mx(0,2.73,.05)],[box(2.54,.05,1.79),0xffffff,Mx(0,2.66,.05)]);
+  G.push([cyl(.13,.13,.03,10),WARM,Mx(-.55,2.625,.55)],[cyl(.13,.13,.03,10),WARM,Mx(.55,2.625,.55)]);
+  lampPost(L,G,1.3,.16,1.15,2.0);
+  L.push([cyl(.2,.17,.6,10),0x5b6270,Mx(-1.3,.46,1.0)],[new THREE.TorusGeometry(.2,.03,4,12),0x8a8f99,Mx(-1.3,.76,1.0,0,1,1,1,Math.PI/2)]);
+  signY=3.6;signZ=.05;}
+ else if(key==='umbrellas'){const TL=col,UC=[0xe8433f,0xffc23d,0x3a86ff,0x25a866,0xff6fa8,0x8f5cf7,0xff8a1f,0x14b8a6];
+  // an open umbrella: 8 coloured panels, a lining disc underneath and a finial; U places the hub (rim centre), local +y is up
+  const umb=(U,r,cols)=>{const h=r*.42,at=m=>U.clone().multiply(m);
+   for(let k=0;k<8;k++)L.push([lathe([[r,0],[r*.62,h*.6],[0,h]],1,k/8*Math.PI*2,Math.PI/4),cols[k%cols.length],U]);
+   L.push([cyl(r*.97,r*.97,.012,8),new THREE.Color(cols[0]).multiplyScalar(.75).getHex(),at(Mx(0,-.008,0))],[cyl(.016,.028,.13,5),INK,at(Mx(0,h+.05,0))]);};
+  // the cart on two wheels with a push handle
+  L.push([cbox(3.4,.16,3.4,.04),0xd6cdbb,Mx(0,.08,0)],[cbox(2.2,.8,1.1,.05),TL,Mx(0,.86,.3)],[box(2.24,.06,1.14),GOLD,Mx(0,.5,.3)],[box(2.24,.06,1.14),GOLD,Mx(0,1.2,.3)],[cbox(2.36,.08,1.26,.03),0xf4f1ea,Mx(0,1.3,.3)],bm([-1.12,1.12,.3],[-1.62,1.17,.3],.035,INK,5));
+  for(const s of [-1,1])L.push([cyl(.4,.4,.1,14),INK,Mx(s*1.15,.56,.3,0,1,1,1,0,Math.PI/2)],[cyl(.16,.16,.13,8),GOLD,Mx(s*1.16,.56,.3,0,1,1,1,0,Math.PI/2)]);
+  // an umbrella tree through the cart: a big rainbow umbrella with a ring of bulbs, four smaller ones tilted outward on arms
+  L.push([cyl(.045,.05,3.56,6),0xeef0f2,Mx(0,1.94,0)]);umb(Mx(0,3.42,0),1.05,UC);lightRing(G,1.0,3.35,12,.055);
+  for(let k=0;k<4;k++){const a=Math.PI/4+k*Math.PI/2,U=Mx(Math.cos(a),2.55,Math.sin(a),outRY(a)).multiply(Mx(0,0,0,0,1,1,1,.42)),hb=new THREE.Vector3(0,-.42,0).applyMatrix4(U);
+   umb(U,.58,[UC[(k*2+1)%8],k%2?CREAM:0xffffff]);L.push([cyl(.016,.016,.42,4),INK,U.clone().multiply(Mx(0,-.21,0))],bm([0,2.2,0],[hb.x,hb.y,hb.z],.022,0xd9dde3,5));}
+  // a bucket of closed umbrellas by the front corner
+  L.push([cyl(.21,.17,.5,10),0x5b6270,Mx(1.38,.41,1.2)],[new THREE.TorusGeometry(.2,.025,4,12),0x8a8f99,Mx(1.38,.66,1.2,0,1,1,1,Math.PI/2)]);
+  for(let k=0;k<4;k++){const a=k/4*Math.PI*2+.4,B=Mx(1.38+Math.cos(a)*.07,.2,1.2+Math.sin(a)*.07,Math.PI-a,1,1,1,0,.13),at=m=>B.clone().multiply(m);
+   L.push([new THREE.ConeGeometry(.075,.62,6),UC[(k*2+2)%8],at(Mx(0,.31,0,0,1,1,1,Math.PI))],[cyl(.012,.012,.22,4),INK,at(Mx(0,.73,0))],[new THREE.TorusGeometry(.05,.014,4,8,Math.PI),INK,at(Mx(-.05,.84,0))]);}
+  // folded umbrellas and a cash tin on the counter, a lettered plaque on the cart front
+  for(let k=0;k<3;k++)L.push([new THREE.ConeGeometry(.06,.6,6),UC[k*3%8],Mx(-.5,1.4,.45+k*.17,0,1,1,1,0,Math.PI/2)],[cyl(.012,.012,.2,4),INK,Mx(-.1,1.4,.45+k*.17,0,1,1,1,0,Math.PI/2)]);
+  L.push([cbox(.42,.2,.32,.03),0x5b6270,Mx(.62,1.44,.55)],[box(.3,.02,.2),INK,Mx(.62,1.55,.55)]);
+  const pm=new THREE.MeshStandardMaterial({map:signTex(d.sign,'#fff3dc',css(col)),roughness:.6});mesh(new THREE.PlaneGeometry(1.7,.425),pm,0,.86,.862,g,false);
   signY=-1;}
  else{const h=kiosk(L,G,col);
   awning(L,3.2,2.42,1.0,1.15,col,0xffffff,10,.4);

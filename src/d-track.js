@@ -102,7 +102,7 @@ function checkPiece(o,gen){
   for(const e of TRK[k]){if(o&&e.cid===o.id&&e.pi===last)continue;if(gen.lo<e.hi+3.4&&gen.hi>e.lo-3.4)return 'מתנגש במסילה';}}
  return '';}
 function newCoaster(i,j,d,name,col){const info=stationInfo(i,j,d);
- const o={id:NID++,kind:'coaster',name:name||nextCName(),col:col??(OBJ.size%COLS.length),pieces:[],start:info.st,end:info.st,gate:ti(...info.gate),exit:-1,status:'build',complete:false,stats:null,rt:null,price:6,income:0,mIncome:0,lastIncome:0,ridersTotal:0,rel:.97,age:0,queue:[],riders:[],tr:null,phase:'load',waitT:0,trav:0,trainS:S_LOAD,v:0,grp:new THREE.Group(),trackMesh:null,cars:[],cost:0,err:'',mech:null};
+ const o={id:NID++,kind:'coaster',name:name||nextCName(),col:col??(OBJ.size%COLS.length),pieces:[],start:info.st,end:info.st,gate:ti(...info.gate),exit:-1,status:'build',complete:false,stats:null,rt:null,price:6,income:0,mIncome:0,lastIncome:0,ridersTotal:0,rel:.97,age:0,insp:S.time,inspEvery:160,queue:[],riders:[],tr:null,phase:'load',waitT:0,trav:0,trainS:S_LOAD,v:0,grp:new THREE.Group(),trackMesh:null,cars:[],cost:0,err:'',mech:null};
  OBJ.set(o.id,o);scene.add(o.grp);
  for(let k=0;k<3;k++){const pc={t:'S',p1:0,station:true},gen=pieceGen(o.end,pc);o.pieces.push({...pc,gen,st:o.end});occupy(o,gen,k);o.end=gen.end;}
  G.type[o.gate]=TY.GATE;G.own[o.gate]=o.id;G.scen[o.gate]=0;S.dirtyScen=S.dirtyPaths=true;invalidateDF();

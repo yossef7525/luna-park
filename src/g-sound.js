@@ -1,7 +1,7 @@
 /* ================= the sound of the crowd ================= */
 // All synthesized: two looped babble beds rendered once (a few nearby talkers, and a crowd), plus short
-// screams, laughs and cheers from rides. Everything sits below the sfx() blips: the babble tops out
-// near RMS .025 and a single close scream peaks near .05.
+// screams, laughs and cheers from rides, and a rain bed while it rains. Everything sits below the sfx() blips:
+// the babble tops out near RMS .025, the rain near .02, and a single close scream peaks near .05.
 const SND_AMB=.14,SND_RMS=.17,SND_ONE=.1,SND_CAP=6;
 // formants [F1,F2,F3] in Hz for an adult man: a, e, i, o, u, schwa, ae, aw. Women and children scale them up.
 const SND_VOW=[[730,1090,2440],[530,1840,2480],[270,2290,3010],[570,840,2410],[300,870,2240],[500,1500,2500],[660,1720,2410],[640,1000,2500]];
@@ -93,6 +93,34 @@ function sndFire(kind,n,g,p){const free=SND_CAP-SND.live;if(free<1)return false;
  SND.live+=n;SND.maxLive=Math.max(SND.maxLive,SND.live);SND.fired++;SND.kinds[kind]=(SND.kinds[kind]||0)+1;
  for(let i=0;i<n;i++){if(kind==='cheer'&&i===n-1&&n>1){sndClaps(a,bus,t0,done);continue;}sndVoc(a,SND.wave,SND.noise,bus,t0+(i?sndR(0,.3):0),sndShape(kind),done);}
  return true;}
+/* ----- rain: a soft wash and the patter of single drops, following WX.rain (g-weather.js) ----- */
+const SND_RAIN=.13;   // gain at full rain; with buffers at RMS SND_RMS this sits near the babble bed
+// set a fixed loudness and round off peaks above .6, as sndWrap does
+function sndNorm(b,rms){let ss=0,n=0;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)ss+=d[i]*d[i];n+=d.length;}
+ const k=rms/(Math.sqrt(ss/n)||1);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++){let x=d[i]*k;const ax=Math.abs(x);if(ax>.6)x=Math.sign(x)*(.6+.3*Math.tanh((ax-.6)/.3));d[i]=x;}}return b;}
+// two seamless stereo loops: the wash is pinkish noise whose filter runs twice around the loop, so the seam is
+// continuous; the patter is a few thousand tiny damped rings at random pitches, wrapped past the loop end
+function sndRainBufs(a){const sr=a.sampleRate,wash=a.createBuffer(2,Math.floor(sr*3.1),sr),pat=a.createBuffer(2,Math.floor(sr*4.3),sr);
+ for(let c=0;c<2;c++){let d=wash.getChannelData(c),n=d.length;const w=new Float32Array(n);for(let i=0;i<n;i++)w[i]=Math.random()*2-1;
+  let b0=0,b1=0,b2=0;for(let p=0;p<2;p++)for(let i=0;i<n;i++){const x=w[i];b0=.99765*b0+x*.099046;b1=.963*b1+x*.2965164;b2=.57*b2+x*1.0526913;if(p)d[i]=b0+b1+b2+x*.1848;}
+  d=pat.getChannelData(c);n=d.length;const nd=Math.floor(n/sr*650);
+  for(let q=0;q<nd;q++){const big=Math.random()<.06,f=big?sndR(350,900):sndR(1000,5200),dec=big?sndR(.005,.011):sndR(.0012,.0045),wv=6.2832*f/sr,r=Math.exp(-1/(dec*sr)),
+    cw=2*r*Math.cos(wv),r2=r*r,len=Math.min(n,Math.ceil(dec*sr*5));
+   let y1=Math.pow(Math.random(),2.2)*(big?1.4:1)*Math.sin(wv),y2=0;   // a resonator struck so its ring starts at this amplitude
+   for(let j=0,i=Math.random()*n|0;j<len;j++){const y=cw*y1-r2*y2;y2=y1;y1=y;d[i]+=y;if(++i===n)i=0;}}}
+ return [sndNorm(wash,SND_RMS),sndNorm(pat,SND_RMS)];}
+// built the first time it rains; both loops play from then on, silent while it is dry
+function sndRainInit(){const a=AC,[wb,pb]=sndRainBufs(a),R=SND.rain={};
+ const bq=(type,f,q)=>{const n=a.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=q;return n;};
+ const chain=(b,nodes,g)=>{const s=a.createBufferSource();s.buffer=b;s.loop=true;let x=s;for(const nd of nodes){x.connect(nd);x=nd;}x.connect(g);g.connect(SND.mst);s.start(0,Math.random()*b.duration);};
+ R.gW=a.createGain();R.gP=a.createGain();R.gW.gain.value=R.gP.gain.value=0;R.lpW=bq('lowpass',2400,.4);R.lpP=bq('lowpass',6000,.5);
+ chain(wb,[bq('highpass',140,.5),R.lpW],R.gW);chain(pb,[bq('highpass',650,.6),R.lpP],R.gP);}
+// louder with the rain; close up the patter of single drops comes forward, zoomed out mostly the soft wash
+function sndRain(t){const r=typeof WX!=='undefined'?clamp(+WX.rain||0,0,1):0;
+ if(!SND.rain){if(r<.005)return;sndRainInit();}
+ const R=SND.rain,zf=1/(1+Math.pow(Math.max(0,CAM.dist-22)/90,1.3)),q=SND_RAIN*Math.pow(r,1.3);
+ R.gW.gain.setTargetAtTime(q*(.85-.2*zf),t,.6);R.gP.gain.setTargetAtTime(q*(.25+.6*zf),t,.6);R.lpP.frequency.setTargetAtTime(2600+3600*zf,t,.6);}
+
 // loudness from distance to the camera target and zoom; pan from where it is on screen
 function sndGain(x,z){const e=Math.hypot(Math.hypot(x-CAM.x,z-CAM.z),CAM.dist*.45);return 1/(1+Math.pow(e/30,1.6));}
 function sndPan(x,y,z){const v=SND.v3.set(x,y,z).project(camera);return v.z>1?0:clamp(v.x*.8,-.85,.85);}
@@ -104,7 +132,9 @@ function sndInit(){const a=AC;SND.wave=sndWave(a);SND.noise=sndNoise(a);
  SND.gFew=a.createGain();SND.gCrowd=a.createGain();SND.gFew.gain.value=SND.gCrowd.gain.value=0;SND.gFew.connect(SND.lp);SND.gCrowd.connect(SND.lp);
  // different loop lengths so the two beds rarely line up the same way
  Promise.all([sndBabble(7.7,SND_FEW()),sndBabble(9.3,sndCrowdVoices())]).then(([f,c])=>{SND.bufs=[f,c];
-  for(const [b,g] of [[f,SND.gFew],[c,SND.gCrowd]]){const s=a.createBufferSource();s.buffer=b;s.loop=true;s.connect(g);s.start(0,Math.random()*b.duration);}}).catch(e=>console.warn('crowd sound',e));}
+  for(const [b,g] of [[f,SND.gFew],[c,SND.gCrowd]]){const s=a.createBufferSource();s.buffer=b;s.loop=true;s.connect(g);s.start(0,Math.random()*b.duration);}}).catch(e=>console.warn('crowd sound',e));
+ // the rain loops take a few dozen ms to make: do it now, while idle, rather than the moment rain starts
+ (window.requestIdleCallback||(f=>setTimeout(f,3000)))(()=>{if(!SND.rain)sndRainInit();},{timeout:6000});}
 // babble follows the guests within ~40 m of the camera target and the zoom; a few guests get only the few-talkers bed
 function sndAmb(t){let n=0;for(const g of GUESTS){if(g.state==='gone')continue;const dx=g.x-CAM.x,dz=g.z-CAM.z;if(dx*dx+dz*dz<1600)n++;}
  const zf=1/(1+Math.pow(Math.max(0,CAM.dist-22)/90,1.3)),dens=1-Math.exp(-n/28),q=SND_AMB*zf*(S.speed===0?.5:1);
@@ -147,5 +177,5 @@ function sndTick(rdt){const on=S.mode==='play'&&!S.muted&&!document.hidden;
  if(on!==SND.on){SND.on=on;SND.mst.gain.setTargetAtTime(on?1:0,t,on?.25:.03);}  // mute bites within ~0.1 s
  SND.t+=rdt;if(SND.t<.25)return;const dt=SND.t;SND.t=0;if(!on)return;
  if(AC.state==='suspended')AC.resume();
- sndAmb(t);sndRides(dt,t);}
-if(location.search.includes('debug'))window.__snd={SND,sndTick,sndFire,sndShape,sndVoc,sndBabble,sndGain};
+ sndAmb(t);sndRides(dt,t);sndRain(t);}
+if(location.search.includes('debug'))window.__snd={SND,sndTick,sndFire,sndShape,sndVoc,sndBabble,sndGain,sndRain,sndRainBufs};

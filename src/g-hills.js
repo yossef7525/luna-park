@@ -167,6 +167,7 @@ function hillErr(k,nh){const t=G.type[k];
  if(t===TY.RIDE||t===TY.GATE)return 'יש כאן מתקן — הרסו אותו קודם';
  if(t===TY.STALL)return 'יש כאן דוכן — הרסו אותו קודם';
  if(t===TY.PARK)return 'זה שער הכניסה לפארק';
+ if(t===TY.QUEUE)return 'יש כאן שביל תור — הרסו אותו קודם';
  if(t===TY.DECK||holeAt(k))return 'יש כאן כניסה לגשר או למנהרה';
  if(t===TY.PATH&&G.wet[k])return 'אי אפשר להרים שביל עץ שעל המים';
  return '';}

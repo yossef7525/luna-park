@@ -17,15 +17,15 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 const fmt=n=>Math.round(n).toLocaleString('he-IL');
 const hash=k=>{const x=Math.sin(k*127.1+311.7)*43758.5453;return x-Math.floor(x);};
 const css=c=>'#'+c.toString(16).padStart(6,'0');
-const TY={GRASS:0,PATH:1,RIDE:2,STALL:3,GATE:4,SCEN:5,PARK:6,TRACK:7,WATER:8,DECK:9};
+const TY={GRASS:0,PATH:1,RIDE:2,STALL:3,GATE:4,SCEN:5,PARK:6,TRACK:7,WATER:8,DECK:9,QUEUE:10};
 const MONTHS=['ניסן','אייר','סיוון','תמוז','אב','אלול','תשרי','חשוון','כסלו','טבת','שבט','אדר'];
 const PARK_K=ti(GI,N-1);
 
-const G={pv:new Uint8Array(N*N),type:new Uint8Array(N*N),own:new Int32Array(N*N).fill(-1),add:new Uint8Array(N*N),scen:new Uint8Array(N*N),rot:new Uint8Array(N*N),litter:new Float32Array(N*N),bin:new Float32Array(N*N),wet:new Uint8Array(N*N),h:new Uint8Array(N*N)};
+const G={pv:new Uint8Array(N*N),type:new Uint8Array(N*N),own:new Int32Array(N*N).fill(-1),add:new Uint8Array(N*N),scen:new Uint8Array(N*N),rot:new Uint8Array(N*N),litter:new Float32Array(N*N),bin:new Float32Array(N*N),wet:new Uint8Array(N*N),h:new Uint8Array(N*N),vom:new Uint8Array(N*N),brk:new Uint8Array(N*N)};
 const BEAUTY=new Float32Array(N*N);
 const TRK=Array.from({length:N*N},()=>[]);
 const OBJ=new Map(); let NID=1;
-const mkFin=()=>({rides:0,food:0,entry:0,wages:0,upkeep:0,build:0,stock:0});
+const mkFin=()=>({rides:0,food:0,entry:0,wages:0,upkeep:0,build:0,stock:0,interest:0,ads:0});
 const S={mode:'load',money:20000,sandbox:false,speed:1,time:0,month:0,year:1,monthT:0,rating:500,entry:0,parkOpen:true,name:'מלך הלונה פארק',
   fin:mkFin(),last:null,won:false,lost:false,muted:false,under:false,guestsTotal:0,beautyTotal:0,dirtyPaths:true,dirtyScen:true,dirtyLitter:true,dirtyHills:true};
 const KEYS=new Set();
@@ -134,6 +134,14 @@ GEO.lampHead=vc([[sph(.3,8,6),0xffffff,Mx(0,4.25,0)]]);
 GEO.slab=box(T,.14,T);
 GEO.curbs=[0xd9d1c0,0x8f8274,0x7a5532].map(c=>vc([[box(T,.26,.22),c,Mx(0,0,0)]]));
 GEO.litter=vc([[box(.32,.05,.24),0xffffff,Mx(0,.16,0)]]);
+// a queue line's railing along one tile edge: two posts, a yellow top rail and a rope-blue middle bar
+GEO.qrail=vc([[cyl(.055,.07,1.0,6),0x3b4250,Mx(1.86,.5,0)],[cyl(.055,.07,1.0,6),0x3b4250,Mx(-1.86,.5,0)],[sph(.08,6,4),0xffc23d,Mx(1.86,1.02,0)],[sph(.08,6,4),0xffc23d,Mx(-1.86,1.02,0)],
+ [box(3.72,.07,.07),0xffc23d,Mx(0,.96,0)],[box(3.72,.05,.05),0x3a86ff,Mx(0,.56,0)],[box(.04,.36,.04),0x3b4250,Mx(0,.76,0)]]);
+// a sick guest's mess on the path: a few flat blobs
+GEO.vomit=vc([[cyl(.42,.46,.03,9),0xc9c46a,Mx(0,.15,0,0,1,1,.8)],[cyl(.2,.22,.03,7),0xb8b35a,Mx(.42,.15,.2)],[cyl(.14,.15,.03,6),0xd2cd78,Mx(-.36,.15,-.28)]]);
+const QTEX=canvasTex(128,128,(x,w,h)=>{x.fillStyle='#8a95a3';x.fillRect(0,0,w,h);x.strokeStyle='#a9b3bf';x.lineWidth=3;for(let q=0;q<=4;q++){x.beginPath();x.moveTo(q*32,0);x.lineTo(q*32,h);x.stroke();x.beginPath();x.moveTo(0,q*32);x.lineTo(w,q*32);x.stroke();}
+ for(let q=0;q<160;q++){x.fillStyle=Math.random()<.5?'rgba(255,255,255,.08)':'rgba(0,0,0,.08)';x.fillRect(Math.random()*w,Math.random()*h,2,2);}x.fillStyle='rgba(255,194,61,.85)';x.fillRect(0,60,w,8);});
+const QMAT=new THREE.MeshStandardMaterial({map:QTEX,roughness:.8});
 
 
 /* ================= realistic trees: bark trunks + alpha-tested leaf-card crowns ================= */
@@ -218,24 +226,27 @@ function setParkSign(){parkGate.userData.sign.map=signTex(S.name,'#ffc23d','#2a2
 const SCEN={oak:{n:'עץ רחב',e:'🌳',cost:30,b:2,clear:7},pine:{n:'אורן',e:'🌲',cost:30,b:2,clear:7},palm:{n:'דקל',e:'🌴',cost:45,b:3,clear:7},flowers:{n:'ערוגת פרחים',e:'🌷',cost:25,b:4,clear:3},hedge:{n:'שיח גזום',e:'🌿',cost:20,b:1,clear:3},fountain:{n:'מזרקה',e:'⛲',cost:320,b:9,clear:4}};
 const SCEN_KEYS=Object.keys(SCEN);
 const ADDS={bench:{n:'ספסל',e:'🪑',cost:40,i:1},bin:{n:'פח אשפה',e:'🗑️',cost:30,i:2},lamp:{n:'פנס רחוב',e:'💡',cost:35,i:3}};
-const INS={slabs:PAVES.map(p=>new Inst(GEO.slab,p.mat,N*N)),curbs:GEO.curbs.map(g=>new Inst(g,VCM,N*N*4)),bench:new Inst(GEO.bench,VCM,N*N),bin:new Inst(GEO.bin,VCM,N*N),lamp:new Inst(GEO.lamp,VCM,N*N),lampHead:new Inst(GEO.lampHead,M(0xfff4cc,{e:0xffd77a,ei:.9}),N*N,false),litter:new Inst(GEO.litter,VCM,3000,false)};
+const INS={slabs:PAVES.map(p=>new Inst(GEO.slab,p.mat,N*N)),curbs:GEO.curbs.map(g=>new Inst(g,VCM,N*N*4)),bench:new Inst(GEO.bench,VCM,N*N),bin:new Inst(GEO.bin,VCM,N*N),lamp:new Inst(GEO.lamp,VCM,N*N),lampHead:new Inst(GEO.lampHead,M(0xfff4cc,{e:0xffd77a,ei:.9}),N*N,false),litter:new Inst(GEO.litter,VCM,3000,false),qslab:new Inst(GEO.slab,QMAT,N*N),qrail:new Inst(GEO.qrail,VCM,N*N*2),vomit:new Inst(GEO.vomit,VCM,N*N,false)};
 for(const k of ['flowers','hedge'])INS[k]=new Inst(GEO[k],VCM,N*N);for(const k of ['oak','pine','palm'])INS[k]=new TreeInst(k,N*N);
 const FOUNT=new Map();
 function mkFountain(){const g=new THREE.Group();part([[cyl(1.75,1.9,.6,16),0xd9d2c3,Mx(0,.3,0)],[cyl(.24,.32,1.7,8),0xd9d2c3,Mx(0,1.1,0)],[cyl(.85,.3,.38,12),0xd9d2c3,Mx(0,1.95,0)]],g);
  mesh(cyl(1.55,1.55,.06,16),M(0x59b3ea,{r:.15,e:0x1d5f8a,ei:.25}),0,.58,0,g,false);
  const sp=mesh(new THREE.ConeGeometry(.55,1.5,10,1,true),M(0xbfe6ff,{r:.1,t:.55,ds:true}),0,2.85,0,g,false);sp.rotation.x=Math.PI;g.userData.spray=sp;return g;}
-function rebuildPaths(){const sl=PAVES.map(()=>[]),cb=GEO.curbs.map(()=>[]),bn=[],bi=[],lp=[];
- for(let k=0;k<N*N;k++){const t=G.type[k];if(t!==TY.PATH&&t!==TY.PARK&&t!==TY.GATE)continue;const i=k%N,j=(k/N)|0,x=tc(i),z=tc(j);if(G.wet[k])continue;
+const isPv=t=>t===TY.PATH||t===TY.PARK||t===TY.GATE||t===TY.QUEUE;
+function rebuildPaths(){const sl=PAVES.map(()=>[]),cb=GEO.curbs.map(()=>[]),bn=[],bi=[],lp=[],lh=[],qs=[],qr=[];if(typeof qAnalyze==='function')qAnalyze();
+ for(let k=0;k<N*N;k++){const t=G.type[k];if(!isPv(t))continue;const i=k%N,j=(k/N)|0,x=tc(i),z=tc(j);if(G.wet[k])continue;
   let pv=t===TY.PATH?G.pv[k]:0,ns=0,ew=0;
-  for(let d=0;d<4;d++){const a=i+DIRV[d][0],b=j+DIRV[d][1];if(!inB(a,b))continue;const n=b*N+a;if(G.type[n]===TY.PATH&&!G.wet[n]){if(d%2)ew++;else ns++;if(t!==TY.PATH)pv=G.pv[n];}else if(G.type[n]===TY.PARK||G.type[n]===TY.GATE){if(d%2)ew++;else ns++;}}
+  for(let d=0;d<4;d++){const a=i+DIRV[d][0],b=j+DIRV[d][1];if(!inB(a,b))continue;const n=b*N+a;if(G.type[n]===TY.PATH&&!G.wet[n]){if(d%2)ew++;else ns++;if(t!==TY.PATH)pv=G.pv[n];}else if(G.type[n]===TY.PARK||G.type[n]===TY.GATE||G.type[n]===TY.QUEUE){if(d%2)ew++;else ns++;}}
+  if(t===TY.QUEUE){qs.push(Mx(x,.07,z,ew>ns?0:Math.PI/2));for(let d=0;d<4;d++){const a=i+DIRV[d][0],b=j+DIRV[d][1];if(inB(a,b)&&qOpen(k,b*N+a))continue;qr.push(Mx(x+DIRV[d][0]*(T/2-.14),.06,z+DIRV[d][1]*(T/2-.14),d%2?Math.PI/2:0));}continue;}
   sl[pv].push(Mx(x,.07,z,ew>ns?Math.PI/2:0));
   if(t!==TY.PATH)continue;const cs=PAVES[pv].curb;
-  let sd=-1;for(let d=0;d<4;d++){const a=i+DIRV[d][0],b=j+DIRV[d][1];const nt=inB(a,b)?G.type[b*N+a]:TY.GRASS;if(nt===TY.PATH||nt===TY.GATE||nt===TY.PARK||nt===TY.STALL||nt===TY.DECK)continue;if(sd<0)sd=d;cb[cs].push(Mx(x+DIRV[d][0]*(T/2-.11),.13,z+DIRV[d][1]*(T/2-.11),d%2?Math.PI/2:0));}
+  let sd=-1;for(let d=0;d<4;d++){const a=i+DIRV[d][0],b=j+DIRV[d][1];const nt=inB(a,b)?G.type[b*N+a]:TY.GRASS;if(nt===TY.PATH||nt===TY.GATE||nt===TY.PARK||nt===TY.STALL||nt===TY.DECK||nt===TY.QUEUE)continue;if(sd<0)sd=d;cb[cs].push(Mx(x+DIRV[d][0]*(T/2-.11),.13,z+DIRV[d][1]*(T/2-.11),d%2?Math.PI/2:0));}
   const a=G.add[k];if(!a)continue;if(sd<0)sd=(k*7)%4;const dx=DIRV[sd][0],dz=DIRV[sd][1];
-  if(a===1)bn.push(Mx(x+dx*1.5,0,z+dz*1.5,Math.atan2(-dx,-dz)));
-  else if(a===2)bi.push(Mx(x+dx*1.55+dz*1.1,0,z+dz*1.55+dx*1.1));
-  else lp.push(Mx(x+dx*1.6-dz*1.45,0,z+dz*1.6-dx*1.45));}
- INS.slabs.forEach((m,q)=>m.set(sl[q]));INS.curbs.forEach((m,q)=>m.set(cb[q]));INS.bench.set(bn);INS.bin.set(bi);INS.lamp.set(lp);INS.lampHead.set(lp);rebuildDecks();S.dirtyPaths=false;}
+  const bk=G.brk[k];   // vandalised: the bench sags, the bin lies on its side, the lamp leans and goes dark
+  if(a===1)bn.push(Mx(x+dx*1.5,bk?-.18:0,z+dz*1.5,Math.atan2(-dx,-dz),1,1,1,bk?.32:0,bk?.22:0));
+  else if(a===2)bi.push(bk?Mx(x+dx*1.55+dz*1.1,.32,z+dz*1.55+dx*1.1,(k%4)*1.3,1,1,1,0,Math.PI/2):Mx(x+dx*1.55+dz*1.1,0,z+dz*1.55+dx*1.1));
+  else{const m=bk?Mx(x+dx*1.6-dz*1.45,0,z+dz*1.6-dx*1.45,0,1,1,1,.2,.12):Mx(x+dx*1.6-dz*1.45,0,z+dz*1.6-dx*1.45);lp.push(m);if(!bk)lh.push(m);}}
+ INS.slabs.forEach((m,q)=>m.set(sl[q]));INS.curbs.forEach((m,q)=>m.set(cb[q]));INS.bench.set(bn);INS.bin.set(bi);INS.lamp.set(lp);INS.lampHead.set(lh);INS.qslab.set(qs);INS.qrail.set(qr);rebuildDecks();S.dirtyPaths=false;}
 function rebuildScenery(){const L={oak:[],pine:[],palm:[],flowers:[],hedge:[]};BEAUTY.fill(0);let tot=0;
  for(let k=0;k<N*N;k++){const s=G.scen[k];if(!s)continue;const key=SCEN_KEYS[s-1],i=k%N,j=(k/N)|0;
   if(DECOR[key])decorPut(key,k,i,j);
@@ -246,7 +257,7 @@ function rebuildScenery(){const L={oak:[],pine:[],palm:[],flowers:[],hedge:[]};B
  for(const [k,f] of FOUNT)if(SCEN_KEYS[G.scen[k]-1]!=='fountain'){scene.remove(f);FOUNT.delete(k);}
  for(const key in L)INS[key].set(L[key]);decorFlush();S.beautyTotal=tot;S.dirtyScen=false;}
 const LITC=[0xffffff,0xe8433f,0xffc23d,0x9ad0ff].map(c=>new THREE.Color(c));
-function rebuildLitter(){const L=[],C=[];for(let k=0;k<N*N;k++){const v=G.litter[k];if(v<.3)continue;const n=Math.min(6,Math.ceil(v)),x=tc(k%N),z=tc((k/N)|0);for(let q=0;q<n;q++){const h=hash(k*13+q),h2=hash(k*7+q*3);L.push(Mx(x+(h-.5)*3.2,0,z+(h2-.5)*3.2,h*6));C.push(LITC[(q+k)%4]);}}INS.litter.set(L,C);S.dirtyLitter=false;}
+function rebuildLitter(){const L=[],C=[];for(let k=0;k<N*N;k++){const v=G.litter[k];if(v<.3)continue;const n=Math.min(6,Math.ceil(v)),x=tc(k%N),z=tc((k/N)|0);for(let q=0;q<n;q++){const h=hash(k*13+q),h2=hash(k*7+q*3);L.push(Mx(x+(h-.5)*3.2,0,z+(h2-.5)*3.2,h*6));C.push(LITC[(q+k)%4]);}}INS.litter.set(L,C);const V=[];for(let k=0;k<N*N;k++)for(let q=0;q<G.vom[k];q++)V.push(Mx(tc(k%N)+(hash(k*5+q)-.5)*2.4,0,tc((k/N)|0)+(hash(k*11+q)-.5)*2.4,hash(k+q)*6,.9+q*.15));INS.vomit.set(V);S.dirtyLitter=false;}
 
 /* ================= highlight & ghost ================= */
 const hl=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0x44ff88,transparent:true,opacity:.38,depthWrite:false}));hl.rotation.x=-Math.PI/2;hl.position.y=.25;hl.visible=false;hl.renderOrder=2;scene.add(hl);

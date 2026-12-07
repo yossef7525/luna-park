@@ -151,6 +151,7 @@ function buildPark(def){resetWorld();
  // built inside the original park (mountains may spill over its edge), then all the land is yours, with wild woods around
  const B=mkBuilder(def.seed);landStart();LAND_BUILD=true;try{def.build(B);}finally{LAND_BUILD=false;PAVE_DEF=0;}landAll();
  const rw=seeded(def.seed+7);for(let k=0;k<NN;k++){const i=k%N,j=(k/N)|0;if(inOrig(i,j)||G.type[k]!==TY.GRASS||G.h[k]>=15||rw()>(G.h[k]?.16:.06))continue;setScen(k,G.h[k]||rw()<.4?'pine':'oak',true);}
+ autoQueues(4);if(!STAFF.some(x=>x.role==='guard'))hire('guard',true);if(!STAFF.some(x=>x.role==='mascot'))hire('mascot',true);
  B.guests(160);
  CAM.x=tc(GI);CAM.z=tc(21+OJ);CAM.yaw=CAM.yawT=0;CAM.dist=CAM.distT=150;setParkSign();
  S.dirtyPaths=S.dirtyScen=S.dirtyHills=true;return B.log;}
